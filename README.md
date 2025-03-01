@@ -89,5 +89,3 @@ Follow these steps to set up and run Custom-Nerd locally:
 ## Disclaimer
 
 Custom-Nerd is an exploratory tool designed to assist research and learning in specific domains. While we strive to provide accurate information from academic sources, users should verify critical information and consult domain experts for professional advice.
-# customnerd
-# customnerd
