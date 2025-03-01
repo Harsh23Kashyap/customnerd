@@ -1,15 +1,15 @@
 window.env = {
     // General Website Config
-    SITE_NAME: "Nutrition Nerd",
-    SITE_LOGO: "assets/dietnerd_logo.png",
+    SITE_NAME: "Custom Nerd",
+    SITE_LOGO: "assets/customnerd_logo.png",
     SITE_ICON: "🥗",  // Emoji-based favicon
     SITE_TAGLINE: "We answer your diet and nutrition questions based on the strongest scientific evidence",
 
     // Disclaimer with Markdown-like formatting
     DISCLAIMER: `
-        <br><i>**Disclaimer:** DietNerd is an exploratory tool designed to enrich your conversations 
+        <br><i>**Disclaimer:** Custom Nerd is an exploratory tool designed to enrich your conversations 
         with a registered dietitian or registered dietitian nutritionist, who can then review your profile before providing recommendations.
-        Please be aware that the insights provided by DietNerd may not fully take into consideration all potential medication 
+        Please be aware that the insights provided by Custom Nerd may not fully take into consideration all potential medication 
         interactions or pre-existing conditions.<br>
         ~Find a local expert near you|https://www.eatright.org/find-a-nutrition-expert~</i>
     `,
@@ -30,10 +30,10 @@ window.env = {
 
     // Styling Configurations (Optional Overrides)
     STYLES: {
-        BACKGROUND_COLOR: "#f0f8ff",  // Light blue background
+        BACKGROUND_COLOR: "#faf7e8",  // Light blue background
         FONT_FAMILY: "'Open Sans', sans-serif",
         SUBMIT_BUTTON_BG: "#007bff",  // Blue button
-        EXAMPLE_QUESTION_BG: "#e4f7ac",  // Light green example questions
-        SIMILAR_QUESTION_BG: "#e4f7ac"  // Light green similar questions
+        EXAMPLE_QUESTION_BG: "#faf7e8",  // Light green example questions
+        SIMILAR_QUESTION_BG: "#faf7e8"  // Light green similar questions
     }
 };

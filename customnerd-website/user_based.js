@@ -41,6 +41,11 @@ document.addEventListener("DOMContentLoaded", function () {
     // Apply Global Styles
     document.body.style.backgroundColor = window.env.STYLES.BACKGROUND_COLOR;
     document.body.style.fontFamily = window.env.STYLES.FONT_FAMILY;
+    // Apply background color to container
+    let container = document.getElementById("container");
+    if (container) {
+        container.style.backgroundColor = window.env.STYLES.BACKGROUND_COLOR;
+    }
 
     // Apply Button Styles
     let submitButton = document.getElementById("submit");
