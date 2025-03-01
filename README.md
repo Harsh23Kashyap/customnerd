@@ -1,0 +1,93 @@
+# Custom-Nerd
+
+![Custom-Nerd Logo](customnerd-website/assets/customnerd_logo.png)
+
+Custom-Nerd is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from academic papers sourced from multiple academic databases including PubMed, IEEE Xplore, Springer, Wiley, and Oxford Academic. Users can ask questions on various topics within their chosen domain and receive detailed, evidence-based responses based on the latest research. It utilizes a unique article search strategy and is built with multiple safety-motivated touchpoints, including a safety analysis that evaluates the pros, cons, and risks of the topics in question.
+
+The tool is designed to provide reliable and up-to-date information for individuals, professionals, and researchers alike. Our mission is to enrich domain knowledge and equip users with evidence-based information from academic literature.
+
+## Features
+
+- Query-based domain-specific information
+- Evidence-based answers backed by scientific research
+- Similar question suggestions
+- PDF generation of answers
+- Reference analysis with links to full articles
+- Multi-database academic paper sourcing
+
+## Technology Stack
+
+- Frontend: HTML, CSS, JavaScript
+- Backend: FastAPI, Python
+- Databases: MySQL
+- LLM Integration: OpenAI GPT
+
+## Project Structure
+
+- `customnerd-website/`: Frontend application files
+  - `index.html`: Main page of the application
+  - `index.js`: Core functionality for querying and displaying answers
+  - `index.css`: Styles for the main page
+  - `reference.html`: Page for displaying detailed reference information
+  - `reference.js`: Functionality for the reference page
+  - `reference.css`: Styles for the reference page
+  - `about.html`: Information about Custom-Nerd and the team
+  - `about.css`: Styles for the about page
+  - `contact.html`: Contact form for user feedback
+  - `contact.css`: Styles for the contact page
+  - `env.js`: Environment variables for API endpoints
+
+- `customnerd-backend/`: Backend application files
+  - API endpoints
+  - Database connections
+  - LLM integration
+  - Academic database interfaces
+
+
+## Getting Started
+
+Follow these steps to set up and run Custom-Nerd locally:
+
+1. Navigate inside the repository and run the following commands:
+   ```bash
+   chmod +x setup_and_run.sh
+   chmod +x run_uvicorn.sh
+   ```
+
+2. Then, execute the script:
+   ```bash
+   ./setup_and_run.sh
+   ```
+   This will install all the necessary dependencies.
+
+3. Finally, run:
+   ```bash
+   ./run_uvicorn.sh
+   ```
+
+4. In your browser, open:
+   ```
+   customnerd-website/index.html
+   ```
+   Test the frontend by entering a question. If it doesn't work initially, press Ctrl+C (or Command+C on Mac) in the terminal to stop the server, then run `./run_uvicorn.sh` again to restart the backend.
+
+5. Wait for the following message to appear in the terminal:
+   ```
+   INFO:     Application startup complete
+   ```
+   This indicates that the backend server is fully initialized and ready to handle requests.
+
+6. Only then proceed to open:
+   ```
+   customnerd-website/index.html
+   ```
+   in your browser to start using Custom-Nerd.
+
+
+
+
+## Disclaimer
+
+Custom-Nerd is an exploratory tool designed to assist research and learning in specific domains. While we strive to provide accurate information from academic sources, users should verify critical information and consult domain experts for professional advice.
+# customnerd
+# customnerd
