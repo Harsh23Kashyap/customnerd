@@ -36,8 +36,14 @@ The tool is designed to provide reliable and up-to-date information for individu
   - `contact.html`: Contact form for user feedback
   - `contact.css`: Styles for the contact page
   - `env.js`: Environment variables for API endpoints
+  - `user_env.js`: User-specific environment variables (site name, logo, icons)
+  - `user_based.js`: User-specific based on user input
 
 - `customnerd-backend/`: Backend application files
+  - `main.py`: Main FastAPI application file
+  - `helper_functions.py`: Helper functions for the backend
+  - `openai_functions.py`: OpenAI prompts for the backend for user to configure
+
   - API endpoints
   - Database connections
   - LLM integration

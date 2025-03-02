@@ -2,6 +2,7 @@ node_modules/
 __pycache__/
 dump_test/
 ATT81274.env
+variables.env
 !main.py
 !openai_prompts.py
 !requirements.txt
