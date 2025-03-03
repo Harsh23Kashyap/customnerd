@@ -100,8 +100,11 @@ Once you have opened the index.html, the homepage will look like this initially:
 
 To run a query:
 1. Type your question in the search box
-2. Click the search button or press Enter
-3. Wait for the system to process your query and display results
+2. You can search using:
+   - PMID/PubMed identifiers (e.g., "PMID:12345678")
+   - Or upload your own PDF research papers for analysis
+3. Click the search button or press Enter
+4. Wait for the system to process your query and display results
 
 ### Configuring Custom-Nerd
 
@@ -142,11 +145,6 @@ This tab allows you to configure backend parameters such as:
 - **DISCLAIMER_TEXT**: Edit the disclaimer text for responses
 - **disclaimer**: Modify the general disclaimer message
 
-
-This tab allows you to modify backend parameters including:
-- Various LLM prompts for different processing stages
-- Disclaimer text for responses
-- Query processing settings
 
 After making changes, click "Save" to apply your configurations or "Reset to Default" to revert to original settings.
 
