@@ -90,6 +90,65 @@ Follow these steps to set up and run Custom-Nerd locally:
    in your browser to start using Custom-Nerd.
 
 
+## Using Custom-Nerd
+
+Once you have opened the index.html, the homepage will look like this initially:
+
+![Custom-Nerd Home page](customnerd-website/assets/HomePage.png)
+
+### Running Queries
+
+To run a query:
+1. Type your question in the search box
+2. Click the search button or press Enter
+3. Wait for the system to process your query and display results
+
+### Configuring Custom-Nerd
+
+To customize the application:
+
+1. Click on the "Configuration" button at the top right of the home page
+2. You will see two configuration tabs:
+
+#### Frontend Configuration
+![Frontend Configuration](customnerd-website/assets/Config1.png)
+
+This tab allows you to configure frontend parameters such as:
+- **Site Name**: Change the name of your application
+- **Site Icon**: Set a custom emoji icon (e.g., "🥗")
+- **Site Tagline**: Modify the tagline that appears on the homepage
+- **Disclaimer**: Edit the disclaimer text shown to users
+- **Question Placeholder**: Change the placeholder text in the search box
+- **Styling**:
+  - Background color (e.g., "#faf7e8")
+  - Font family (e.g., "'Roboto', sans-serif")
+  - Submit button color (e.g., "#007bff")
+
+#### Backend Configuration
+![Backend Configuration](customnerd-website/assets/Config2.png)
+
+
+This tab allows you to configure backend parameters such as:
+- **DETERMINE_QUESTION_VALIDITY_PROMPT**: Configure prompt for validating questions
+- **GENERAL_QUERY_PROMPT**: Set prompt for general query processing
+- **QUERY_CONTENTION_PROMPT**: Customize handling of contentious queries
+- **RELEVANCE_CLASSIFIER_PROMPT**: Adjust relevance classification parameters
+- **ARTICLE_TYPE_PROMPT**: Modify article type classification prompt
+- **ABSTRACT_EXTRACTION_PROMPT**: Configure abstract extraction process
+- **REVIEW_SUMMARY_PROMPT**: Set prompt for summarizing review articles
+- **STUDY_SUMMARY_PROMPT**: Customize study summary generation
+- **RELEVANT_SECTIONS_PROMPT**: Adjust prompt for identifying relevant sections
+- **FINAL_RESPONSE_PROMPT**: Configure final response generation template
+- **DISCLAIMER_TEXT**: Edit the disclaimer text for responses
+- **disclaimer**: Modify the general disclaimer message
+
+
+This tab allows you to modify backend parameters including:
+- Various LLM prompts for different processing stages
+- Disclaimer text for responses
+- Query processing settings
+
+After making changes, click "Save" to apply your configurations or "Reset to Default" to revert to original settings.
 
 
 ## Disclaimer

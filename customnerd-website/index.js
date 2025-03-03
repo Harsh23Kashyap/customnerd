@@ -5,27 +5,6 @@ Please be aware that the insights provided by DietNerd may not fully take into c
 To find a local expert near you, use this website: https://www.eatright.org/find-a-nutrition-expert
 `
 
-
-document.addEventListener("DOMContentLoaded", () => {
-
-    // Set Page Title
-    document.title = window.env.SITE_NAME;
-
-    // Set Tagline
-    const taglineElement = document.getElementById("site-tagline");
-    if (taglineElement) {
-        taglineElement.textContent = window.env.SITE_TAGLINE;
-    }
-
-    // Set Disclaimer
-    const disclaimerElement = document.querySelector(".disclaimer");
-    if (disclaimerElement) {
-        disclaimerElement.innerHTML = window.env.DISCLAIMER;
-    }
-});
-
-
-
 /**
  * Asynchronously checks if a given user query is valid.
  *
@@ -34,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
  * @throws {Error} If the network response is not ok.
  */
 async function check_valid(userQuery) {
+    console.log(baseURL)
     console.log("Checking valid");
     try {
         const response = await fetch(`${baseURL}/check_valid/${userQuery}`);

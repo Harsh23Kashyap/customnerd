@@ -79,7 +79,7 @@ EOL
 
 # Install required packages
 echo "📦 Installing required packages..."
-pip install python-dotenv pandas openai mysql-connector-python scipy PyMuPDF biopython metapub tenacity fastapi sse-starlette scikit-learn python-multipart uvicorn beautifulsoup4
+pip install python-dotenv pandas openai mysql-connector-python scipy PyMuPDF biopython metapub tenacity fastapi sse-starlette scikit-learn python-multipart uvicorn beautifulsoup4 json5
 
 # Run Uvicorn Server
 echo "🚀 To start the server, please run:"
