@@ -171,7 +171,6 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
         articles_from_pubmed = collect_articles(query_list)  
         if search_pmid and pmids:
             articles_from_pubmed = [item for item in articles_from_pubmed if item['MedlineCitation']['PMID'] not in pmids]
-
         pmid_set.update(article['MedlineCitation']['PMID'] for article in articles_from_pubmed)
         print(f"Collected {len(articles_from_pubmed)} articles from PubMed.")
         loop.run_until_complete(send_update(session_id, f"Collected {len(articles_from_pubmed)} articles..."))
@@ -217,7 +216,6 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
     all_relevant_articles = relevant_articles
     print(f"Synthesizing final response for {len(all_relevant_articles)} articles...")
     loop.run_until_complete(send_update(session_id, f"Synthesizing final response..."))
-
     final_output = generate_final_response(all_relevant_articles, user_query)
     loop.run_until_complete(send_update(session_id, "Generated final response..."))
 
@@ -225,6 +223,7 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
     print("Extracting citations from final output...")
     try:
         main_output, citations = split_end_output(final_output)
+        citations = [citation for citation in citations if citation.strip() and not citation.strip() == "**"]
         print("Extracted citations:", citations)
     except Exception as e:
         print(f"Error during split_end_output: {str(e)}")
@@ -255,10 +254,6 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
             "citations_obj": ["Not Found"],
             "citations": ["Not Found"]
         }
-
-    # Debug Prints to Validate Output
-    with open('test.json', 'w') as f:
-        f.write(json.dumps(return_obj, indent=2))
 
     loop.run_until_complete(send_update(session_id, return_obj))
     return return_obj

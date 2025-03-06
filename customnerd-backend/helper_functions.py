@@ -550,13 +550,6 @@ def get_article_type(abstract):
     return article_type
 
 
-# OpenAI API call for generating abstract and summary
-# helper_functions.py
-from openai_prompts import ABSTRACT_EXTRACTION_PROMPT, REVIEW_SUMMARY_PROMPT, STUDY_SUMMARY_PROMPT
-import openai
-from openai import OpenAI
-
-client = OpenAI()
 
 def generate_content_from_pdf(pdf_text, content_type="abstract", publication_type="study"):
     """
@@ -1403,12 +1396,13 @@ def generate_final_response(all_relevant_articles, query):
     """
 
     # Format the system prompt with examples
-    system_prompt_response = FINAL_RESPONSE_PROMPT.format(
-        example_1_question=EXAMPLE_1_QUESTION,
-        example_1_response=EXAMPLE_1_RESPONSE,
-        example_2_question=EXAMPLE_2_QUESTION,
-        example_2_response=EXAMPLE_2_RESPONSE
-    )
+    # system_prompt_response = FINAL_RESPONSE_PROMPT.format(
+    #     example_1_question=EXAMPLE_1_QUESTION,
+    #     example_1_response=EXAMPLE_1_RESPONSE,
+    #     example_2_question=EXAMPLE_2_QUESTION,
+    #     example_2_response=EXAMPLE_2_RESPONSE
+    # )
+    system_prompt_response = FINAL_RESPONSE_PROMPT
 
     # Human prompt for OpenAI
     human_prompt_response = f"""
@@ -1446,15 +1440,15 @@ def split_end_output(end_output: str):
   Returns:
     - main_response (str): The main response part of the end output.
   """
-
-  pattern = r"(\#*\s*\*\*References\*\*:|\#*\s*References:|\#*\s*References\b|\#*\s*Reference:|\#*\s*Reference\b)(.*?)(\w+Nerd is)"
+#  Old code
+#    pattern = r"(\#*\s*\*\*References\*\*:|\#*\s*References:|\#*\s*References\b|\#*\s*Reference:|\#*\s*Reference\b)(.*?)(\w+Nerd is)"
+#  New code
+  pattern = r"(\#*\s*\**References\**:|\#*\s*Reference\**:|\#*\s*References\b|\#*\s*Reference\b|References|Reference)(.*?)(\*\*Disclaimer\*\*:|\n\n\*\*Disclaimer\*\*|Disclaimer:|\n\nDisclaimer)"
+  
   match = re.search(pattern, end_output, re.DOTALL)
-
   if match:
-      # Capture everything before "References"
+      print(match.group(2).strip()) 
       main_response = end_output[:match.start()].strip()
-      
-      # Capture everything between "References" and "DietNerd is an exploratory tool"
       citations_section = match.group(2).strip()
       if citations_section:
         citations = re.split(r'\n{1,2}', citations_section.strip())
@@ -1531,8 +1525,7 @@ def match_citations_with_articles(citations, articles):
   citation_dict = {}
 
   # Create a dictionary of articles keyed by a normalized version of their citation
-  article_dict = {normalize_citation(article["citation"]): article for article in articles}
-
+  article_dict = {normalize_citation(article.get("citation") or article.get("Citation", "")): article for article in articles}
   for citation in citations:
         normalized_citation = normalize_citation(citation)
         citation_slice = normalized_citation[10:20]  # Extract the slice
