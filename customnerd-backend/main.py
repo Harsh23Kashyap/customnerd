@@ -164,9 +164,10 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
     articles_for_pmids = []
     if search_pubmed:
         print("Searching PubMed...")
-        loop.run_until_complete(send_update(session_id, "Searching PubMed..."))
+        loop.run_until_complete(send_update(session_id, "Generating Search Queries..."))
         _, _, query_list = query_generation(user_query)
         print("Generated PubMed queries:", query_list)
+        loop.run_until_complete(send_update(session_id, "5 search queries generated. Collecting articles from PubMed..."))
 
         articles_from_pubmed = collect_articles(query_list)  
         if search_pmid and pmids:
@@ -200,7 +201,10 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
     if search_pmid and pmids:
         relevant_articles.extend(articles_for_pmids)
 
-    loop.run_until_complete(send_update(session_id, f"Classified {len(relevant_articles)} relevant articles..."))
+    if len(relevant_articles)>0:
+        loop.run_until_complete(send_update(session_id, f"Classified {len(relevant_articles)} relevant articles. Checking against article database."))
+    else:
+        loop.run_until_complete(send_update(session_id, f"Classified relevant articles. Checking against article database."))
 
     # Step 5: Process Relevant Articles
     start_processing_time = time.time()
