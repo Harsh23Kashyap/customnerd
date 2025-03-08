@@ -89,6 +89,12 @@ Follow these steps to set up and run Custom-Nerd locally:
    ```
    in your browser to start using Custom-Nerd.
 
+7. Click on the "Configuration" button at the top right corner. 
+
+**Make sure to update your keys in the Environment Configuration to be able to run the system. This is most important, please ensure you do this.**
+
+
+
 
 ## Using Custom-Nerd
 
@@ -144,6 +150,22 @@ This tab allows you to configure backend parameters such as:
 - **FINAL_RESPONSE_PROMPT**: Configure final response generation template
 - **DISCLAIMER_TEXT**: Edit the disclaimer text for responses
 - **disclaimer**: Modify the general disclaimer message
+
+#### Environment Configuration
+![Environment Configuration](customnerd-website/assets/Config3.png)
+
+This tab allows you to update all your API keys and environment variables:
+- **NCBI_API_KEY**: Update your NCBI API key here. [Get API Key](https://support.nlm.nih.gov/kbArticle/?pn=KA-05317)
+- **OPENAI_API_KEY**: Update your OpenAI API key here. [Get API Key](https://openai.com/index/openai-api/)
+- **ELSEVIER_API_KEY**: Update your Elsevier API key here. [Get API Key](https://dev.elsevier.com/apikey/manage)
+- **SPRINGER_API_KEY**: Update your Springer API key here. [Get API Key](https://dev.springernature.com/docs/quick-start/api-access/)
+- **WILEY_API_KEY**: Update your Wiley API key here. [Get API Key](https://onlinelibrary.wiley.com/library-info/resources/text-and-datamining)
+- **ENTREZ_EMAIL**: Update your Entrez email here.
+- **OXFORD_API_KEY**: Update your Oxford API key here.
+- **OXFORD_APP_HEADER**: Update your Oxford app header here.
+
+After making changes, click "Save" to apply your configurations or "Reset to Default" to revert to original settings.
+
 
 
 After making changes, click "Save" to apply your configurations or "Reset to Default" to revert to original settings.
