@@ -486,8 +486,8 @@ async def fetch_frontend_config():
         logging.error(f"Error fetching frontend config: {str(e)}")
         raise HTTPException(status_code=500, detail="Could not fetch frontend configuration")
 
-@app.post("/update_config")
-async def update_config(config: dict):
+@app.post("/update_frontend_config")
+async def update_frontend_config(config: dict):
     try:
         # Read the current user_env.js file
         with open('../customnerd-website/user_env.js', 'r', encoding='utf-8') as file:
@@ -511,6 +511,60 @@ async def update_config(config: dict):
         print(f"Error updating config: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Could not update configuration: {str(e)}")
 
+@app.get("/fetch_env_config")
+async def fetch_env_config():
+    try:
+        # Read the variables.env file
+        with open('variables.env', 'r', encoding='utf-8') as file:
+            content = file.readlines()
+
+        # Parse the content into a dictionary
+        config = {}
+        for line in content:
+            if line.strip() and not line.startswith('#'):
+                key, value = line.strip().split('=', 1)
+                config[key] = value.strip().strip('"')
+
+        return config
+
+    except Exception as e:
+        logging.error(f"Error fetching env config: {str(e)}")
+        raise HTTPException(status_code=500, detail="Could not fetch env configuration")
+
+
+@app.post("/update_env_config")
+async def update_env_config(config: dict):
+    try:
+        # Read the current variables.env file
+        with open('variables.env', 'r', encoding='utf-8') as file:
+            content = file.readlines()
+
+        # Create a dictionary from the current content
+        current_config = {}
+        for line in content:
+            if line.strip() and not line.startswith('#'):
+                key, value = line.strip().split('=', 1)
+                current_config[key] = value.strip('"')
+
+        # Trim all the keys of white space in the input config
+        current_config = {key.strip(): value for key, value in config.items()}
+        # Update the dictionary with new values from the input config
+        for key, value in config.items():
+            trimmed_key = key.strip()
+            if trimmed_key in current_config:
+                current_config[trimmed_key] = value.strip()
+
+        # Write the updated content back to the variables.env file
+        with open('variables.env', 'w', encoding='utf-8') as file:
+            for key, value in current_config.items():
+                file.write(f'{key}="{value}"\n')
+                print(f'{key}="{value}"')
+        return {"status": "success", "message": "Environment configuration updated successfully"}
+
+    except Exception as e:
+        logging.error(f"Error updating environment config: {str(e)}")
+        print(f"Error updating environment config: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Could not update environment configuration: {str(e)}")
 
 @app.get("/fetch_backend_config")
 async def fetch_backend_config():

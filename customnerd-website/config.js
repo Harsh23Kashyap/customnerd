@@ -5,11 +5,9 @@ let initialBackendConfig;  // Variable to store the initial backend configuratio
 
 // Frontend Configuration Functions
 async function loadConfig() {
-    console.log("hello")
     try {
         const response = await fetch(`${baseURL}/fetch_frontend_config`);
         initialConfig = await response.json();  // Store the initial config
-        
         document.getElementById('site_name').value = initialConfig.SITE_NAME;
         // document.getElementById('site_logo').value = initialConfig.SITE_LOGO;
         document.getElementById('site_icon').value = initialConfig.SITE_ICON;
@@ -49,7 +47,7 @@ async function updateConfig() {
     };
 
     try {
-        const response = await fetch(`${baseURL}/update_config`, {
+        const response = await fetch(`${baseURL}/update_frontend_config`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(updatedConfig)
@@ -222,11 +220,125 @@ function resetToDefault(field) {
                 document.getElementById('backend_disclaimer').value = initialBackendConfig.disclaimer;
             }
             showNotification('info', `Reset to default.`);
-        } else {
+        } 
+        else if (activeTab === 'env-tab') {
+            if (initialEnvConfig) {
+                if (field === 'NCBI_API_KEY') {
+                    document.getElementById('NCBI_API_KEY').value = initialEnvConfig.NCBI_API_KEY;
+                }
+                // else if (field === 'hf_token') {
+                //     document.getElementById('hf_token').value = initialEnvConfig.hf_token;
+                    
+                // } 
+                else if (field === 'OPENAI_API_KEY') {
+                    document.getElementById('OPENAI_API_KEY').value = initialEnvConfig.OPENAI_API_KEY;
+                } else if (field === 'ELSEVIER_API_KEY') {
+                    document.getElementById('ELSEVIER_API_KEY').value = initialEnvConfig.ELSEVIER_API_KEY;
+                } else if (field === 'SPRINGER_API_KEY') {
+                    document.getElementById('SPRINGER_API_KEY').value = initialEnvConfig.SPRINGER_API_KEY;
+                } else if (field === 'WILEY_API_KEY') {
+                    document.getElementById('WILEY_API_KEY').value = initialEnvConfig.WILEY_API_KEY;
+                } else if (field === 'ENTREZ_EMAIL') {
+                    document.getElementById('ENTREZ_EMAIL').value = initialEnvConfig.ENTREZ_EMAIL;
+                } else if (field === 'OXFORD_API_KEY') {
+                    document.getElementById('OXFORD_API_KEY').value = initialEnvConfig.OXFORD_API_KEY;
+                } else if (field === 'OXFORD_APP_HEADER') {
+                    document.getElementById('OXFORD_APP_HEADER').value = initialEnvConfig.OXFORD_APP_HEADER;
+                } 
+                // else if (field === 'IEEEXPLORE_API_KEY') {
+                //     document.getElementById('IEEEXPLORE_API_KEY').value = initialEnvConfig.IEEEXPLORE_API_KEY;
+                // }
+                showNotification('info', `Reset to default.`);
+            } else {
+                showNotification('error', 'Cannot reset: original environment configuration not loaded.');
+            }
+        }
+        else {
             showNotification('error', 'Cannot reset: original backend configuration not loaded.');
         }
     }
 }
+
+async function loadEnvConfig() {
+    try {
+        const response = await fetch(`${baseURL}/fetch_env_config`);
+        initialEnvConfig = await response.json();  // Store the initial config
+        console.log(initialEnvConfig);
+        for (const key in initialEnvConfig) {
+            if (initialEnvConfig.hasOwnProperty(key)) {
+                const trimmedKey = key.trim();
+                initialEnvConfig[trimmedKey] = initialEnvConfig[key];
+                if (trimmedKey !== key) {
+                    delete initialEnvConfig[key];
+                }
+            }
+        }
+        // document.getElementById('hf_token').value = initialEnvConfig.hf_token;
+        document.getElementById('NCBI_API_KEY').value = initialEnvConfig['NCBI_API_KEY'.trim()];
+        document.getElementById('OPENAI_API_KEY').value = initialEnvConfig['OPENAI_API_KEY'.trim()];
+        document.getElementById('ELSEVIER_API_KEY').value = initialEnvConfig['ELSEVIER_API_KEY'.trim()];
+        document.getElementById('SPRINGER_API_KEY').value = initialEnvConfig['SPRINGER_API_KEY'.trim()];
+        document.getElementById('WILEY_API_KEY').value = initialEnvConfig['WILEY_API_KEY'.trim()];
+        document.getElementById('ENTREZ_EMAIL').value = initialEnvConfig['ENTREZ_EMAIL'.trim()];
+        document.getElementById('OXFORD_API_KEY').value = initialEnvConfig['OXFORD_API_KEY'.trim()];
+        document.getElementById('OXFORD_APP_HEADER').value = initialEnvConfig['OXFORD_APP_HEADER'.trim()];
+        // document.getElementById('IEEEXPLORE_API_KEY').value = initialEnvConfig['IEEEXPLORE_API_KEY'.trim()];
+    } catch (error) {
+        console.error('Error loading environment config:', error);
+        showNotification('error', 'Error loading environment configuration.');
+    }
+}
+
+async function updateEnvConfig() {
+    const updatedEnvConfig = {
+        // hf_token: document.getElementById('hf_token').value,
+        NCBI_API_KEY: document.getElementById('NCBI_API_KEY').value,
+        OPENAI_API_KEY: document.getElementById('OPENAI_API_KEY').value,
+        ELSEVIER_API_KEY: document.getElementById('ELSEVIER_API_KEY').value,
+        SPRINGER_API_KEY: document.getElementById('SPRINGER_API_KEY').value,
+        WILEY_API_KEY: document.getElementById('WILEY_API_KEY').value,
+        ENTREZ_EMAIL: document.getElementById('ENTREZ_EMAIL').value,
+        OXFORD_API_KEY: document.getElementById('OXFORD_API_KEY').value,
+        OXFORD_APP_HEADER: document.getElementById('OXFORD_APP_HEADER').value
+        // IEEEXPLORE_API_KEY: document.getElementById('IEEEXPLORE_API_KEY').value
+    };
+
+    try {
+        const response = await fetch(`${baseURL}/update_env_config`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updatedEnvConfig)
+        });
+
+        if (response.ok) {
+            showNotification('success', 'Environment Configuration updated successfully!');
+        } else {
+            showNotification('error', 'Error updating environment configuration.');
+        }
+    } catch (error) {
+        console.error('Error updating environment config:', error);
+        showNotification('error', 'Error connecting to server.');
+    }
+}
+
+function resetAllEnv() {
+    if (initialEnvConfig) {
+        // document.getElementById('hf_token').value = initialEnvConfig.hf_token;
+        document.getElementById('NCBI_API_KEY').value = initialEnvConfig.NCBI_API_KEY;
+        document.getElementById('OPENAI_API_KEY').value = initialEnvConfig.OPENAI_API_KEY;
+        document.getElementById('ELSEVIER_API_KEY').value = initialEnvConfig.ELSEVIER_API_KEY;
+        document.getElementById('SPRINGER_API_KEY').value = initialEnvConfig.SPRINGER_API_KEY;
+        document.getElementById('WILEY_API_KEY').value = initialEnvConfig.WILEY_API_KEY;
+        document.getElementById('ENTREZ_EMAIL').value = initialEnvConfig.ENTREZ_EMAIL;
+        document.getElementById('OXFORD_API_KEY').value = initialEnvConfig.OXFORD_API_KEY;
+        document.getElementById('OXFORD_APP_HEADER').value = initialEnvConfig.OXFORD_APP_HEADER;
+        // document.getElementById('IEEEXPLORE_API_KEY').value = initialEnvConfig.IEEEXPLORE_API_KEY;
+        showNotification('info', 'Reset to original environment configuration.');
+    } else {
+        showNotification('error', 'Cannot reset: original environment configuration not loaded.');
+    }
+}
+
 
 // Function to show a pretty notification
 function showNotification(type, message) {
@@ -307,4 +419,4 @@ function resetAllBackend() {
 // Load the frontend configuration when the page loads
 loadConfig();
 loadBackendConfig();
-
+loadEnvConfig();
