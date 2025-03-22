@@ -49,47 +49,125 @@ The tool is designed to provide reliable and up-to-date information for individu
   - Academic database interfaces
 
 ## Getting Started
+## Step 1: Download the Custom-Nerd Folder
 
-Follow these steps to set up and run Custom-Nerd locally:
+To get started, download the `customnerd` folder from the shared Drive location. Alternatively, you can obtain the latest version directly from GitHub. Simply click the **Code** button on the repository page and select **Download ZIP** to download the project files.
 
-1. Navigate inside the repository and run the following commands:
-   ```bash
-   chmod +x setup_and_run.sh
-   chmod +x run_uvicorn.sh
+
+## Step 2: Open the Folder in an Editor
+
+After downloading, open the folder in **Visual Studio Code (VS Code)** or any code editor of your choice. If you don’t have an editor, you can proceed without it.
+
+## Step 3: Open Terminal
+
+The downloaded code should be in your **Downloads** folder or any other location where you saved it.
+
+1. Open your terminal.
+2. Navigate to the folder location using:
+   ```sh
+   cd path/to/downloaded/location
+   cd customnerd
    ```
 
-2. Then, execute the script:
-   ```bash
-   ./setup_and_run.sh
-   ```
-   This will install all the necessary dependencies.
+## Step 4: Grant Execution Permissions
 
-3. Finally, run:
-   ```bash
+Run the following commands to ensure the necessary scripts have the right permissions:
+
+```sh
+chmod +x setup_and_run.sh
+chmod +x run_uvicorn.sh
+```
+
+## Step 5: Install Dependencies
+
+Execute the setup script:
+
+```sh
+./setup_and_run.sh
+```
+
+This will install all required dependencies.
+
+### Handling Package Installation Errors
+
+During installation, you may see an error message like:
+
+```sh
+⚠️ Some packages failed to install.
+```
+
+If this happens, follow these steps:
+
+1. Look at your terminal output; it will list the packages that failed.
+2. Navigate to the backend directory (if not already there):
+   ```sh
+   cd customnerd-backend
+   ```
+3. Activate your virtual environment:
+   - On Windows:
+     ```sh
+     venv\Scripts\activate
+     ```
+   - On macOS/Linux:
+     ```sh
+     source venv/bin/activate
+     ```
+4. Manually install the failed packages:
+   ```sh
+   pip install <package_name>
+   ```
+   *(Replace `<package_name>` with the missing dependencies listed in your terminal.)*
+5. Once all missing packages are installed, restart the server:
+   ```sh
    ./run_uvicorn.sh
    ```
 
-4. In your browser, open:
-   ```
-   customnerd-website/index.html
-   ```
-   Test the frontend by entering a question. If it doesn't work initially, press Ctrl+C (or Command+C on Mac) in the terminal to stop the server, then run `./run_uvicorn.sh` again to restart the backend.
+## Step 6: Start the Backend Server
 
-5. Wait for the following message to appear in the terminal:
-   ```
-   INFO:     Application startup complete
-   ```
-   This indicates that the backend server is fully initialized and ready to handle requests.
+Run the following command to start the backend server:
 
-6. Only then proceed to open:
-   ```
-   customnerd-website/index.html
-   ```
-   in your browser to start using Custom-Nerd.
+```sh
+./run_uvicorn.sh
+```
 
-7. Click on the "Configuration" button at the top right corner.
+Wait for the following message in the terminal:
 
-**Make sure to update your keys in the Environment Configuration to be able to run the system. This is most important, please ensure you do this.**
+```sh
+INFO:     Application startup complete
+```
+
+This indicates that the backend is fully initialized and ready.
+
+## Step 7: Open the Frontend
+
+Once the backend is running, open the frontend in your browser:
+
+```sh
+customnerd-website/index.html
+```
+
+Test the frontend by entering a question. If it doesn't work initially:
+
+1. Press **Ctrl+C** (or **Command+C on Mac**) in the terminal to stop the server.
+2. Restart the backend with:
+   ```sh
+   ./run_uvicorn.sh
+   ```
+
+## Step 8: Update Environment Keys
+
+Once the frontend is open:
+
+1. Click on the **Configuration** button in the top-right corner.
+2. Update your API keys in the **Environment Configuration** section.
+3. Follow the steps provided on that page to enter your keys correctly.
+
+This step is crucial for the system to function properly.
+
+## Troubleshooting Tip
+
+There will be moments when you might get stuck due to errors. If that happens, copy the exact terminal error message and paste it into **ChatGPT or Gemini**. These AI tools can help you quickly troubleshoot and resolve issues.
+
 
 ## Configuring Custom-Nerd
 
