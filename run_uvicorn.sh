@@ -39,4 +39,3 @@ fi
 # Start uvicorn server
 echo "🌐 Starting server with hot reload..."
 python3 -m uvicorn main:app --reload
-

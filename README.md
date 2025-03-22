@@ -43,12 +43,10 @@ The tool is designed to provide reliable and up-to-date information for individu
   - `main.py`: Main FastAPI application file
   - `helper_functions.py`: Helper functions for the backend
   - `openai_functions.py`: OpenAI prompts for the backend for user to configure
-
   - API endpoints
   - Database connections
   - LLM integration
   - Academic database interfaces
-
 
 ## Getting Started
 
@@ -89,37 +87,13 @@ Follow these steps to set up and run Custom-Nerd locally:
    ```
    in your browser to start using Custom-Nerd.
 
-7. Click on the "Configuration" button at the top right corner. 
+7. Click on the "Configuration" button at the top right corner.
 
 **Make sure to update your keys in the Environment Configuration to be able to run the system. This is most important, please ensure you do this.**
 
+## Configuring Custom-Nerd
 
-
-
-## Using Custom-Nerd
-
-Once you have opened the index.html, the homepage will look like this initially:
-
-![Custom-Nerd Home page](customnerd-website/assets/HomePage.png)
-
-### Running Queries
-
-To run a query:
-1. Type your question in the search box
-2. You can search using:
-   - PMID/PubMed identifiers (e.g., "PMID:12345678")
-   - Or upload your own PDF research papers for analysis
-3. Click the search button or press Enter
-4. Wait for the system to process your query and display results
-
-### Configuring Custom-Nerd
-
-To customize the application:
-
-1. Click on the "Configuration" button at the top right of the home page
-2. You will see two configuration tabs:
-
-#### Frontend Configuration
+### Frontend Configuration
 ![Frontend Configuration](customnerd-website/assets/Config1.png)
 
 This tab allows you to configure frontend parameters such as:
@@ -133,9 +107,8 @@ This tab allows you to configure frontend parameters such as:
   - Font family (e.g., "'Roboto', sans-serif")
   - Submit button color (e.g., "#007bff")
 
-#### Backend Configuration
+### Backend Configuration
 ![Backend Configuration](customnerd-website/assets/Config2.png)
-
 
 This tab allows you to configure backend parameters such as:
 - **DETERMINE_QUESTION_VALIDITY_PROMPT**: Configure prompt for validating questions
@@ -151,7 +124,7 @@ This tab allows you to configure backend parameters such as:
 - **DISCLAIMER_TEXT**: Edit the disclaimer text for responses
 - **disclaimer**: Modify the general disclaimer message
 
-#### Environment Configuration
+### Environment Configuration
 ![Environment Configuration](customnerd-website/assets/Config3.png)
 
 This tab allows you to update all your API keys and environment variables:
@@ -165,11 +138,6 @@ This tab allows you to update all your API keys and environment variables:
 - **OXFORD_APP_HEADER**: Update your Oxford app header here.
 
 After making changes, click "Save" to apply your configurations or "Reset to Default" to revert to original settings.
-
-
-
-After making changes, click "Save" to apply your configurations or "Reset to Default" to revert to original settings.
-
 
 ## Disclaimer
 

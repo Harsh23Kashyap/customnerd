@@ -220,12 +220,13 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
     all_relevant_articles = relevant_articles
     print(f"Synthesizing final response for {len(all_relevant_articles)} articles...")
     loop.run_until_complete(send_update(session_id, f"Synthesizing final response..."))
+    all_relevant_articles = trim_relevant_articles_by_token_limit(all_relevant_articles, user_query)
     final_output = generate_final_response(all_relevant_articles, user_query)
     loop.run_until_complete(send_update(session_id, "Generated final response..."))
 
     # Step 7: Extract Citations
     print("Extracting citations from final output...")
-    try:
+    try:    
         main_output, citations = split_end_output(final_output)
         citations = [citation for citation in citations if citation.strip() and not citation.strip() == "**"]
         print("Extracted citations:", citations)

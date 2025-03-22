@@ -1,6 +1,14 @@
 #!/bin/bash
 
-echo "🚀 Starting Backend Setup..."
+# Color Codes
+GREEN=$(tput setaf 2)
+RED=$(tput setaf 1)
+YELLOW=$(tput setaf 3)
+BLUE=$(tput setaf 4)
+RESET=$(tput sgr0)
+
+echo -e "${BLUE}🚀 Welcome to the CustomNerd Backend Setup Wizard!${RESET}"
+echo "✨ Let's get your environment up and running..."
 
 # Detect OS
 OS=$(uname -s)
@@ -14,22 +22,20 @@ elif [[ "$OS" =~ MINGW64_NT|MSYS_NT|CYGWIN_NT ]]; then
     PLATFORM="Windows"
     echo "🪟 Running on Windows..."
 else
-    echo "❌ Unsupported OS detected!"
+    echo "${RED}❌ Unsupported OS detected!${RESET}"
     exit 1
 fi
-
-echo "🖥️ Detected Platform: $PLATFORM"
 
 # Change to backend directory
 if [[ -d "customnerd-backend" ]]; then
     cd customnerd-backend
 else
-    echo "❌ Error: 'customnerd-backend' directory not found!"
+    echo "${RED}❌ 'customnerd-backend' directory not found!${RESET}"
     exit 1
 fi
 
-# Create virtual environment (Python 3.12)
-echo "🐍 Setting up Python Virtual Environment..."
+# Confirm environment creation
+echo "⏳ Creating virtual environment..."
 if [[ "$PLATFORM" == "Windows" ]]; then
     python -m venv venv
 else
@@ -37,28 +43,51 @@ else
 fi
 
 # Activate Virtual Environment
-if [[ "$PLATFORM" == "Mac" || "$PLATFORM" == "Linux" ]]; then
-    if [[ -f "venv/bin/activate" ]]; then
-        source venv/bin/activate
-    else
-        echo "❌ Error: Virtual environment not found at venv/bin/activate!"
-        exit 1
-    fi
-elif [[ "$PLATFORM" == "Windows" ]]; then
-    if [[ -f "venv/Scripts/activate" ]]; then
-        source venv/Scripts/activate
-    else
-        echo "❌ Error: Virtual environment not found at venv/Scripts/activate!"
-        exit 1
-    fi
+echo "⚙️ Activating virtual environment..."
+if [[ "$PLATFORM" == "Windows" ]]; then
+    ACTIVATE_PATH="venv/Scripts/activate"
+else
+    ACTIVATE_PATH="venv/bin/activate"
 fi
 
-# Install dependencies
-echo "📦 Installing Dependencies..."
-pip install -r requirements.txt
+if [[ -f "$ACTIVATE_PATH" ]]; then
+    source "$ACTIVATE_PATH"
+else
+    echo "${RED}❌ Could not find activation script at $ACTIVATE_PATH${RESET}"
+    exit 1
+fi
 
-# Create Environment Variables File
-echo "🔧 Setting Up Environment Variables..."
+# Install Requirements
+echo "📦 Installing Python packages from requirements.txt..."
+REQUIREMENTS_FILE="requirements.txt"
+FAILED_PKGS=()
+
+while IFS= read -r package || [ -n "$package" ]; do
+    [[ -z "$package" || "$package" == \#* ]] && continue
+    echo -e "🔄 Installing ${YELLOW}$package${RESET}..."
+    if ! pip install "$package"; then
+        FAILED_PKGS+=("$package")
+    fi
+done < "$REQUIREMENTS_FILE"
+
+
+# Retry installation of failed packages without version
+for pkg in "${FAILED_PKGS[@]}"; do
+    pkg_name="${pkg%%=*}"  # Extract package name without version
+    echo -e "🔄 Retrying installation of ${YELLOW}$pkg_name${RESET}..."
+    if pip install "$pkg_name"; then
+        echo -e "${GREEN}✅ Successfully installed ${YELLOW}$pkg_name${RESET} without version."
+        # Remove the package from the failed list if installation is successful
+        FAILED_PKGS=("${FAILED_PKGS[@]/$pkg}")  # Remove the successfully installed package
+    else
+        echo -e "${RED}❌ Failed to install ${YELLOW}$pkg_name${RESET} again."
+    fi
+done
+
+
+
+# Create .env file
+echo "🔧 Generating environment variables file..."
 cat <<EOL > variables.env
 NCBI_API_KEY=""
 OPENAI_API_KEY=""
@@ -70,10 +99,31 @@ OXFORD_API_KEY=""
 OXFORD_APP_HEADER=""
 EOL
 
-# Install required packages
-echo "📦 Installing required packages..."
-pip install python-dotenv pandas openai mysql-connector-python scipy PyMuPDF biopython metapub tenacity fastapi sse-starlette scikit-learn python-multipart uvicorn beautifulsoup4 json5
+# Show result
+if [[ ${#FAILED_PKGS[@]} -eq 0 ]]; then
+    echo -e "\n${GREEN}✅ All packages installed successfully!${RESET}"
+    echo -e "${BLUE}🚀 You're ready to start the server:${RESET}"
+    echo "    ./run_uvicorn.sh"
+else
+    echo -e "\n${YELLOW}⚠️ Some packages failed to install. Here's how to fix it:${RESET}"
+    echo -e "${BLUE}1️⃣ Navigate to backend directory (if not already there):${RESET}"
+    echo "    cd customnerd-backend"
+    echo -e "${BLUE}2️⃣ Activate your environment:${RESET}"
+    if [[ "$PLATFORM" == "Windows" ]]; then
+        echo "    venv\\Scripts\\activate"
+    else
+        echo "    source venv/bin/activate"
+    fi
+    echo -e "${BLUE}3️⃣ Manually install the failed packages:${RESET}"
+    for pkg in "${FAILED_PKGS[@]}"; do
+        if [[ -n "$pkg" ]]; then
+            echo "    pip install $pkg"
+        fi
+    done
+    echo -e "${BLUE}4️⃣ Then start the server:${RESET}"
+    echo "    ./run_uvicorn.sh"
+fi
 
-# Run Uvicorn Server
-echo "🚀 To start the server, please run:"
-echo "./run_uvicorn.sh"
+# Final message
+echo -e "\n${GREEN}✨ Setup Complete! Tip of the Day:${RESET}"
+echo "👉 ${YELLOW}Never forget to hydrate and commit your code! 💧💻${RESET}"

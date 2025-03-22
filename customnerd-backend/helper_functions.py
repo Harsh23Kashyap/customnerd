@@ -36,6 +36,10 @@ import requests
 from bs4 import BeautifulSoup
 from openai_prompts import *
 
+# Token Clean-Up
+import tiktoken
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 # Summarizer
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -1380,6 +1384,58 @@ def dict_to_tuple(data):
       # Appending the tuple (PMID, new_dict) to the transformed data list
       transformed_data.append((pmid, json.dumps(new_dict)))
   return transformed_data
+
+def calculate_token_count(text: str, model: str = "gpt-4-turbo") -> int:
+    """Calculate the number of tokens in a text string."""
+    encoder = tiktoken.encoding_for_model(model)
+    return len(encoder.encode(text))
+
+def calculate_relevance_score(text: str, query: str, vectorizer) -> float:
+    """Calculate relevance score using TF-IDF and cosine similarity."""
+    vectors = vectorizer.transform([text, query])
+    similarity = cosine_similarity(vectors[0:1], vectors[1:2])
+    return float(similarity[0][0])
+
+#Interim function to trim the list of relevant articles to fit within the token limit based on relevance to the user query.
+def trim_relevant_articles_by_token_limit(all_relevant_articles, user_query, max_tokens: int = 126000):
+    """
+    Trim the list of relevant articles to fit within the token limit based on relevance to the user query.
+    """
+    # Convert articles to string for token counting
+    article_strings = [json.dumps(article) for article in all_relevant_articles]
+    
+    # Initial token count with just the user query
+    current_tokens = calculate_token_count(user_query)
+
+    # Check total token count if we include everything
+    total_tokens = calculate_token_count(" ".join(article_strings) + user_query)
+    if total_tokens <= max_tokens:
+        return all_relevant_articles
+
+    # Fit TF-IDF vectorizer
+    vectorizer = TfidfVectorizer()
+    vectorizer.fit(article_strings + [user_query])
+    
+    # Score articles by relevance to user query
+    article_scores = [
+        (article, calculate_relevance_score(json.dumps(article), user_query, vectorizer))
+        for article in all_relevant_articles
+    ]
+
+    # Sort articles by score (most relevant first)
+    article_scores.sort(key=lambda x: x[1], reverse=True)
+
+    # Select articles while staying within token limit
+    selected_articles = []
+    for article, score in article_scores:
+        article_token_count = calculate_token_count(json.dumps(article))
+        if current_tokens + article_token_count <= max_tokens:
+            selected_articles.append(article)
+            current_tokens += article_token_count
+        else:
+            break
+
+    return selected_articles
 
 """## Step5. Final Output"""
 
