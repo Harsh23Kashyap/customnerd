@@ -66,7 +66,7 @@ The downloaded code should be in your **Downloads** folder or any other location
 2. Navigate to the folder location using:
    ```sh
    cd path/to/downloaded/location
-   cd customnerd
+   cd customnerd-main
    ```
 
 ## Step 4: Grant Execution Permissions
