@@ -38,4 +38,8 @@ fi
 
 # Start uvicorn server
 echo "🌐 Starting server with hot reload..."
+echo "⏳ Starting server... This may take a few moments."
+echo "✨ Wait for the message: 'INFO:     Application startup complete'"
+echo ""
+
 python3 -m uvicorn main:app --reload

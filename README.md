@@ -160,7 +160,25 @@ Test the frontend by entering a question. If it doesn't work initially:
    ./run_uvicorn.sh
    ```
 
-## Step 8: Update Environment Keys
+## Step 8: Update Environment Keys (REQUIRED)
+
+⚠️ IMPORTANT: Your setup will not work until you complete this step!
+
+
+## Step 9: If Setup Doesn't Work Initially
+
+If you encounter issues after initial setup:
+
+1. Double-check that all API keys are entered correctly in the Configuration panel
+2. Ensure the backend server is running (you should see "Application startup complete")
+3. Try stopping and restarting the backend server:
+   ```sh
+   # Press Ctrl+C (or Command+C on Mac) to stop the server
+   ./run_uvicorn.sh  # Restart the server
+   ```
+4. Clear your browser cache and refresh the page
+5. If issues persist, check the terminal for specific error messages and troubleshoot accordingly
+
 
 Once the frontend is open:
 
@@ -168,7 +186,7 @@ Once the frontend is open:
 2. Update your API keys in the **Environment Configuration** section.
 3. Follow the steps provided on that page to enter your keys correctly.
 
-This step is crucial for the system to function properly.
+The system cannot function without valid API keys - this step is mandatory before you can use any features.
 
 ## Troubleshooting Tip
 
