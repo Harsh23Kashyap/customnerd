@@ -262,6 +262,7 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
 
     loop.run_until_complete(send_update(session_id, return_obj))
     return return_obj
+
 # def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmids, search_pdf, files_info: List[dict], session_id):
     
 #     # loop.run_until_complete(send_update(session_id, return_sample_obj))

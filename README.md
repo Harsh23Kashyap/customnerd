@@ -85,6 +85,7 @@ Execute the setup script:
 ```sh
 ./setup_and_run.sh
 ```
+This step will take approximately 20-30 minutes to complete. Please be patient while all dependencies are being installed. The installation time may vary depending on your internet connection speed and system performance.
 
 This will install all required dependencies.
 
@@ -117,7 +118,12 @@ If this happens, follow these steps:
    pip install <package_name>
    ```
    *(Replace `<package_name>` with the missing dependencies listed in your terminal.)*
-5. Once all missing packages are installed, restart the server:
+5. If a package fails to install after 1-2 attempts:
+   - Skip that package and continue with the installation process
+   - Try running the system without it - many packages are optional
+   - If you encounter critical errors later, you can revisit installing that specific package
+
+6. Once all missing packages are installed, restart the server:
    ```sh
    ./run_uvicorn.sh
    ```

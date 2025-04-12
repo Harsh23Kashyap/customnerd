@@ -56,7 +56,6 @@ else
     echo "${RED}❌ Could not find activation script at $ACTIVATE_PATH${RESET}"
     exit 1
 fi
-
 # Install Requirements
 echo "📦 Installing Python packages from requirements.txt..."
 REQUIREMENTS_FILE="requirements.txt"
@@ -70,7 +69,6 @@ while IFS= read -r package || [ -n "$package" ]; do
     fi
 done < "$REQUIREMENTS_FILE"
 
-
 # Retry installation of failed packages without version
 for pkg in "${FAILED_PKGS[@]}"; do
     pkg_name="${pkg%%=*}"  # Extract package name without version
@@ -83,8 +81,6 @@ for pkg in "${FAILED_PKGS[@]}"; do
         echo -e "${RED}❌ Failed to install ${YELLOW}$pkg_name${RESET} again."
     fi
 done
-
-
 
 # Create .env file
 echo "🔧 Generating environment variables file..."

@@ -3,13 +3,20 @@ from dotenv import load_dotenv
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import ssl
 ssl._create_default_https_context = ssl._create_unverified_context
-
+import os
 # env = 'ATT81274.env'
 env= 'variables.env'
 load_dotenv(env)
-
+NCBI_API_KEY = os.getenv('NCBI_API_KEY')
+OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
+ELSEVIER_API_KEY = os.getenv('ELSEVIER_API_KEY')
+SPRINGER_API_KEY = os.getenv('SPRINGER_API_KEY')
+WILEY_API_KEY = os.getenv('WILEY_API_KEY')
+ENTREZ_EMAIL = os.getenv('ENTREZ_EMAIL')
+OXFORD_API_KEY = os.getenv('OXFORD_API_KEY')
+OXFORD_APP_HEADER = os.getenv('OXFORD_APP_HEADER')
+IEEEXPLORE_API_KEY = os.getenv('IEEEXPLORE_API_KEY')
 # Question to Query
-import os
 import pandas as pd
 import random
 import time
@@ -1397,7 +1404,7 @@ def calculate_relevance_score(text: str, query: str, vectorizer) -> float:
     return float(similarity[0][0])
 
 #Interim function to trim the list of relevant articles to fit within the token limit based on relevance to the user query.
-def trim_relevant_articles_by_token_limit(all_relevant_articles, user_query, max_tokens: int = 126000):
+def trim_relevant_articles_by_token_limit(all_relevant_articles, user_query, max_tokens: int = 100000):
     """
     Trim the list of relevant articles to fit within the token limit based on relevance to the user query.
     """
