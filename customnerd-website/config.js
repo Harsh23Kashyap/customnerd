@@ -11,23 +11,23 @@ async function loadConfig() {
     try {
         const response = await fetch(`${baseURL}/fetch_frontend_config`);
         initialConfig = await response.json();  // Store the initial config
-        document.getElementById('site_name').value = initialConfig.SITE_NAME;
+        document.getElementById('site_name').value = initialConfig.FRONTEND_FLOW.SITE_NAME;
         // document.getElementById('site_logo').value = initialConfig.SITE_LOGO;
-        document.getElementById('site_icon').value = initialConfig.SITE_ICON;
-        document.getElementById('site_tagline').value = initialConfig.SITE_TAGLINE;
+        document.getElementById('site_icon').value = initialConfig.FRONTEND_FLOW.SITE_ICON;
+        document.getElementById('site_tagline').value = initialConfig.FRONTEND_FLOW.SITE_TAGLINE;
         
         // Set disclaimer content in the rich text editor
         const editor = document.getElementById('disclaimer-editor');
         const hiddenTextarea = document.getElementById('disclaimer');
         if (editor && hiddenTextarea) {
-            hiddenTextarea.value = initialConfig.DISCLAIMER;
-            editor.innerHTML = initialConfig.DISCLAIMER;
+            hiddenTextarea.value = initialConfig.FRONTEND_FLOW.DISCLAIMER;
+            editor.innerHTML = initialConfig.FRONTEND_FLOW.DISCLAIMER;
         }
         
-        document.getElementById('question_placeholder').value = initialConfig.QUESTION_PLACEHOLDER;
-        document.getElementById('background_color').value = initialConfig.STYLES.BACKGROUND_COLOR;
-        document.getElementById('font_family').value = initialConfig.STYLES.FONT_FAMILY;
-        document.getElementById('submit_button_bg').value = initialConfig.STYLES.SUBMIT_BUTTON_BG;
+        document.getElementById('question_placeholder').value = initialConfig.FRONTEND_FLOW.QUESTION_PLACEHOLDER;
+        document.getElementById('background_color').value = initialConfig.FRONTEND_FLOW.STYLES.BACKGROUND_COLOR;
+        document.getElementById('font_family').value = initialConfig.FRONTEND_FLOW.STYLES.FONT_FAMILY;
+        document.getElementById('submit_button_bg').value = initialConfig.FRONTEND_FLOW.STYLES.SUBMIT_BUTTON_BG;
         // document.getElementById('example_question_bg').value = initialConfig.STYLES.EXAMPLE_QUESTION_BG;
         // document.getElementById('similar_question_bg').value = initialConfig.STYLES.SIMILAR_QUESTION_BG;
         // document.getElementById('API_URL').value = initialConfig.API_URL;
@@ -38,8 +38,12 @@ async function loadConfig() {
 }
 
 async function updateConfig() {
-    console.log(document.getElementById('site_tagline').value);
+    const response = await fetch(`${baseURL}/fetch_frontend_config`);
+    const frontendConfig = await response.json();
+    const userFlow = frontendConfig.USER_FLOW;
+    console.log(document.getElementById('disclaimer').value);
     const updatedConfig = {
+        FRONTEND_FLOW: {
         SITE_NAME: document.getElementById('site_name').value,
         // SITE_LOGO: document.getElementById('site_logo').value,
         SITE_LOGO: "assets/customnerd_logo.png",
@@ -55,6 +59,8 @@ async function updateConfig() {
             // SIMILAR_QUESTION_BG: document.getElementById('similar_question_bg').value
         },
         API_URL: "http://127.0.0.1:8000"
+    },
+    USER_FLOW: userFlow
     };
 
     try {
@@ -97,7 +103,6 @@ function resetFrontendToDefault() {
 
 // Backend Configuration Functions
 async function loadPromptsConfig() {
-     console.log("hello1")
     try {
         const response = await fetch(`${baseURL}/fetch_prompts_config`);
         initialBackendConfig = await response.json();  // Store the initial config
@@ -181,36 +186,80 @@ async function loadBackendFilesConfig() {
     try {
         const response = await fetch(`${baseURL}/fetch_backend_config`);
         initialBackendFilesConfig = await response.json();  // Store the initial config
-        
+        const frontendResponse = await fetch(`${baseURL}/fetch_frontend_config`);
+        initialConfig = await frontendResponse.json();  // Store the initial config
+
         // Populate form fields with the loaded configuration
-        document.getElementById('normal_search').value = initialBackendFilesConfig.normal_search;
-        document.getElementById('id_specific_search').value = initialBackendFilesConfig.id_specific_search;
+        // Normal Search Section
+        document.getElementById('normal_search').value = initialBackendFilesConfig.normal_search || '';
+        document.getElementById('normal_search_hint_text_area').value = initialConfig.USER_FLOW.searchStrategies[2].tooltip ?? '';
+        document.getElementById('normal_search_text').value = initialConfig.USER_FLOW.searchStrategies[2].label ?? '';
+        document.getElementById('edit_normal_search').checked = initialConfig.USER_FLOW.searchStrategies[2].visible;
+        // ID Specific Search Section
+        document.getElementById('id_specific_search').value = initialBackendFilesConfig.id_specific_search || '';
+        document.getElementById('id_specific_search_hint_text_area').value = initialConfig.USER_FLOW.searchStrategies[1].tooltip ?? '';
+        document.getElementById('id_specific_search_text').value = initialConfig.USER_FLOW.searchStrategies[1].label ?? '';
+        document.getElementById('edit_id_specific_search').checked = initialConfig.USER_FLOW.searchStrategies[1].visible;
+
+        // Local Document Search Section
+        document.getElementById('local_document_search_hint_text_area').value = initialConfig.USER_FLOW.searchStrategies[0].tooltip ?? '';
+        document.getElementById('local_document_search_text').value = initialConfig.USER_FLOW.searchStrategies[0].label ?? '';
+        document.getElementById('edit_local_document_search').checked = initialConfig.USER_FLOW.searchStrategies[0].visible;
+
+        // Update line numbers for code editors
+        updateLineNumbers('normal_search');
+        updateLineNumbers('id_specific_search');
+        toggleEdit('normal_search', 'edit_normal_search');
+        toggleEdit('id_specific_search', 'edit_id_specific_search');
+        toggleEdit('local_document_search', 'edit_local_document_search');
+        // showNotification('success', 'Backend files configuration loaded successfully.');
+
     } catch (error) {
         console.error('Error loading backend files config:', error);
         showNotification('error', 'Error loading backend files configuration.');
     }
 }
+// # End of Selection
 
 async function updateBackendFilesConfig() {
     const updatedBackendFilesConfig = {
         normal_search: document.getElementById('normal_search').value,
         id_specific_search: document.getElementById('id_specific_search').value
     };
+    const frontendResponse = await fetch(`${baseURL}/fetch_frontend_config`);
+    initialConfig = await frontendResponse.json();  // Store the initial config
+    initialConfig.USER_FLOW.searchStrategies[0].label = document.getElementById('local_document_search_text').value;
+    initialConfig.USER_FLOW.searchStrategies[0].tooltip = document.getElementById('local_document_search_hint_text_area').value;
+    initialConfig.USER_FLOW.searchStrategies[0].visible = document.getElementById('edit_local_document_search').checked;
 
+    initialConfig.USER_FLOW.searchStrategies[1].label = document.getElementById('id_specific_search_text').value;
+    initialConfig.USER_FLOW.searchStrategies[1].tooltip = document.getElementById('id_specific_search_hint_text_area').value;
+    initialConfig.USER_FLOW.searchStrategies[1].visible = document.getElementById('edit_id_specific_search').checked;
+
+    initialConfig.USER_FLOW.searchStrategies[2].label = document.getElementById('normal_search_text').value;
+    initialConfig.USER_FLOW.searchStrategies[2].tooltip = document.getElementById('normal_search_hint_text_area').value;
+    initialConfig.USER_FLOW.searchStrategies[2].visible = document.getElementById('edit_normal_search').checked;
+    console.log(initialConfig);
     try {
-        const response = await fetch(`${baseURL}/update_backend_config`, {
+        const backendResponse = await fetch(`${baseURL}/update_backend_config`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(updatedBackendFilesConfig)
         });
-        
-        if (response.ok) {
-            showNotification('success', 'Backend files configuration updated successfully!');
+
+        const frontendResponse = await fetch(`${baseURL}/update_frontend_config`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(initialConfig)
+        });
+
+        if (backendResponse.ok && frontendResponse.ok) {
+            showNotification('success', 'User Flow updated successfully!');
         } else {
-            showNotification('error', 'Error updating backend files configuration.');
+            showNotification('error', 'Error updating configurations.');
         }
     } catch (error) {
-        console.error('Error updating backend files config:', error);
+        console.error('Error updating configurations:', error);
         showNotification('error', 'Error connecting to server.');
     }
 }
@@ -348,7 +397,6 @@ async function loadEnvConfig() {
     try {
         const response = await fetch(`${baseURL}/fetch_env_config`);
         initialEnvConfig = await response.json();  // Store the initial config
-        console.log(initialEnvConfig);
         
         // Clear custom API keys array
         customApiKeys = [];

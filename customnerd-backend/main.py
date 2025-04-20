@@ -158,7 +158,6 @@ async def process_detailed_combined_query(
 
 def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmids, search_pdf, files_info: List[dict], session_id):
     loop.run_until_complete(send_update(session_id, "Creating a procedure..."))
-
     pmid_set = set()
     start_time = time.time()  # Start runtime tracking
 
@@ -167,11 +166,11 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
     articles_from_pubmed = []
     articles_for_pmids = []
     if search_pubmed:
-        print("Searching PubMed...")
+        print("Searching Article Database...")
         loop.run_until_complete(send_update(session_id, "Generating Search Queries..."))
         _, _, query_list = query_generation(user_query)
-        print("Generated PubMed queries:", query_list)
-        loop.run_until_complete(send_update(session_id, "5 search queries generated. Collecting articles from PubMed..."))
+        print("Generated Article Database queries:", query_list)
+        loop.run_until_complete(send_update(session_id, "5 search queries generated. Collecting articles from Article Database..."))
 
         articles_from_pubmed = collect_articles(query_list)  
         if search_pmid and pmids:
@@ -183,10 +182,10 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
 
     # Step 2: Fetch Additional Articles via PMIDs
     if search_pmid and pmids:
-        loop.run_until_complete(send_update(session_id, "Fetching articles by PMIDs..."))
+        loop.run_until_complete(send_update(session_id, "Fetching articles by user passed IDs..."))
         articles_for_pmids = fetch_articles_by_pmids(list(pmids))
         pmid_set.update(pmids)
-        loop.run_until_complete(send_update(session_id, f"Fetched {len(articles_for_pmids)} articles by PMIDs..."))
+        loop.run_until_complete(send_update(session_id, f"Fetched {len(articles_for_pmids)} articles by user passed IDs..."))
     # Step 3: Process PDFs (if enabled)
     pdf_articles = []
     if search_pdf:
@@ -329,7 +328,6 @@ async def fetch_frontend_config():
         config_str = content[start_idx:end_idx]
 
         config = json5.loads(config_str)
-        print(config)
         return config
 
     except Exception as e:

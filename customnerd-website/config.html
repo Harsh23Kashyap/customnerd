@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Config Editor</title>
     <link rel="stylesheet" href="config.css">
-    <link rel="stylesheet" href="backend_config.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 
 </head>
@@ -25,7 +24,7 @@
             <button class="tab-button active" onclick="openTab('frontend-tab')">Frontend Configuration</button>
             <button class="tab-button" onclick="openTab('backend-tab')">Backend Configuration</button>
             <button class="tab-button" onclick="openTab('env-tab')">Environment Configuration</button>
-            <button class="tab-button" onclick="openTab('backend-files-tab')">Backend Files</button>
+            <button class="tab-button" onclick="openTab('backend-files-tab')">User Flow</button>
         </div>
         <!-- Main content container for configuration tabs -->
         <div class="config-content">
@@ -466,91 +465,191 @@
     
     <!-- Backend Files Configuration Tab -->
     <div id="backend-files-tab" class="tab-content">
-        <h3 style="text-align: center;">Edit Backend Files</h3>
-        <form id="backendFilesConfigForm" style="width: 50%; margin: 0 auto;">
-            <div style="display: flex; align-items: center; justify-content: center;">
-                <label for="normal_search">Normal Search</label>
-                <button type="button" class="undo-btn" data-target="normal_search" onclick="resetToDefault('normal_search')" title="Reset to default: Normal Search" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div style="display: flex; justify-content: center; margin: 10px 0;">
-                <button type="button" class="ai-code-btn" onclick="generateAICode('normal_search')" title="Generate code using AI" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); border: none; color: white; padding: 8px 15px; font-size: 14px; cursor: pointer; border-radius: 8px; box-shadow: 0 4px 15px rgba(0, 123, 255, 0.3); transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; position: relative; overflow: hidden;">
-                    <i class="fas fa-robot" style="font-size: 16px;"></i> 
-                    <span>AI Code Generator</span>
-                    <div class="ai-button-glow" style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%); opacity: 0; transition: opacity 0.5s ease;"></div>
-                    <div class="ai-button-spinner" style="display: none; position: absolute; right: 10px; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top-color: white; animation: spin 1s linear infinite;"></div>
-                </button>
-                <div class="ai-info-icon" style="margin-top: 20px; margin-left: 10px; position: relative; display: inline-flex; align-items: center;">
-                    <i class="fas fa-info-circle" style="font-size: 18px; color: #6a11cb; cursor: pointer;"></i>
-                    <div class="ai-info-tooltip" style="visibility: hidden; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); width: 250px; background-color: #f8f9fa; color: #333; text-align: center; padding: 10px; border-radius: 6px; font-size: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 1000; opacity: 0; transition: opacity 0.3s;">
-                        <div style="position: absolute; top: 100%; left: 50%; margin-left: -5px; border-width: 5px; border-style: solid; border-color: #f8f9fa transparent transparent transparent;"></div>
-                        Feel free to input an API or code snippet, and we'll generate corresponding code for you. Please ensure to test it thoroughly before use, as results may vary (experimental).
+        <form id="backendFilesConfigForm" style="width: 55%; margin: 0 auto;">
+            <!-- Normal Search Section -->
+            <div class="search-section">
+                <div class="section-header">
+                    <h4 class="section-title">Normal Search</h4>
+                    
+                    <button type="button" class="undo-btn" data-target="normal_search" onclick="resetToDefault('normal_search')" title="Reset to default: Normal Search" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
+                        <i class="fas fa-undo"></i> Reset
+                    </button>
+                </div>
+                
+                <div class="toggle-container">
+                    <div class="toggle-switch">
+                        <input type="checkbox" id="edit_normal_search" onclick="toggleEdit('normal_search', 'edit_normal_search')">
+                        <label for="edit_normal_search" class="toggle-label">
+                            <span class="toggle-inner"></span>
+                        </label>
+                    </div>
+                    <input type="text" id="normal_search_text" class="search-input" placeholder="Search using Articles">
+                </div>
+                
+                <div class="hint-container">
+                    <div class="hint-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <input type="text" id="normal_search_hint_text_area" class="hint-input" placeholder="Enter your hint here">
+                </div>
+                
+                <div class="ai-button-container">
+                    <button type="button" class="ai-code-btn" id="ai_code_btn_normal_search" onclick="generateAICode('normal_search')" title="Generate code using AI">
+                        <i class="fas fa-robot"></i> 
+                        <span>AI Code Generator</span>
+                        <div class="ai-button-glow"></div>
+                        <div class="ai-button-spinner"></div>
+                    </button>
+                    <div class="ai-info-icon">
+                        <i class="fas fa-info-circle"></i>
+                        <div class="ai-info-tooltip">
+                            <div class="tooltip-arrow"></div>
+                            Feel free to input an API or code snippet, and we'll generate corresponding code for you. Please ensure to test it thoroughly before use, as results may vary (experimental).
+                        </div>
                     </div>
                 </div>
-            
-            </div>
-            
-            <div class="input-group" style="position: relative;">
-                <div class="code-editor" style="border: 1px solid #ccc; border-radius: 8px; overflow: hidden; background-color: #f8f9fa;">
-                    <div class="code-header" style="background-color: #e9ecef; padding: 5px 10px; border-bottom: 1px solid #ccc; display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-weight: bold; color: #495057;">user_search_apis.py</span>
-                        <span style="font-size: 12px; color: #6c757d;">Python</span>
+                
+                <div class="code-editor-container">
+                    <div class="code-editor">
+                        <div class="code-header">
+                            <span class="file-name">user_search_apis.py</span>
+                            <span class="language-tag">Python</span>
+                        </div>
+                        <div class="code-content">
+                            <div class="line-numbers"></div>
+                            <textarea id="normal_search" name="normal_search" rows="15" readonly></textarea>
+                        </div>
                     </div>
-                    <div class="code-content" style="position: relative; display: flex;">
-                        <div class="line-numbers" style="background-color: #f1f3f5; padding: 10px 5px; text-align: right; color: #adb5bd; font-family: 'Courier New', monospace; user-select: none; min-width: 30px;"></div>
-                        <textarea id="normal_search" name="normal_search" rows="15" style="font-family: 'Courier New', monospace; padding: 10px; border: none; resize: vertical; width: 100%; background-color: #f8f9fa; color: #212529; tab-size: 4; line-height: 1.5;"></textarea>
-                    </div>
-                </div>
-                <div style="margin-top: 10px; text-align: center; font-size: 14px; color: #495057;">
-                    Make sure to use the same API name in the environment configuration which you add/see in the code above.
-                </div>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: center; margin-top: 20px; border-top: 1px dashed #ccc; padding-top: 10px;">
-                <label for="id_specific_search">ID Specific Search</label>
-                <button type="button" class="undo-btn" data-target="id_specific_search" onclick="resetToDefault('id_specific_search')" title="Reset to default: ID Specific Search" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <!-- <div style="display: flex; justify-content: center; margin: 10px 0;">
-                <button type="button" class="ai-code-btn" onclick="generateAICode('id_specific_search')" title="Generate code using AI" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); border: none; color: white; padding: 8px 15px; font-size: 14px; cursor: pointer; border-radius: 8px; box-shadow: 0 4px 15px rgba(0, 123, 255, 0.3); transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; position: relative; overflow: hidden;">
-                    <i class="fas fa-robot" style="font-size: 16px;"></i> 
-                    <span>AI Code Generator</span>
-                    <div class="ai-button-glow" style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%); opacity: 0; transition: opacity 0.5s ease;"></div>
-                    <div class="ai-button-spinner" style="display: none; position: absolute; right: 10px; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top-color: white; animation: spin 1s linear infinite;"></div>
-                </button>
-                <div class="ai-info-icon" style="margin-left: 10px; position: relative; display: inline-flex; align-items: center;">
-                    <i class="fas fa-info-circle" style="font-size: 18px; color: #6a11cb; cursor: pointer;"></i>
-                    <div class="ai-info-tooltip" style="visibility: hidden; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); width: 250px; background-color: #f8f9fa; color: #333; text-align: center; padding: 10px; border-radius: 6px; font-size: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 1000; opacity: 0; transition: opacity 0.3s;">
-                        <div style="position: absolute; top: 100%; left: 50%; margin-left: -5px; border-width: 5px; border-style: solid; border-color: #f8f9fa transparent transparent transparent;"></div>
-                        You can provide either API or code, and we will try to come up with relevant code. Not foolproof. Test before running.
-                    </div>
-                </div>
-            </div> -->
-            <div class="input-group" style="position: relative;">
-                <div class="code-editor" style="border: 1px solid #ccc; border-radius: 8px; overflow: hidden; background-color: #f8f9fa;">
-                    <div class="code-header" style="background-color: #e9ecef; padding: 5px 10px; border-bottom: 1px solid #ccc; display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-weight: bold; color: #495057;">user_list_search.py</span>
-                        <span style="font-size: 12px; color: #6c757d;">Python</span>
-                    </div>
-                    <div class="code-content" style="position: relative; display: flex;">
-                        <div class="line-numbers" style="background-color: #f1f3f5; padding: 10px 5px; text-align: right; color: #adb5bd; font-family: 'Courier New', monospace; user-select: none; min-width: 30px;"></div>
-                        <textarea id="id_specific_search" name="id_specific_search" rows="15" style="font-family: 'Courier New', monospace; padding: 10px; border: none; resize: vertical; width: 100%; background-color: #f8f9fa; color: #212529; tab-size: 4; line-height: 1.5;"></textarea>
+                    <div class="code-note">
+                        Make sure to use the same API name in the environment configuration which you add/see in the code above.
                     </div>
                 </div>
             </div>
             
-            <button type="button" onclick="updateBackendFilesConfig()" class="primary-button">Update Backend Files</button>
-            <button type="button" onclick="resetAllBackendFiles()" class="secondary-button">Reset All Backend Files</button>
+            <!-- ID Specific Search Section -->
+            <div class="search-section">
+                <div class="section-header">
+                    <h4 class="section-title">ID Specific Search</h4>
+                    <button type="button" class="undo-btn" data-target="id_specific_search" onclick="resetToDefault('id_specific_search')" title="Reset to default: ID Specific Search" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
+                        <i class="fas fa-undo"></i> Reset
+                    </button>
+                </div>
+                
+                <div class="toggle-container">
+                    <div class="toggle-switch">
+                        <input type="checkbox" id="edit_id_specific_search" onclick="toggleEdit('id_specific_search', 'edit_id_specific_search')">
+                        <label for="edit_id_specific_search" class="toggle-label">
+                            <span class="toggle-inner"></span>
+                        </label>
+                    </div>
+                    <input type="text" id="id_specific_search_text" class="search-input" placeholder="Search using ID Specific Search">
+                </div>
+                
+                <div class="hint-container">
+                    <div class="hint-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <input type="text" id="id_specific_search_hint_text_area" class="hint-input" placeholder="Enter your hint here">
+                </div>
+                
+                <div class="code-editor-container">
+                    <div class="code-editor">
+                        <div class="code-header">
+                            <span class="file-name">user_list_search.py</span>
+                            <span class="language-tag">Python</span>
+                        </div>
+                        <div class="code-content">
+                            <div class="line-numbers"></div>
+                            <textarea id="id_specific_search" name="id_specific_search" rows="15" readonly></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Local Document Search Section -->
+            <div class="search-section">
+                <div class="section-header">
+                    <h4 class="section-title">Local Document Search</h4>
+                </div>
+                
+                <div class="toggle-container">
+                    <div class="toggle-switch">
+                        <input type="checkbox" id="edit_local_document_search" onclick="toggleEdit('local_document_search', 'edit_local_document_search')">
+                        <label for="edit_local_document_search" class="toggle-label">
+                            <span class="toggle-inner"></span>
+                        </label>
+                    </div>
+                    <input type="text" id="local_document_search_text" class="search-input" placeholder="Search using PDFs">
+                </div>
+                
+                <div class="hint-container">
+                    <div class="hint-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <input type="text" id="local_document_search_hint_text_area" class="hint-input" placeholder="Enter your hint here">
+                </div>
+            </div>
+            
+            <div class="form-actions" style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                <button type="button" onclick="updateBackendFilesConfig()" class="primary-button">Update User Flow</button>
+                <button type="button" onclick="resetAllBackendFiles()" class="secondary-button">Reset All User Flow</button>
+            </div>
+        <div style="padding: 20px;">
+        </div>
         </form>
     </div>
     </div>
     </div>
-    
+    <script>
+        function toggleEdit(textareaId, checkboxId) {
+            const textarea = document.getElementById(textareaId);
+            const checkbox = document.getElementById(checkboxId);
+            const aiButton = document.getElementById(`ai_code_btn_${textareaId}`);
+            const textInput = document.getElementById(`${textareaId}_text`);
+            const hintInput = document.getElementById(`${textareaId}_hint_text_area`);
+            
+            if (checkbox.checked) {
+                if (textarea) {
+                    textarea.removeAttribute('readonly');
+                    textarea.style.backgroundColor = '#ffffff';
+                }
+                if (aiButton) {
+                    aiButton.style.background = 'linear-gradient(135deg, #6a11cb 0%, #2575fc 100%)';
+                    aiButton.style.cursor = 'pointer';
+                    aiButton.disabled = false;
+                }
+                if (textInput) {
+                    textInput.removeAttribute('disabled');
+                    textInput.style.backgroundColor = '#ffffff';
+                }
+                if (hintInput) {
+                    hintInput.removeAttribute('disabled');
+                    hintInput.style.backgroundColor = '#ffffff';
+                }
+            } else {
+                if (textarea) {
+                    textarea.setAttribute('readonly', true);
+                    textarea.style.backgroundColor = '#bbbdbf';
+                }
+                if (aiButton) {
+                    aiButton.style.background = '#555';
+                    aiButton.style.cursor = 'not-allowed';
+                    aiButton.disabled = true;
+                }
+                if (textInput) {
+                    textInput.setAttribute('disabled', true);
+                    textInput.style.backgroundColor = '#bbbdbf';
+                }
+                if (hintInput) {
+                    hintInput.setAttribute('disabled', true);
+                    hintInput.style.backgroundColor = '#bbbdbf';
+                }
+            }
+        }
+    </script>
     <script src="user_env.js"></script>
     <script src="user_based.js"></script>
     <script src="config.js"></script>
-    <script src="backend_config.js"></script>
     <script>
         // Tab functionality
         function openTab(tabId) {

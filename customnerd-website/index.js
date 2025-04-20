@@ -1,4 +1,4 @@
-const baseURL = window.env.API_URL;  // Adjust the base URL as needed
+const baseURL = window.env.FRONTEND_FLOW.API_URL;  // Adjust the base URL as needed
 const disclaimer = `
 DietNerd is an exploratory tool designed to enrich your conversations with a registered dietitian or registered dietitian nutritionist, who can then review your profile before providing recommendations.
 Please be aware that the insights provided by DietNerd may not fully take into consideration all potential medication interactions or pre-existing conditions.
@@ -543,7 +543,6 @@ async function handleProcessQuery(question) {
  * @returns {Promise<void>} A Promise that resolves when the function completes.
  */
 document.getElementById('submit').addEventListener('click', async () => {
-    console.log("submit button clicked");
     const submitButton = document.getElementById('submit');
     submitButton.style.backgroundColor = "#ccc";  // Grey out button
     submitButton.style.cursor = "not-allowed";
@@ -614,168 +613,13 @@ function displaySearchStrategy(question) {
     confirmationContainer.style.maxWidth = '800px';
     confirmationContainer.style.margin = '30px auto';
 
-    confirmationContainer.innerHTML = `
-        <h3 style="font-size: 24px; margin-bottom: 20px;">Choose an article search strategy:</h3>
-        <h4 style="font-size: 18px; margin-bottom: 15px;">Choose all that apply:</h4>
-
-        <!-- PDF Upload -->
-        <div style="margin-bottom: 20px;">
-            <input type="checkbox" id="upload-articles" name="search-strategy" style="transform: scale(1.2);">
-            <label for="upload-articles" style="font-size: 16px; margin-left: 10px;">Include articles from your computer</label>
-            <span class="tooltip" data-tooltip="Only accepts PDF file formats." 
-                style="font-size: 16px; margin-left: 10px; border: 1px solid black; border-radius: 50%; 
-                display: inline-block; width: 20px; height: 20px; text-align: center; line-height: 20px;">?</span>
-        </div>
-        <div id="pdf-upload-area" style="display: none; margin-bottom: 20px;">
-            <p style="font-size: 14px; margin-bottom: 10px;">(Only PDF files allowed)</p>
-            <input type="file" id="pdf-file-input" accept=".pdf" style="display: none;" multiple>
-            <div style="display: flex; justify-content: center; align-items: flex-start;">
-                <div id="pdf-drop-area" 
-                    style="margin-top: 5px; width: 250px; height: 150px; border: 2px solid #007bff; border-radius: 10px;
-                    display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box;">
-                    <label for="pdf-file-input" class="button-style" style="margin-top: 20px; width: 100px;">Browse</label>
-                    <p style="margin-top: 10px; color: #888;">or</p>
-                    <p style="margin-top: 0px; color: #888;">drop files here</p>
-                </div>
-                <div id="pdf-file-list" 
-                    style="display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; 
-                    margin-left: 20px; max-width: 350px; max-height: 150px; overflow-y: auto;"></div>
-            </div>
-        </div>
-
-        <!-- PMID Input -->
-        <div style="margin-bottom: 20px;">
-            <input type="checkbox" id="insert-pmids" name="search-strategy" style="transform: scale(1.2);">
-            <label for="insert-pmids" style="font-size: 16px; margin-left: 10px;">Include particular PubMed Identifiers (PMIDs)</label>
-        </div>
-        <div id="pmid-input-container" style="display: none; margin-top: 10px;">
-            <input type="text" id="pmid-input" placeholder="Enter PMIDs separated by semicolons" style="width: 100%;">
-        </div>
-
-        <!-- PubMed Search -->
-        <div style="margin-bottom: 20px;">
-            <input type="checkbox" id="search-pubmed" name="search-strategy" style="transform: scale(1.2);" checked>
-            <label for="search-pubmed" style="font-size: 16px; margin-left: 10px;">Search using PubMed</label>
-        </div>
-
-        <div style="display: flex; justify-content: center; margin-top: 20px;">
-            <button id="confirm-submit" class="button-style">Submit</button>
-        </div>
-
-        <style>
-            .button-style {
-                width: 300px;
-                height: 50px;
-                background-color: #007bff;
-                color: #fff;
-                border: none;
-                border-radius: 10px;
-                cursor: pointer;
-                font-size: 16px;
-                font-weight: bold;
-                transition: background-color 0.3s ease;
-            }
-            .button-style:hover {
-                background-color: #0056b3;
-            }
-            .tooltip {
-                position: relative;
-                cursor: pointer;
-            }
-            .tooltip::after {
-                content: attr(data-tooltip);
-                position: absolute;
-                bottom: 125%;
-                left: 50%;
-                transform: translateX(-50%);
-                background-color: rgba(128, 128, 128, 0.9);
-                color: #fff;
-                padding: 5px 10px;
-                border-radius: 4px;
-                width: 500px;
-                display: block;
-                white-space: pre-wrap;
-                word-wrap: break-word;
-                opacity: 0;
-                visibility: hidden;
-                transition: opacity 0.3s, visibility 0.3s;
-                z-index: 1000;
-            }
-            .tooltip:hover::after {
-                opacity: 1;
-                visibility: visible;
-            }
-        </style>
-    `;
+    // Use the generateSearchStrategyHTML function from user_flow.js
+    confirmationContainer.innerHTML = window.generateSearchStrategyHTML(question);
 
     document.getElementById('container').appendChild(confirmationContainer);
 
-    // Event Listeners for dynamic elements
-    document.getElementById('upload-articles').addEventListener('change', (e) => {
-        document.getElementById('pdf-upload-area').style.display = e.target.checked ? 'block' : 'none';
-    });
-
-    document.getElementById('insert-pmids').addEventListener('change', (e) => {
-        document.getElementById('pmid-input-container').style.display = e.target.checked ? 'block' : 'none';
-    });
-
-    document.getElementById('confirm-submit').addEventListener('click', async () => {
-        handleProcessQuery(question);
-    });
-
-    // PDF Upload Feature
-    const pdfFileInput = document.getElementById('pdf-file-input');
-    const pdfDropArea = document.getElementById('pdf-drop-area');
-    const pdfFileList = document.getElementById('pdf-file-list');
-
-    pdfFileInput.addEventListener('change', handleFileSelect);
-
-    pdfDropArea.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        pdfDropArea.style.backgroundColor = '#f0f0f0';
-    });
-
-    pdfDropArea.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        pdfDropArea.style.backgroundColor = '';
-    });
-
-    pdfDropArea.addEventListener('drop', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        pdfDropArea.style.backgroundColor = '';
-        handleFileSelect(e);
-    });
-
-    function handleFileSelect(e) {
-        const files = e.target.files || e.dataTransfer.files;
-        for (let file of files) {
-            if (file.type === 'application/pdf') {
-                const fileElement = document.createElement('div');
-                fileElement.className = 'pdf-file';
-                fileElement.style.margin = '5px';
-                fileElement.style.padding = '5px';
-                fileElement.style.display = 'flex';
-                fileElement.style.alignItems = 'center';
-                fileElement.style.maxWidth = '140px';
-                fileElement.innerHTML = `
-                    <i class="fas fa-file-pdf" style="color: #E4F8AC; margin-right: 5px;"></i>
-                    <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 5px;">${file.name}</span>
-                    <span class="delete-file" style="margin-left: auto; cursor: pointer;">
-                        <i class="fas fa-trash" style="color: red; transition: color 0.3s;"></i>
-                    </span>
-                `;
-                fileElement.file = file;
-                pdfFileList.appendChild(fileElement);
-
-                fileElement.querySelector('.delete-file').addEventListener('click', () => {
-                    pdfFileList.removeChild(fileElement);
-                });
-            }
-        }
-    }
+    // Set up event listeners using the function from user_flow.js
+    window.setupSearchStrategyEventListeners(question);
 }
 
 
@@ -808,12 +652,15 @@ async function handleProcessQuery(question) {
             return;
         }
 
-        // Gather selected search options
-        const uploadArticles = document.getElementById('upload-articles').checked;
-        const insertPMIDs = document.getElementById('insert-pmids').checked;
-        const searchPubmed = document.getElementById('search-pubmed').checked;
-        const pmids = document.getElementById('pmid-input').value.split(';').map(pmid => pmid.trim());
-        const pdfFiles = Array.from(document.getElementById('pdf-file-input').files);
+        // Get selected search strategies using the function from user_flow.js
+        const selectedStrategies = window.getSelectedSearchStrategies();
+        
+        // Extract values from selected strategies
+        const uploadArticles = selectedStrategies['upload-articles']?.selected || false;
+        const insertPMIDs = selectedStrategies['insert-pmids']?.selected || false;
+        const searchPubmed = selectedStrategies['search-pubmed']?.selected || false;
+        const pmids = insertPMIDs ? selectedStrategies['insert-pmids'].value.split(';').map(pmid => pmid.trim()) : [];
+        const pdfFiles = uploadArticles ? selectedStrategies['upload-articles'].files || [] : [];
 
         // Run the generation process
         await runGeneration(question, uploadArticles, insertPMIDs, searchPubmed, pmids, pdfFiles);
@@ -888,7 +735,7 @@ const facts = [
       "Drinking water before meals can reduce calorie intake and aid weight loss.",
       "80% of weight loss is diet-related, while exercise contributes to about 20%.",
       "Eating smaller plates can trick your brain into eating less without feeling deprived.",
-      "Skipping breakfast doesn’t slow metabolism, but it may increase cravings later in the day.",
+      "Skipping breakfast doesn't slow metabolism, but it may increase cravings later in the day.",
       "Ultra-processed foods make up over 50% of the average American diet.",
       "Your gut contains more bacteria than the total number of cells in your body!",
       "Dark chocolate (85% or higher) can improve brain function and reduce stress.",
@@ -914,14 +761,14 @@ const facts = [
       "Honey never spoils—archaeologists found edible honey in Egyptian tombs.",
       "Humans can survive without food for over a month but only a few days without water.",
       "Cheese is addictive because it contains casein, which triggers opioid receptors.",
-      "There’s a disease called 'maple syrup urine disease' that causes urine to smell sweet.",
+      "There's a disease called 'maple syrup urine disease' that causes urine to smell sweet.",
       "McDonald's salads can contain more calories than a Big Mac.",
       "Cucumber is 96% water, making it one of the most hydrating foods.",
       "The smell of dark chocolate can trigger relaxation.",
       "Ketchup was once sold as medicine in the 1800s.",
       "An apple has more caffeine-like effects than coffee due to its natural sugars.",
       "Rice has been cultivated for over 10,000 years.",
-      "There’s a fruit called the 'Miracle Berry' that makes sour foods taste sweet.",
+      "There's a fruit called the 'Miracle Berry' that makes sour foods taste sweet.",
       "The average American consumes 22 teaspoons of sugar per day!",
       "Artificial sweeteners can be 100–700 times sweeter than sugar.",
       "Potato chips are one of the most addictive foods due to their fat-carb combo.",
@@ -930,7 +777,7 @@ const facts = [
       "Diet sodas can still trigger cravings due to their sweet taste.",
       "Fast food fries used to be fried in beef fat, making them tastier but less healthy.",
       "Sugary drinks are the leading source of added sugar in the modern diet.",
-      "Junk food can shrink your brain’s learning and memory center.",
+      "Junk food can shrink your brain's learning and memory center.",
       "Processed meats like bacon and hot dogs are classified as carcinogens.",
       "Eating more fiber reduces the risk of heart disease, diabetes, and obesity.",
       "Fermented foods (like yogurt and kimchi) support gut health and digestion.",
@@ -938,22 +785,22 @@ const facts = [
       "Mindful eating can reduce binge eating and improve digestion.",
       "Eating with others promotes healthier choices.",
       "Drinking coffee before exercise can improve performance and fat-burning.",
-      "Nuts are calorie-dense but don’t cause weight gain when eaten in moderation.",
+      "Nuts are calorie-dense but don't cause weight gain when eaten in moderation.",
       "Dark leafy greens provide more calcium per calorie than milk!",
       "Healthy fats (like those in olive oil & nuts) improve brain function.",
       "Eating late at night can disrupt sleep and digestion.",
-      "Fat doesn’t make you fat—excess calories do.",
-      "Eggs don’t raise cholesterol in most people.",
+      "Fat doesn't make you fat—excess calories do.",
+      "Eggs don't raise cholesterol in most people.",
       "Low-fat foods often contain more sugar.",
-      "Carbs aren’t inherently bad—quality matters.",
-      "You don’t need 8 glasses of water daily—hydration needs vary.",
+      "Carbs aren't inherently bad—quality matters.",
+      "You don't need 8 glasses of water daily—hydration needs vary.",
       "Gluten is only harmful if you have celiac disease or sensitivity.",
-      "Microwaving food doesn’t destroy nutrients.",
-      "Organic food isn’t always more nutritious.",
+      "Microwaving food doesn't destroy nutrients.",
+      "Organic food isn't always more nutritious.",
       "Fruit sugar is not the same as added sugar.",
       "Detox diets are mostly marketing—your liver detoxes naturally.",
       "Blueberries improve brain function.",
-      "Turmeric’s active compound, curcumin, has anti-inflammatory properties.",
+      "Turmeric's active compound, curcumin, has anti-inflammatory properties.",
       "Chia seeds absorb up to 12 times their weight in water.",
       "Mushrooms are the only plant source of Vitamin D.",
       "Eating fish twice a week reduces heart disease risk.",
@@ -970,7 +817,7 @@ const facts = [
       "Fasting can improve cell regeneration.",
       "Eating local and seasonal foods benefits health and sustainability.",
       "Some people have a genetic preference for bitter foods.",
-      "MSG doesn’t actually cause headaches—it’s a myth.",
+      "MSG doesn't actually cause headaches—it's a myth.",
       "Cooking with cast iron increases iron intake.",
       "Your body can survive longer without food than sleep.",
       "Celery burns more calories than it provides.",
