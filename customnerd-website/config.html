@@ -25,6 +25,7 @@
             <button class="tab-button active" onclick="openTab('frontend-tab')">Frontend Configuration</button>
             <button class="tab-button" onclick="openTab('backend-tab')">Backend Configuration</button>
             <button class="tab-button" onclick="openTab('env-tab')">Environment Configuration</button>
+            <button class="tab-button" onclick="openTab('backend-files-tab')">Backend Files</button>
         </div>
         <!-- Main content container for configuration tabs -->
         <div class="config-content">
@@ -81,7 +82,21 @@
                     </button>
                 </div>
                 <div class="input-group">
-                    <textarea id="disclaimer" style="height: 150px;"></textarea>
+                    <div class="rich-text-editor" style="border: 1px solid #ccc; border-radius: 8px; overflow: hidden; background-color: #fff;">
+                        <div class="editor-toolbar" style="background-color: #f1f3f5; padding: 5px; border-bottom: 1px solid #ccc; display: flex; gap: 5px;">
+                            <button type="button" class="format-btn" data-format="bold" title="Bold" style="background-color: #f8f9fa; border: 2px solid #dee2e6; border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                                <i class="fas fa-bold" style="color: #495057; font-size: 14px;"></i>
+                            </button>
+                            <button type="button" class="format-btn" data-format="italic" title="Italic" style="background-color: #f8f9fa; border: 2px solid #dee2e6; border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                                <i class="fas fa-italic" style="color: #495057; font-size: 14px;"></i>
+                            </button>
+                            <button type="button" class="format-btn" data-format="underline" title="Underline" style="background-color: #f8f9fa; border: 2px solid #dee2e6; border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                                <i class="fas fa-underline" style="color: #495057; font-size: 14px;"></i>
+                            </button>
+                        </div>
+                        <div id="disclaimer-editor" contenteditable="true" style="min-height: 150px; padding: 10px; overflow-y: auto;"></div>
+                        <textarea id="disclaimer" style="display: none;"></textarea>
+                    </div>
                 </div>
 
                 <div style="display: flex; align-items: center;">
@@ -406,6 +421,33 @@
                 <input type="text" id="OXFORD_APP_HEADER">
             </div>
 
+            <!-- Custom API Keys Section -->
+            <div class="custom-api-keys-section" style="margin-top: 30px; border-top: 1px solid #ddd; padding-top: 20px;">
+                <h4>Custom API Keys</h4>
+                <p style="color: #666; margin-bottom: 15px;">Add your own API keys with custom names</p>
+                
+                <!-- Form to add new custom API key -->
+                <div class="add-custom-key-form" style="background-color: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h5 style="margin-top: 0;">Add New API Key</h5>
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <div style="flex: 1;">
+                            <label for="custom_key_name">Key Name</label>
+                            <input type="text" id="custom_key_name" placeholder="e.g., MY_CUSTOM_API_KEY" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                        </div>
+                        <div style="flex: 1;">
+                            <label for="custom_key_value">Key Value</label>
+                            <input type="text" id="custom_key_value" placeholder="Enter your API key" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                        </div>
+                    </div>
+                    <button type="button" onclick="addCustomApiKey()" class="primary-button" style="background-color: #28a745;">Add Custom API Key</button>
+                </div>
+                
+                <!-- Container for custom API keys -->
+                <div id="custom_api_keys_container">
+                    <!-- Custom API keys will be dynamically added here -->
+                </div>
+            </div>
+
             <!-- <div style="display: flex; align-items: center;">
                 <label for="IEEEXPLORE_API_KEY">IEEE Xplore API Key</label>
                 <button type="button" class="undo-btn" data-target="IEEEXPLORE_API_KEY" onclick="resetToDefault('IEEEXPLORE_API_KEY')" title="Reset to default: IEEE Xplore API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
@@ -419,6 +461,89 @@
             <button type="button" onclick="updateEnvConfig()" class="primary-button">Update Environment Configuration</button>
             <button type="button" onclick="resetAllEnv()" class="secondary-button">Reset All Environment Settings</button>
         </form>
+    </div>
+    </div>
+    
+    <!-- Backend Files Configuration Tab -->
+    <div id="backend-files-tab" class="tab-content">
+        <h3 style="text-align: center;">Edit Backend Files</h3>
+        <form id="backendFilesConfigForm" style="width: 50%; margin: 0 auto;">
+            <div style="display: flex; align-items: center; justify-content: center;">
+                <label for="normal_search">Normal Search</label>
+                <button type="button" class="undo-btn" data-target="normal_search" onclick="resetToDefault('normal_search')" title="Reset to default: Normal Search" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
+                    <i class="fas fa-undo"></i> Reset
+                </button>
+            </div>
+            <div style="display: flex; justify-content: center; margin: 10px 0;">
+                <button type="button" class="ai-code-btn" onclick="generateAICode('normal_search')" title="Generate code using AI" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); border: none; color: white; padding: 8px 15px; font-size: 14px; cursor: pointer; border-radius: 8px; box-shadow: 0 4px 15px rgba(0, 123, 255, 0.3); transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; position: relative; overflow: hidden;">
+                    <i class="fas fa-robot" style="font-size: 16px;"></i> 
+                    <span>AI Code Generator</span>
+                    <div class="ai-button-glow" style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%); opacity: 0; transition: opacity 0.5s ease;"></div>
+                    <div class="ai-button-spinner" style="display: none; position: absolute; right: 10px; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top-color: white; animation: spin 1s linear infinite;"></div>
+                </button>
+                <div class="ai-info-icon" style="margin-top: 20px; margin-left: 10px; position: relative; display: inline-flex; align-items: center;">
+                    <i class="fas fa-info-circle" style="font-size: 18px; color: #6a11cb; cursor: pointer;"></i>
+                    <div class="ai-info-tooltip" style="visibility: hidden; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); width: 250px; background-color: #f8f9fa; color: #333; text-align: center; padding: 10px; border-radius: 6px; font-size: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 1000; opacity: 0; transition: opacity 0.3s;">
+                        <div style="position: absolute; top: 100%; left: 50%; margin-left: -5px; border-width: 5px; border-style: solid; border-color: #f8f9fa transparent transparent transparent;"></div>
+                        Feel free to input an API or code snippet, and we'll generate corresponding code for you. Please ensure to test it thoroughly before use, as results may vary (experimental).
+                    </div>
+                </div>
+            
+            </div>
+            
+            <div class="input-group" style="position: relative;">
+                <div class="code-editor" style="border: 1px solid #ccc; border-radius: 8px; overflow: hidden; background-color: #f8f9fa;">
+                    <div class="code-header" style="background-color: #e9ecef; padding: 5px 10px; border-bottom: 1px solid #ccc; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: bold; color: #495057;">user_search_apis.py</span>
+                        <span style="font-size: 12px; color: #6c757d;">Python</span>
+                    </div>
+                    <div class="code-content" style="position: relative; display: flex;">
+                        <div class="line-numbers" style="background-color: #f1f3f5; padding: 10px 5px; text-align: right; color: #adb5bd; font-family: 'Courier New', monospace; user-select: none; min-width: 30px;"></div>
+                        <textarea id="normal_search" name="normal_search" rows="15" style="font-family: 'Courier New', monospace; padding: 10px; border: none; resize: vertical; width: 100%; background-color: #f8f9fa; color: #212529; tab-size: 4; line-height: 1.5;"></textarea>
+                    </div>
+                </div>
+                <div style="margin-top: 10px; text-align: center; font-size: 14px; color: #495057;">
+                    Make sure to use the same API name in the environment configuration which you add/see in the code above.
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: center; margin-top: 20px; border-top: 1px dashed #ccc; padding-top: 10px;">
+                <label for="id_specific_search">ID Specific Search</label>
+                <button type="button" class="undo-btn" data-target="id_specific_search" onclick="resetToDefault('id_specific_search')" title="Reset to default: ID Specific Search" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
+                    <i class="fas fa-undo"></i> Reset
+                </button>
+            </div>
+            <!-- <div style="display: flex; justify-content: center; margin: 10px 0;">
+                <button type="button" class="ai-code-btn" onclick="generateAICode('id_specific_search')" title="Generate code using AI" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); border: none; color: white; padding: 8px 15px; font-size: 14px; cursor: pointer; border-radius: 8px; box-shadow: 0 4px 15px rgba(0, 123, 255, 0.3); transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; position: relative; overflow: hidden;">
+                    <i class="fas fa-robot" style="font-size: 16px;"></i> 
+                    <span>AI Code Generator</span>
+                    <div class="ai-button-glow" style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%); opacity: 0; transition: opacity 0.5s ease;"></div>
+                    <div class="ai-button-spinner" style="display: none; position: absolute; right: 10px; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top-color: white; animation: spin 1s linear infinite;"></div>
+                </button>
+                <div class="ai-info-icon" style="margin-left: 10px; position: relative; display: inline-flex; align-items: center;">
+                    <i class="fas fa-info-circle" style="font-size: 18px; color: #6a11cb; cursor: pointer;"></i>
+                    <div class="ai-info-tooltip" style="visibility: hidden; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); width: 250px; background-color: #f8f9fa; color: #333; text-align: center; padding: 10px; border-radius: 6px; font-size: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 1000; opacity: 0; transition: opacity 0.3s;">
+                        <div style="position: absolute; top: 100%; left: 50%; margin-left: -5px; border-width: 5px; border-style: solid; border-color: #f8f9fa transparent transparent transparent;"></div>
+                        You can provide either API or code, and we will try to come up with relevant code. Not foolproof. Test before running.
+                    </div>
+                </div>
+            </div> -->
+            <div class="input-group" style="position: relative;">
+                <div class="code-editor" style="border: 1px solid #ccc; border-radius: 8px; overflow: hidden; background-color: #f8f9fa;">
+                    <div class="code-header" style="background-color: #e9ecef; padding: 5px 10px; border-bottom: 1px solid #ccc; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: bold; color: #495057;">user_list_search.py</span>
+                        <span style="font-size: 12px; color: #6c757d;">Python</span>
+                    </div>
+                    <div class="code-content" style="position: relative; display: flex;">
+                        <div class="line-numbers" style="background-color: #f1f3f5; padding: 10px 5px; text-align: right; color: #adb5bd; font-family: 'Courier New', monospace; user-select: none; min-width: 30px;"></div>
+                        <textarea id="id_specific_search" name="id_specific_search" rows="15" style="font-family: 'Courier New', monospace; padding: 10px; border: none; resize: vertical; width: 100%; background-color: #f8f9fa; color: #212529; tab-size: 4; line-height: 1.5;"></textarea>
+                    </div>
+                </div>
+            </div>
+            
+            <button type="button" onclick="updateBackendFilesConfig()" class="primary-button">Update Backend Files</button>
+            <button type="button" onclick="resetAllBackendFiles()" class="secondary-button">Reset All Backend Files</button>
+        </form>
+    </div>
     </div>
     </div>
     
