@@ -206,12 +206,15 @@ async function loadBackendFilesConfig() {
         document.getElementById('local_document_search_text').value = initialConfig.USER_FLOW.searchStrategies[0].label ?? '';
         document.getElementById('edit_local_document_search').checked = initialConfig.USER_FLOW.searchStrategies[0].visible;
 
+        // Reference Section
+        document.getElementById('edit_reference_section_visible').checked = initialConfig.USER_FLOW.reference_section.visible ?? '';
         // Update line numbers for code editors
         updateLineNumbers('normal_search');
         updateLineNumbers('id_specific_search');
         toggleEdit('normal_search', 'edit_normal_search');
         toggleEdit('id_specific_search', 'edit_id_specific_search');
         toggleEdit('local_document_search', 'edit_local_document_search');
+        toggleEdit('reference_section_visible', 'edit_reference_section_visible');
         // showNotification('success', 'Backend files configuration loaded successfully.');
 
     } catch (error) {
@@ -239,7 +242,8 @@ async function updateBackendFilesConfig() {
     initialConfig.USER_FLOW.searchStrategies[2].label = document.getElementById('normal_search_text').value;
     initialConfig.USER_FLOW.searchStrategies[2].tooltip = document.getElementById('normal_search_hint_text_area').value;
     initialConfig.USER_FLOW.searchStrategies[2].visible = document.getElementById('edit_normal_search').checked;
-    console.log(initialConfig);
+
+    initialConfig.USER_FLOW.reference_section.visible = document.getElementById('edit_reference_section_visible').checked;
     try {
         const backendResponse = await fetch(`${baseURL}/update_backend_config`, {
             method: 'POST',

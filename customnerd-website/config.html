@@ -590,11 +590,24 @@
                 </div>
             </div>
             
+        <div class="search-section">
+            <div class="section-header" style="display: flex; align-items: center;">
+                <h4 class="section-title" style="margin-right: 10px;">Show References</h4>
+                <div class="toggle-switch">
+                    <input type="checkbox" id="edit_reference_section_visible" onclick="toggleEdit('reference_section_visible', 'edit_reference_section_visible')">
+                    <label for="edit_reference_section_visible" class="toggle-label">
+                        <span class="toggle-inner"></span>
+                    </label>
+                </div>
+            </div>
+            <p style="color: #666; font-size: 10px; margin-top: 5px;">Enables reference display alongside answers. Note: Reference section visibility depends on proper Nerd Engine configuration and may appear empty if not configured.</p>
+        </div>
             <div class="form-actions" style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
                 <button type="button" onclick="updateBackendFilesConfig()" class="primary-button">Update User Flow</button>
                 <button type="button" onclick="resetAllBackendFiles()" class="secondary-button">Reset All User Flow</button>
             </div>
         <div style="padding: 20px;">
+
         </div>
         </form>
     </div>

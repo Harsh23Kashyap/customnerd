@@ -6,6 +6,7 @@
 
 // Get search strategies from user_env.js
 const searchStrategies = window.env.USER_FLOW.searchStrategies;
+const referenceSection = window.env.USER_FLOW.reference_section;
 
 /**
  * Generates HTML for the search strategy selection UI
@@ -267,3 +268,4 @@ window.searchStrategies = searchStrategies;
 window.generateSearchStrategyHTML = generateSearchStrategyHTML;
 window.setupSearchStrategyEventListeners = setupSearchStrategyEventListeners;
 window.getSelectedSearchStrategies = getSelectedSearchStrategies; 
+window.referenceSection = referenceSection;

@@ -39,6 +39,9 @@ window.env = {
                 "visible": true,
                 "defaultChecked": true
             }
-        ]
+        ],
+        "reference_section": {
+            "visible": true
+        }
     }
 };

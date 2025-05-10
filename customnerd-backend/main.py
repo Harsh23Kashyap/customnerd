@@ -523,6 +523,7 @@ async def update_backend_config(config_data: dict):
         if "id_specific_search" in config_data:
             with open("user_list_search.py", "w", encoding="utf-8") as file:
                 file.write(config_data["id_specific_search"])
+                
         
         print(f"Backend configuration updated successfully")
         return {"status": "success", "message": "Backend configuration updated successfully"}

@@ -468,76 +468,6 @@ const getAnswer = async (question) => {
 };
 
 /**
- * Handles processing and displaying the retrieved answer.
- */
-async function handleProcessQuery(question) {
-    console.log("Processing query with selected search options...");
-    document.getElementById('confirmation-container').style.display = 'none';
-    
-    const resultsElement = document.getElementById('results');
-    resultsElement.style.display = 'flex';
-
-    const answerElement = document.getElementById('output');
-    const referencesElement = document.getElementById('references');
-
-    answerElement.innerHTML = `<textarea readonly placeholder="Answer will load here, please wait. This may take a minute..."></textarea>`;
-    referencesElement.innerHTML = `<textarea readonly placeholder="References will appear here..."></textarea>`;
-
-    try {
-        const checkValid = await check_valid(question);
-        if (checkValid["response"] !== "good") {
-            answerElement.innerText = checkValid["response"];
-            return;
-        }
-
-        // Create sample PDF and add it to pdfFiles
-        const { jsPDF } = window.jspdf;
-        const samplePdfDocument = new jsPDF();
-        const samplePdfBlob = samplePdfDocument.output('blob');
-        const samplePdfFile = new File([samplePdfBlob], 'sample.pdf', { type: 'application/pdf' });
-        pdfFiles.unshift(samplePdfFile);
-
-        // Prepare form data for the request
-        const formData = new FormData();
-        formData.append('user_query', userQuery);
-        formData.append('search_pubmed', searchPubmed);
-        formData.append('search_pmid', insertPMIDs);
-        formData.append('search_pdf', uploadArticles);
-        formData.append('pmids', JSON.stringify(cleanedPmids));
-        pdfFiles.forEach((file) => formData.append('files', file));
-
-        await runGeneration(question, uploadArticles, insertPMIDs, searchPubmed, pmids, pdfFiles);
-
-        // Fetch and format the answer **from stored data instead of calling the database**
-        console.log("Retrieving stored answer...");
-        const answer = await getAnswer(question);
-        if (answer) {
-            console.log("Displaying answer...");
-            resultsElement.style.display = 'flex';
-            const formattedAnswer = formatText(answer);
-            const formattedReferences = formatReferences(answer);
-            console.log("Formatted Answer:", formattedAnswer);
-
-            function decodeHTML(html) {
-                const txt = document.createElement("textarea");
-                txt.innerHTML = html;
-                return txt.value;
-            }
-            answerElement.innerHTML = decodeHTML(formattedAnswer);
-            referencesElement.innerHTML = decodeHTML(formattedReferences);
-
-            document.getElementById('generate-pdf-button').classList.remove("hidden");
-        } else {
-            answerElement.innerHTML = `<textarea readonly>Sorry, we couldn't retrieve an answer at this time.</textarea>`;
-        }
-    } catch (error) {
-        console.error("Error processing query:", error);
-        answerElement.innerHTML = `<textarea readonly>Error generating the answer. Please try again.</textarea>`;
-    }
-}
-
-
-/**
  * Handles the click event of the submit button.
  * 
  * @returns {Promise<void>} A Promise that resolves when the function completes.
@@ -559,7 +489,7 @@ document.getElementById('submit').addEventListener('click', async () => {
     
     // Hide example questions and show "Did you know" section
     // exampleQuestions.classList.add('hidden');
-    let currentFactIndex = Math.floor(Math.random() * facts.length);
+    // let currentFactIndex = Math.floor(Math.random() * facts.length);
     
     // Set initial content
     // exampleQuestions.innerHTML = `
@@ -642,8 +572,13 @@ async function handleProcessQuery(question) {
 
     // Show loading message
     answerElement.innerHTML = `<textarea readonly placeholder="Answer will load here, please wait. This may take a minute..."></textarea>`;
-    referencesElement.innerHTML = `<textarea readonly placeholder="References will appear here..."></textarea>`;
-
+    if (window.referenceSection.visible) {
+        referencesElement.style.display = 'block';
+        referencesElement.innerHTML = `<textarea readonly placeholder="References will appear here..."></textarea>`;
+    } else {
+        referencesElement.style.display = 'none';
+        referencesElement.innerHTML = '';
+    }
     try {
         // Check if the question is valid
         const checkValid = await check_valid(question);
@@ -682,7 +617,14 @@ async function handleProcessQuery(question) {
                 return txt.value;
             }
             answerElement.innerHTML = decodeHTML(formattedAnswer);
-            referencesElement.innerHTML = decodeHTML(formattedReferences);
+            
+            // Show/hide references based on referenceSection.visible setting
+            if (window.referenceSection.visible) {
+                referencesElement.style.display = 'block';
+                referencesElement.innerHTML = decodeHTML(formattedReferences);
+            } else {
+                referencesElement.style.display = 'none';
+            }
             
             // Ensure PDF button appears
             const generatePdfButton = document.getElementById('generate-pdf-button');
@@ -726,107 +668,12 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 
-
-// Add facts as list
-const facts = [
-   "The word 'diet' comes from the Greek word 'diaita,' meaning 'way of life.'",
-      "Your metabolism slows down by about 2% per decade after your 20s.",
-      "Eating too fast can lead to overeating because your brain takes about 20 minutes to register fullness.",
-      "Drinking water before meals can reduce calorie intake and aid weight loss.",
-      "80% of weight loss is diet-related, while exercise contributes to about 20%.",
-      "Eating smaller plates can trick your brain into eating less without feeling deprived.",
-      "Skipping breakfast doesn't slow metabolism, but it may increase cravings later in the day.",
-      "Ultra-processed foods make up over 50% of the average American diet.",
-      "Your gut contains more bacteria than the total number of cells in your body!",
-      "Dark chocolate (85% or higher) can improve brain function and reduce stress.",
-      "Spicy foods can slightly boost metabolism due to capsaicin in chili peppers.",
-      "Muscle burns more calories than fat, even at rest.",
-      "Cold exposure (like ice baths) can activate brown fat, increasing calorie burn.",
-      "Sleep deprivation leads to higher cravings for sugary and fatty foods.",
-      "Fidgeting throughout the day can burn up to 350 extra calories.",
-      "Protein has the highest thermic effect, meaning your body burns more calories digesting it than carbs or fat.",
-      "Intermittent fasting can enhance fat burning and improve insulin sensitivity.",
-      "Chewing gum burns about 11 calories per hour.",
-      "Drinking green tea can boost metabolism and fat burning.",
-      "People who track their food intake are more likely to lose weight and keep it off.",
-      "Eggs are one of the most nutrient-dense foods, containing almost every vitamin except Vitamin C.",
-      "Avocados are technically berries.",
-      "Coconut water is similar to human blood plasma and was once used as an IV fluid.",
-      "Bananas are naturally radioactive due to their potassium-40 content.",
-      "Carrots were originally purple, not orange.",
-      "Peppers and kiwis have more vitamin C than oranges.",
-      "Salmon gets its pink color from eating krill, which contains astaxanthin.",
-      "Oysters contain more zinc than any other food.",
-      "Pineapples take nearly 3 years to grow!",
-      "Honey never spoils—archaeologists found edible honey in Egyptian tombs.",
-      "Humans can survive without food for over a month but only a few days without water.",
-      "Cheese is addictive because it contains casein, which triggers opioid receptors.",
-      "There's a disease called 'maple syrup urine disease' that causes urine to smell sweet.",
-      "McDonald's salads can contain more calories than a Big Mac.",
-      "Cucumber is 96% water, making it one of the most hydrating foods.",
-      "The smell of dark chocolate can trigger relaxation.",
-      "Ketchup was once sold as medicine in the 1800s.",
-      "An apple has more caffeine-like effects than coffee due to its natural sugars.",
-      "Rice has been cultivated for over 10,000 years.",
-      "There's a fruit called the 'Miracle Berry' that makes sour foods taste sweet.",
-      "The average American consumes 22 teaspoons of sugar per day!",
-      "Artificial sweeteners can be 100–700 times sweeter than sugar.",
-      "Potato chips are one of the most addictive foods due to their fat-carb combo.",
-      "White bread has a higher glycemic index than table sugar!",
-      "French fries were invented in Belgium, not France.",
-      "Diet sodas can still trigger cravings due to their sweet taste.",
-      "Fast food fries used to be fried in beef fat, making them tastier but less healthy.",
-      "Sugary drinks are the leading source of added sugar in the modern diet.",
-      "Junk food can shrink your brain's learning and memory center.",
-      "Processed meats like bacon and hot dogs are classified as carcinogens.",
-      "Eating more fiber reduces the risk of heart disease, diabetes, and obesity.",
-      "Fermented foods (like yogurt and kimchi) support gut health and digestion.",
-      "The Mediterranean diet is one of the healthiest in the world.",
-      "Mindful eating can reduce binge eating and improve digestion.",
-      "Eating with others promotes healthier choices.",
-      "Drinking coffee before exercise can improve performance and fat-burning.",
-      "Nuts are calorie-dense but don't cause weight gain when eaten in moderation.",
-      "Dark leafy greens provide more calcium per calorie than milk!",
-      "Healthy fats (like those in olive oil & nuts) improve brain function.",
-      "Eating late at night can disrupt sleep and digestion.",
-      "Fat doesn't make you fat—excess calories do.",
-      "Eggs don't raise cholesterol in most people.",
-      "Low-fat foods often contain more sugar.",
-      "Carbs aren't inherently bad—quality matters.",
-      "You don't need 8 glasses of water daily—hydration needs vary.",
-      "Gluten is only harmful if you have celiac disease or sensitivity.",
-      "Microwaving food doesn't destroy nutrients.",
-      "Organic food isn't always more nutritious.",
-      "Fruit sugar is not the same as added sugar.",
-      "Detox diets are mostly marketing—your liver detoxes naturally.",
-      "Blueberries improve brain function.",
-      "Turmeric's active compound, curcumin, has anti-inflammatory properties.",
-      "Chia seeds absorb up to 12 times their weight in water.",
-      "Mushrooms are the only plant source of Vitamin D.",
-      "Eating fish twice a week reduces heart disease risk.",
-      "Green tea may reduce the risk of Alzheimer's.",
-      "Ginger can relieve nausea and aid digestion.",
-      "Pomegranates contain powerful antioxidants.",
-      "Walnuts are the best nut for brain health.",
-      "A plant-based diet can extend lifespan.",
-      "Chewing food properly aids digestion.",
-      "Standing burns 50 more calories per hour than sitting.",
-      "Prolonged sitting increases disease risk, even with exercise.",
-      "Food cravings can be linked to deficiencies.",
-      "Soda taxes have reduced consumption in some countries.",
-      "Fasting can improve cell regeneration.",
-      "Eating local and seasonal foods benefits health and sustainability.",
-      "Some people have a genetic preference for bitter foods.",
-      "MSG doesn't actually cause headaches—it's a myth.",
-      "Cooking with cast iron increases iron intake.",
-      "Your body can survive longer without food than sleep.",
-      "Celery burns more calories than it provides.",
-      "Butter was once considered healthier than margarine.",
-      "Most sushi in the U.S. uses farmed fish.",
-      "Activated charcoal in food has no real detox benefits.",
-      "Your body needs fat to absorb vitamins A, D, E, and K.",
-      "Eating too little can slow weight loss.",
-      "A glass of red wine has antioxidants but also sugar.",
-      "Cooking tomatoes increases their lycopene content.",
-      "Variety in diet improves gut health."
-];
+/* TODO: Add facts to the website
+// const facts = [
+//     "Did you know that the average person should consume 2,000 calories per day?",
+//     "Did you know that the average person should consume 2,000 calories per day?",
+//     "Did you know that the average person should consume 2,000 calories per day?",
+//     "Did you know that the average person should consume 2,000 calories per day?",
+    
+// ]
+*/
