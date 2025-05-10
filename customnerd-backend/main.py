@@ -16,7 +16,8 @@ from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 
 from helper_functions import * 
-
+from user_list_search import *
+from user_search_apis import *
 import heapq
 import json
 import json5  
@@ -106,6 +107,9 @@ class DetailedCombinedQueryRequest(BaseModel):
     pmids: Optional[str] = []
     search_pdf: bool
 
+class ArticleInput(BaseModel):
+    article_content: str
+
 @app.post("/process_detailed_combined_query")
 async def process_detailed_combined_query(
     background_tasks: BackgroundTasks,
@@ -154,7 +158,6 @@ async def process_detailed_combined_query(
 
 def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmids, search_pdf, files_info: List[dict], session_id):
     loop.run_until_complete(send_update(session_id, "Creating a procedure..."))
-
     pmid_set = set()
     start_time = time.time()  # Start runtime tracking
 
@@ -163,16 +166,15 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
     articles_from_pubmed = []
     articles_for_pmids = []
     if search_pubmed:
-        print("Searching PubMed...")
+        print("Searching Article Database...")
         loop.run_until_complete(send_update(session_id, "Generating Search Queries..."))
         _, _, query_list = query_generation(user_query)
-        print("Generated PubMed queries:", query_list)
-        loop.run_until_complete(send_update(session_id, "5 search queries generated. Collecting articles from PubMed..."))
+        print("Generated Article Database queries:", query_list)
+        loop.run_until_complete(send_update(session_id, "5 search queries generated. Collecting articles from Article Database..."))
 
         articles_from_pubmed = collect_articles(query_list)  
         if search_pmid and pmids:
             articles_from_pubmed = [item for item in articles_from_pubmed if item['MedlineCitation']['PMID'] not in pmids]
-        pmid_set.update(article['MedlineCitation']['PMID'] for article in articles_from_pubmed)
         print(f"Collected {len(articles_from_pubmed)} articles from PubMed.")
         loop.run_until_complete(send_update(session_id, f"Collected {len(articles_from_pubmed)} articles..."))
 
@@ -180,11 +182,10 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
 
     # Step 2: Fetch Additional Articles via PMIDs
     if search_pmid and pmids:
-        loop.run_until_complete(send_update(session_id, "Fetching articles by PMIDs..."))
+        loop.run_until_complete(send_update(session_id, "Fetching articles by user passed IDs..."))
         articles_for_pmids = fetch_articles_by_pmids(list(pmids))
         pmid_set.update(pmids)
-        loop.run_until_complete(send_update(session_id, f"Fetched {len(articles_for_pmids)} articles by PMIDs..."))
-
+        loop.run_until_complete(send_update(session_id, f"Fetched {len(articles_for_pmids)} articles by user passed IDs..."))
     # Step 3: Process PDFs (if enabled)
     pdf_articles = []
     if search_pdf:
@@ -202,9 +203,9 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
         relevant_articles.extend(articles_for_pmids)
 
     if len(relevant_articles)>0:
-        loop.run_until_complete(send_update(session_id, f"Classified {len(relevant_articles)} relevant articles. Checking against article database."))
+        loop.run_until_complete(send_update(session_id, f"Classified {len(relevant_articles)} relevant articles."))
     else:
-        loop.run_until_complete(send_update(session_id, f"Classified relevant articles. Checking against article database."))
+        loop.run_until_complete(send_update(session_id, f"Classified relevant articles. "))
 
     # Step 5: Process Relevant Articles
     start_processing_time = time.time()
@@ -263,160 +264,6 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
     loop.run_until_complete(send_update(session_id, return_obj))
     return return_obj
 
-# def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmids, search_pdf, files_info: List[dict], session_id):
-    
-#     # loop.run_until_complete(send_update(session_id, return_sample_obj))
-
-#     # return return_sample_obj
-
-#     loop.run_until_complete(send_update(session_id, "Creating a procedure..."))
-
-#     pmid_set = set()
-#     start_time = time.time()  # Initialize total runtime
-
-#     start_api = time.time()
-#     articles_from_pubmed = []
-#     articles_for_pmids = []
-#     if search_pubmed:
-#         print("Searching PubMed...")
-#         loop.run_until_complete(send_update(session_id, "Searching PubMed..."))
-#         general_query, query_contention, query_list = query_generation(user_query)
-#         print("Generated search strings for PubMed:", query_list)
-
-#         articles_from_pubmed = collect_articles(query_list)     
-#         articles_from_pubmed = articles_from_pubmed[:6]   
-#         if search_pmid and pmids:
-#             articles_from_pubmed = [
-#                 item for item in articles_from_pubmed
-#                 if item['MedlineCitation']['PMID'] not in pmids
-#             ]
-#         pmid_set.update(article['MedlineCitation']['PMID'] for article in articles_from_pubmed)
-#         print(f"Collected {len(articles_from_pubmed)} articles from PubMed.")
-#         loop.run_until_complete(send_update(session_id, f"Collected {len(articles_from_pubmed)} articles from PubMed..."))
-#     end_api = time.time()
-
-#     # Add provided PMIDs to the set
-#     if search_pmid and pmids:
-#         loop.run_until_complete(send_update(session_id, "Fetching articles by PMIDs..."))
-#         print("Number of PMIDs before update:", len(pmid_set))
-#         print("PMID Articles: ", pmids)
-#         articles_for_pmids = fetch_articles_by_pmids(list(pmids))
-#         pmid_set.update(pmids)
-#         print("Number of PMIDs after update:", len(pmid_set))
-#         loop.run_until_complete(send_update(session_id, f"Fetched {len(articles_for_pmids)} articles by PMIDs..."))
-
-#     # Process PDF articles if applicable
-#     pdf_articles = []
-#     if search_pdf:
-#         pdf_articles = process_pdf_articles_parallel(files_info, session_id)
-
-#     print("PDF Article:", pdf_articles)
-
-#     # Relevance classification
-#     start_relevance_time = time.time()
-#     print("Classifying relevance of articles...")
-#     relevant_articles, irrelevant_articles = concurrent_relevance_classification(articles_from_pubmed, user_query)
-#     end_relevance_time = time.time()
-#     print(f"Classified {len(relevant_articles)} relevant and {len(irrelevant_articles)} irrelevant articles.")
-    
-#     # Add user's given PMID as well
-#     if search_pmid and pmids:
-#         relevant_articles.extend(articles_for_pmids)
-        
-#     if len(relevant_articles)>0:
-#         loop.run_until_complete(send_update(session_id, f"Classified {len(relevant_articles)} relevant articles..."))
-#     else:
-#         loop.run_until_complete(send_update(session_id, f"Classified relevant articles..."))
-
-#     # Process articles concurrently
-#     start_processing_time = time.time()
-#     print("Processing articles concurrently...")
-#     relevant_article_summaries = concurrent_article_processing(relevant_articles)
-#     end_processing_time = time.time()
-#     print(f"Processed {len(relevant_article_summaries)} articles.")
-#     if len(relevant_article_summaries)>0:
-#         loop.run_until_complete(send_update(session_id, f"Processed {len(relevant_article_summaries)} articles..."))
-#     else:
-#         loop.run_until_complete(send_update(session_id, f"Processed articles..."))
-    
-#     if search_pdf and pdf_articles:
-#         relevant_article_summaries.extend(pdf_articles)
-#     # Generate final response
-#     all_relevant_articles = relevant_articles
-#     print(f"Synthesizing final response for {len(all_relevant_articles)} articles...")
-    
-#     if len(all_relevant_articles)>0:
-#         loop.run_until_complete(send_update(session_id, f"Synthesizing final response for {len(all_relevant_articles)} articles..."))
-#     else:
-#         loop.run_until_complete(send_update(session_id, f"Synthesizing final response for articles..."))
-#     final_output = generate_final_response(all_relevant_articles, user_query)
-#     loop.run_until_complete(send_update(session_id, "Generated final response..."))
-
-#     # Print detailed output information
-#     print('-' * 200)
-#     print(final_output)
-#     print('-' * 20)
-#     print('User Question: ', user_query)
-
-#     # Calculate and print individual durations for sections
-#     poc_duration = end_relevance_time - start_relevance_time
-#     api_duration = end_api - start_api
-#     relevance_classifier_duration = end_relevance_time - start_relevance_time
-#     article_processing_duration = end_processing_time - start_processing_time
-
-#     print('[Section 1] PubMed API Call: ', api_duration)
-#     print('[Section 2] Relevance Classification: ', relevance_classifier_duration)
-#     print('[Section 3] Reliability Analysis: ', article_processing_duration)
-
-
-#     return_obj = {
-#         "end_output": final_output,
-#         "relevant_articles": replace_invalid_values(all_relevant_articles)
-#     }
-#     print(return_obj["end_output"])
-#     print("HEre")
-    
-#     try:
-#         main_output, citations = split_end_output(return_obj["end_output"])
-#     except Exception as e:
-#         print(f"Error during split_end_output: {str(e)}")
-#         main_output, citations = return_obj["end_output"], citations
-
-#     try:
-#         relevant_articles = return_obj.get("relevant_articles", [])
-#     except Exception as e:
-#         print(f"Error retrieving relevant_articles: {str(e)}")
-#         relevant_articles = relevant_articles
-
-#     try:
-#         updated_citations = match_citations_with_articles(citations, all_relevant_articles)
-#     except Exception as e:
-#         print(f"Error during match_citations_with_articles: {str(e)}")
-#         updated_citations = citations
-
-#     return_obj["end_output"] = final_output
-
-#     try:
-#         return_obj["citations_obj"] = replace_invalid_values(updated_citations)
-#         if not return_obj["citations_obj"]:  # Check if empty
-#             return_obj["citations_obj"] = ["Not Found"]
-#     except Exception as e:
-#         print(f"Error processing citations_obj: {str(e)}")
-#         return_obj["citations_obj"] = ["Not Found"]
-
-#     try:
-#         return_obj["citations"] = replace_invalid_values(citations)
-#         if not return_obj["citations"]:  # Check if empty
-#             return_obj["citations"] = ["Not Found"]
-#     except Exception as e:
-#         print(f"Error processing citations: {str(e)}")
-#         return_obj["citations"] = ["Not Found"]
-
-
-#     # Send the final update
-#     loop.run_until_complete(send_update(session_id, return_obj))
-
-#     return return_obj
 
 
 def process_pdf_articles_parallel(files_info, session_id, max_threads=5):
@@ -481,7 +328,6 @@ async def fetch_frontend_config():
         config_str = content[start_idx:end_idx]
 
         config = json5.loads(config_str)
-        print(config)
         return config
 
     except Exception as e:
@@ -568,8 +414,42 @@ async def update_env_config(config: dict):
         print(f"Error updating environment config: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Could not update environment configuration: {str(e)}")
 
-@app.get("/fetch_backend_config")
-async def fetch_backend_config():
+
+@app.post("/generate_code_endpoint")
+async def generate_code_endpoint(input: ArticleInput):
+    """
+    API endpoint that takes article content and returns a summary using OpenAI's GPT-4 model.
+    
+    Parameters:
+    - article_content (str): The content of the article to summarize
+    
+    Returns:
+    - dict: Contains the generated summary or error message
+    """
+    try:
+        article_content = input.article_content
+        # Generate the summary using the OpenAI client
+        summary = generate_article_summary(article_content)
+        # Check if summary contains Python code blocks
+        if "```python" in summary:
+            # Find the first Python code block
+            start_idx = summary.find("```python")
+            # Find the last closing code block
+            end_idx = summary.rfind("```")
+            if start_idx != -1 and end_idx != -1:
+                # Extract only the code between the markers
+                summary = summary[start_idx + 9:end_idx].strip()
+        if summary:
+            return {"status": "success", "summary": summary}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to generate summary")
+            
+    except Exception as e:
+        logging.error(f"Error generating article summary: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Could not generate summary: {str(e)}")
+
+@app.get("/fetch_prompts_config")
+async def fetch_prompts_config():
     try:
         # Import prompts from openai_prompts.py
         from openai_prompts import (
@@ -606,11 +486,55 @@ async def fetch_backend_config():
         return config
 
     except Exception as e:
+        logging.error(f"Error fetching prompts config: {str(e)}")
+        raise HTTPException(status_code=500, detail="Could not fetch prompts configuration")
+
+@app.get("/fetch_backend_config")
+async def fetch_backend_config():
+    try:
+        # Read the content of user_list_search.py and user_search_apis.py
+        with open("user_list_search.py", "r", encoding="utf-8") as file:
+            id_specific_search_content = file.read()
+            
+        with open("user_search_apis.py", "r", encoding="utf-8") as file:
+            normal_search_content = file.read()
+        
+        # Create a JSON object with the backend configuration
+        config = {
+            "normal_search": normal_search_content,
+            "id_specific_search": id_specific_search_content
+        }
+        
+        return config
+
+    except Exception as e:
         logging.error(f"Error fetching backend config: {str(e)}")
         raise HTTPException(status_code=500, detail="Could not fetch backend configuration")
 
 @app.post("/update_backend_config")
 async def update_backend_config(config_data: dict):
+    try:
+        # Update user_search_apis.py (Normal Search)
+        if "normal_search" in config_data:
+            with open("user_search_apis.py", "w", encoding="utf-8") as file:
+                file.write(config_data["normal_search"])
+        
+        # Update user_list_search.py (ID Specific Search)
+        if "id_specific_search" in config_data:
+            with open("user_list_search.py", "w", encoding="utf-8") as file:
+                file.write(config_data["id_specific_search"])
+                
+        
+        print(f"Backend configuration updated successfully")
+        return {"status": "success", "message": "Backend configuration updated successfully"}
+
+    except Exception as e:
+        logging.error(f"Error updating backend config: {str(e)}")
+        print(f"Error updating backend config: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Could not update backend configuration: {str(e)}")
+
+@app.post("/update_prompts_config")
+async def update_prompts_config(config_data: dict):
     try:
         # Import the module to modify
         import openai_prompts
@@ -627,13 +551,13 @@ async def update_backend_config(config_data: dict):
                     # Format string values with proper escaping and triple quotes
                     f.write(f"{key} = '''{value}'''\n\n")
         
-        print(f"Backend configuration updated successfully")
-        return {"status": "success", "message": "Backend configuration updated successfully"}
+        print(f"Prompts configuration updated successfully")
+        return {"status": "success", "message": "Prompts configuration updated successfully"}
 
     except Exception as e:
-        logging.error(f"Error updating backend config: {str(e)}")
-        print(f"Error updating backend config: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Could not update backend configuration: {str(e)}")
+        logging.error(f"Error updating prompts config: {str(e)}")
+        print(f"Error updating prompts config: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Could not update prompts configuration: {str(e)}")
     
 async def send_update(session_id, data):
     if session_id in update_queues:

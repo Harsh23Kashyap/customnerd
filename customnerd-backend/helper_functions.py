@@ -7,15 +7,7 @@ import os
 # env = 'ATT81274.env'
 env= 'variables.env'
 load_dotenv(env)
-NCBI_API_KEY = os.getenv('NCBI_API_KEY')
-OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
-ELSEVIER_API_KEY = os.getenv('ELSEVIER_API_KEY')
-SPRINGER_API_KEY = os.getenv('SPRINGER_API_KEY')
-WILEY_API_KEY = os.getenv('WILEY_API_KEY')
-ENTREZ_EMAIL = os.getenv('ENTREZ_EMAIL')
-OXFORD_API_KEY = os.getenv('OXFORD_API_KEY')
-OXFORD_APP_HEADER = os.getenv('OXFORD_APP_HEADER')
-IEEEXPLORE_API_KEY = os.getenv('IEEEXPLORE_API_KEY')
+
 # Question to Query
 import pandas as pd
 import random
@@ -162,76 +154,6 @@ def exponential_backoff(func, *args, **kwargs):
                 wait *= 2 ** i + (random.uniform(0, 1) * 0.1) 
         return None
 
-#@title article_retrieval
-def article_retrieval(query):
-  """
-  Retrieves up to 10 of the most relevant PubMed articles per query.
-  Note that you will need to input your own Entrez email before running this function.
-
-  Parameters:
-  - query (str): The user's question.
-
-  Returns:
-  - article_data (list): A list of PubMed articles.
-  """
-  Entrez.email = os.getenv('ENTREZ_EMAIL')
-
-  search_results = exponential_backoff(Entrez.esearch, db="pubmed", term=query, retmax=10, sort="relevance")
-  # search_results = esearch(db="pubmed", term=query, retmax=10, sort="relevance")
-  retrieved_ids = Entrez.read(search_results)["IdList"]
-
-  if not retrieved_ids:
-      return []
-
-  articles = exponential_backoff(Entrez.efetch, db="pubmed", id=retrieved_ids, rettype="xml")
-  # articles = efetch(db="pubmed", id=retrieved_ids, rettype="xml")
-  article_data = Entrez.read(articles)["PubmedArticle"]
-  return article_data
-
-def fetch_articles_by_pmids(pmid_list):
-    """
-    Fetches articles from PubMed using a list of PMIDs.
-    """
-    Entrez.email = os.getenv('ENTREZ_EMAIL')
-    articles = []
-    for pmid in pmid_list:
-        try:
-            handle = efetch(db="pubmed", id=pmid, rettype="xml")
-            article_data = Entrez.read(handle)["PubmedArticle"]
-            articles.extend(article_data)
-        except Exception as e:
-            print(f"Error fetching article with PMID {pmid}: {e}")
-            continue
-    return articles
-  
-#@title collect_articles
-def collect_articles(query_list):
-  """
-  Runs through each of the PubMed queries and aggregates the articles into a single list of lists, where each list element contains up to 10 of the most relevant articles per query.
-  This nested list is then flattened and de-duplicated by PMID.
-
-  Parameters:
-  - query_list (list): List of up to 5 PubMed queries as outputted by the query_generation function.
-
-  Returns:
-  - deduplicated_articles_collected (list): A list of up to 50 dictionaries, where each dictionary represents an article and it's fetched information.
-  """
-  # list of lists, each list element contains the group of articles pulled per query
-  articles_collected = []
-  seen_pmids = set()
-
-  for query in query_list:
-      article_group = article_retrieval(query)
-      if not article_group:
-          continue
-
-      for article in article_group:
-          pmid = article['MedlineCitation']['PMID']
-          if pmid not in seen_pmids:
-              articles_collected.append(article)
-              seen_pmids.add(pmid)
-
-  return articles_collected
 
 
 def relevance_classifier(article, user_query):
@@ -1621,4 +1543,229 @@ def replace_invalid_values(obj):
     elif obj is None:  # If it's None
         return "Not Detected"
     return obj  # Otherwise, return the value unchanged
+
+
+
+def generate_article_summary(article_content: str):
+    """
+    Generates a summary of an article using OpenAI's GPT-4 model.
+    
+    Parameters:
+    - article_content (str): The content of the article to summarize
+    
+    Returns:
+    - str: The generated summary of the article
+    """
+    try:
+        response = client.chat.completions.create(
+            model="gpt-4-turbo",
+            messages=[
+                {
+                    "role": "system",
+                    "content": system_prompt_function_generator
+                },
+                {
+                    "role": "user",
+                    "content": f"Code/: {article_content}"
+                }
+            ],
+            temperature=0.6,
+            top_p=1
+        )
+        return response.choices[0].message.content
+    except Exception as e:
+        print(f"Error generating summary: {e}")
+        return None
+
+
+# Define the System Prompt for the AI model
+system_prompt_function_generator = """
+You are an expert Python developer specializing in API integration and function creation. Your task is to generate a Python function based on provided API documentation or code examples.
+
+Core Task:
+Create a Python function named `collect_articles` that takes a single argument `query_list` to fetch relevant data based on the queries.
+
+Requirements:
+
+1. Function Signature:
+   def collect_articles(query_list):
+
+2. Required Imports:
+   import os
+   from helper_functions import *
+
+3. Documentation:
+   Include a comprehensive docstring explaining:
+   - Function purpose
+   - Parameters (query_list)
+   - Returns (articles_collected list)
+
+4. Implementation:
+   - Iterate through query_list
+   - Make API calls using appropriate libraries
+   - Parse responses
+   - Process data into dictionaries
+   - Handle API keys and environment variables
+   - Include error handling
+   - Implement duplicate prevention
+
+5. Return Value:
+   - Initialize articles_collected = []
+   - Append processed data
+   - Return articles_collected
+
+6. Output Format:
+   - Raw Python code only
+   - No writing of python word at the beginning of the code
+   - Start with required import comments
+   - No explanatory text or markdown
+   - Import the necessary libraries at the beginning of the code 
+
+7. Warning:
+   - Do not include any other text or comments in the code block except for the code itself.
+
+
+Example Implementations:
+
+1. PubMed Implementation:
+import os
+from helper_functions import *
+from Bio import Entrez
+from Bio.Entrez import efetch
+
+def collect_articles(query_list):
+    \"\"\"
+    Fetches and aggregates PubMed articles based on provided queries.
+    Returns up to 10 most relevant articles per query, deduplicated by PMID.
+
+    Parameters:
+    - query_list (list): List of PubMed queries
+
+    Returns:
+    - articles_collected (list): List of article dictionaries
+    \"\"\"
+    Entrez.email = os.getenv('ENTREZ_EMAIL')
+    articles_collected = []
+    seen_pmids = set()
+
+    for query in query_list:
+        try:
+            search_results = exponential_backoff(Entrez.esearch, 
+                                              db="pubmed", 
+                                              term=query, 
+                                              retmax=10, 
+                                              sort="relevance")
+            retrieved_ids = Entrez.read(search_results)["IdList"]
+            if not retrieved_ids:
+                continue
+
+            articles = exponential_backoff(Entrez.efetch, 
+                                        db="pubmed", 
+                                        id=retrieved_ids, 
+                                        rettype="xml")
+            article_group = Entrez.read(articles)["PubmedArticle"]
+
+            for article in article_group:
+                pmid = article['MedlineCitation']['PMID']
+                if pmid not in seen_pmids:
+                    articles_collected.append(article)
+                    seen_pmids.add(pmid)
+        except Exception as e:
+            print(f"Error collecting articles for query '{query}': {str(e)}")
+            continue
+    return articles_collected
+
+2. arXiv Implementation:
+import requests
+import time
+import random
+import xml.etree.ElementTree as ET
+import os
+
+def parse_arxiv_response(query, xml_data):
+    \"\"\"
+    Parses arXiv XML response into structured article data.
+    \"\"\"
+    try:
+        root = ET.fromstring(xml_data)
+    except ET.ParseError as e:
+        print(f"Error parsing XML: {e}")
+        return []
+        
+    ns = {
+        'atom': 'http://www.w3.org/2005/Atom',
+        'arxiv': 'http://arxiv.org/schemas/atom'
+    }
+    entries = root.findall('atom:entry', ns)
+    articles = []
+
+    def extract_arxiv_id(url):
+        prefix = "http://arxiv.org/abs/"
+        if prefix in url:
+            stripped = url[len(prefix):]
+            last_slash_index = stripped.rfind('/')
+            version_index = stripped.find('v', last_slash_index if last_slash_index != -1 else 0)
+            return stripped[:version_index] if version_index != -1 else stripped
+        return None
+
+    for entry in entries:
+        try:
+            id_url = entry.find('atom:id', ns).text.strip()
+            arxiv_id = extract_arxiv_id(id_url)
+            if not arxiv_id:
+                continue
+
+            article_data = {
+                "id": arxiv_id,
+                "url": id_url,
+                "title": entry.find('atom:title', ns).text.strip(),
+                "summary": entry.find('atom:summary', ns).text.strip(),
+                "published": entry.find('atom:published', ns).text,
+                "pdf_link": next((link.get('href') for link in entry.findall('atom:link', ns) 
+                                if link.get('title') == 'pdf'), ""),
+                "categories": [c.get('term') for c in entry.findall('atom:category', ns)],
+                "primary_category": entry.find('arxiv:primary_category', ns).get('term', "N/A"),
+                "comment": entry.find('arxiv:comment', ns).text or "",
+                "journal_ref": entry.find('arxiv:journal_ref', ns).text or "",
+                "doi": entry.find('arxiv:doi', ns).text or "",
+                "authors": [a.find('atom:name', ns).text 
+                          for a in entry.findall('atom:author', ns)],
+                "query": query
+            }
+            articles.append(article_data)
+        except AttributeError as e:
+            print(f"Error processing entry: {e}")
+    return articles
+
+def fetch_arxiv_data(query, max_results=10):
+    \"\"\"
+    Fetches arXiv data with exponential backoff retry logic.
+    \"\"\"
+    base_url = "http://export.arxiv.org/api/query"
+    params = {
+        "search_query": query,
+        "start": 0,
+        "max_results": max_results,
+        "sortBy": "relevance"
+    }
+    
+    retries = 5
+    wait = 1
+    
+    for i in range(retries):
+        try:
+            response = requests.get(base_url, params=params)
+            response.raise_for_status()
+            if response.status_code == 200:
+                return parse_arxiv_response(query, response.text)
+        except requests.exceptions.RequestException as e:
+            print(f"Attempt {i+1} failed for query '{query}': {e}")
+            if i < retries - 1:
+                time.sleep(wait + random.uniform(0, 1))
+                wait *= 2
+            else:
+                print(f"Final attempt failed for query '{query}'.")
+                return []
+    return []
+"""
 
