@@ -4,7 +4,7 @@ window.env = {
         "SITE_LOGO": "assets/customnerd_logo.png",
         "SITE_ICON": "🥗",
         "SITE_TAGLINE": "We answer your diet and nutrition questions based on the strongest scientific evidence",
-        "DISCLAIMER": "Everything on thi<b>s website is for educational purposes onl</b>y. It is not intended to be a substitute for professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition.",
+        "DISCLAIMER": "Everything on this website is for educational purposes only. It is not intended to be a substitute for professional med<i>ical advice, diagnosis, or treatment. Alwa</i>ys seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition.",
         "QUESTION_PLACEHOLDER": "Enter your diet-related question here....",
         "STYLES": {
             "BACKGROUND_COLOR": "#faf7e8",
@@ -25,7 +25,7 @@ window.env = {
             },
             {
                 "id": "insert-pmids",
-                "label": "Include particular PubMed Identifiers (PMIDs)",
+                "label": "Serach using PMIDs",
                 "tooltip": "Enter PMIDs separated by semicolons",
                 "type": "text-input",
                 "visible": true,
@@ -33,7 +33,7 @@ window.env = {
             },
             {
                 "id": "search-pubmed",
-                "label": "Search using PubMed and other Articles",
+                "label": "Search using Pubmed Articles",
                 "tooltip": "Automatically search PubMed for relevant articles",
                 "type": "checkbox",
                 "visible": true,

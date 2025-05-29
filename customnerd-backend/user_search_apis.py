@@ -3,44 +3,29 @@ from helper_functions import *
 from Bio import Entrez
 
 def collect_articles(query_list):
-    """
-    Fetches and aggregates PubMed articles based on provided queries.
-    Returns up to 10 most relevant articles per query, deduplicated by PMID.
+  """
+  Runs through each of the PubMed queries and aggregates the articles into a single list of lists, where each list element contains up to 10 of the most relevant articles per query.
+  This nested list is then flattened and de-duplicated by PMID.
 
-    Parameters:
-    - query_list (list): List of PubMed queries
+  Parameters:
+  - query_list (list): List of up to 5 PubMed queries as outputted by the query_generation function.
 
-    Returns:
-    - articles_collected (list): List of article dictionaries
-    """
-    Entrez.email = os.getenv('ENTREZ_EMAIL')  # Ensure you have set this environment variable
-    articles_collected = []
-    seen_pmids = set()
+  Returns:
+  - deduplicated_articles_collected (list): A list of up to 50 dictionaries, where each dictionary represents an article and it's fetched information.
+  """
+  # list of lists, each list element contains the group of articles pulled per query
+  articles_collected = []
+  seen_pmids = set()
 
-    for query in query_list:
-        try:
-            search_results = exponential_backoff(Entrez.esearch, 
-                                                 db="pubmed", 
-                                                 term=query, 
-                                                 retmax=10, 
-                                                 sort="relevance")
-            retrieved_ids = Entrez.read(search_results)["IdList"]
-            if not retrieved_ids:
-                continue
+  for query in query_list:
+      article_group = article_retrieval(query)
+      if not article_group:
+          continue
 
-            articles = exponential_backoff(Entrez.efetch, 
-                                           db="pubmed", 
-                                           id=retrieved_ids, 
-                                           rettype="xml")
-            article_group = Entrez.read(articles)["PubmedArticle"]
+      for article in article_group:
+          pmid = article['MedlineCitation']['PMID']
+          if pmid not in seen_pmids:
+              articles_collected.append(article)
+              seen_pmids.add(pmid)
 
-            for article in article_group:
-                pmid = article['MedlineCitation']['PMID']
-                if pmid not in seen_pmids:
-                    articles_collected.append(article)
-                    seen_pmids.add(pmid)
-        except Exception as e:
-            print(f"Error collecting articles for query '{query}': {str(e)}")
-            continue
-
-    return articles_collected
+  return articles_collected

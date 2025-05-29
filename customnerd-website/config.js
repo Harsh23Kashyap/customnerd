@@ -1045,6 +1045,88 @@ function initAITooltips() {
     });
 }
 
+// Function to show custom modal
+function showModal(title, message, onConfirm) {
+    // Create modal elements
+    const modalOverlay = document.createElement('div');
+    modalOverlay.className = 'modal-overlay';
+    
+    modalOverlay.innerHTML = `
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="fas fa-exclamation-triangle"></i>
+                <h3 class="modal-title">${title}</h3>
+            </div>
+            <div class="modal-body">
+                ${message}
+            </div>
+            <div class="modal-footer">
+                <button class="modal-button cancel">Cancel</button>
+                <button class="modal-button confirm">Confirm Reset</button>
+            </div>
+        </div>
+    `;
+    
+    // Add to document
+    document.body.appendChild(modalOverlay);
+    
+    // Show modal with animation
+    setTimeout(() => {
+        modalOverlay.classList.add('active');
+    }, 10);
+    
+    // Handle button clicks
+    const cancelButton = modalOverlay.querySelector('.cancel');
+    const confirmButton = modalOverlay.querySelector('.confirm');
+    
+    cancelButton.addEventListener('click', () => {
+        modalOverlay.classList.remove('active');
+        setTimeout(() => {
+            modalOverlay.remove();
+        }, 300);
+    });
+    
+    confirmButton.addEventListener('click', () => {
+        modalOverlay.classList.remove('active');
+        setTimeout(() => {
+            modalOverlay.remove();
+            onConfirm();
+        }, 300);
+    });
+}
+
+// Function to perform hard reset of configuration
+async function hardResetConfig() {
+    showModal(
+        'Hard Reset Configuration',
+        'WARNING: This will reset ALL configurations to their original state. This action cannot be undone. Are you sure you want to proceed?',
+        async () => {
+            try {
+                // Show loading notification
+                showNotification('info', 'Performing hard reset...');
+
+                // Call the hard reset endpoint
+                const response = await fetch(`${baseURL}/fetch_hard_backup_config`);
+                
+                if (response.ok) {
+                    // Reload all configurations
+                    await loadConfig();
+                    await loadPromptsConfig();
+                    await loadEnvConfig();
+                    await loadBackendFilesConfig();
+                    
+                    showNotification('success', 'Configuration has been reset to original state.');
+                } else {
+                    throw new Error('Failed to reset configuration');
+                }
+            } catch (error) {
+                console.error('Error performing hard reset:', error);
+                showNotification('error', 'Error performing hard reset. Please try again.');
+            }
+        }
+    );
+}
+
 // Load the frontend configuration when the page loads
 loadConfig();
 loadPromptsConfig();

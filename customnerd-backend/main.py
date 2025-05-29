@@ -198,9 +198,7 @@ def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmid
     relevant_articles, irrelevant_articles = concurrent_relevance_classification(articles_from_pubmed, user_query)
     end_relevance_time = time.time()
     print(f"Classified {len(relevant_articles)} relevant, {len(irrelevant_articles)} irrelevant articles.")
-    
-    if search_pmid and pmids:
-        relevant_articles.extend(articles_for_pmids)
+    relevant_articles.extend(articles_for_pmids)
 
     if len(relevant_articles)>0:
         loop.run_until_complete(send_update(session_id, f"Classified {len(relevant_articles)} relevant articles."))
@@ -559,6 +557,43 @@ async def update_prompts_config(config_data: dict):
         print(f"Error updating prompts config: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Could not update prompts configuration: {str(e)}")
     
+
+@app.get("/fetch_hard_backup_config")
+async def fetch_hard_backup_config():
+    try:
+            
+        # Read the content from hard_backup files
+        with open("hard_backup/user_list_search_backup.py", "r", encoding="utf-8") as file:
+            backup_id_specific_search_content = file.read()
+        with open("hard_backup/user_search_apis_backup.py", "r", encoding="utf-8") as file:
+            backup_normal_search_content = file.read()
+        with open("hard_backup/openai_prompts_backup.py", "r", encoding="utf-8") as file:
+            backup_prompts_content = file.read()
+        with open("hard_backup/variables.env", "r", encoding="utf-8") as file:
+            backup_env_content = file.read()
+        with open("hard_backup/user_env_backup.js", "r", encoding="utf-8") as file:
+            backup_user_env_content = file.read()
+            
+        # Write the backup content to the main files
+        with open("user_list_search.py", "w", encoding="utf-8") as file:
+            file.write(backup_id_specific_search_content)
+        with open("user_search_apis.py", "w", encoding="utf-8") as file:
+            file.write(backup_normal_search_content)
+        with open("openai_prompts.py", "w", encoding="utf-8") as file:
+            file.write(backup_prompts_content)
+        with open("variables.env", "w", encoding="utf-8") as file:
+            file.write(backup_env_content)
+        with open("../customnerd-website/user_env.js", "w", encoding="utf-8") as file:
+            file.write(backup_user_env_content)
+            
+        return {
+            "status": "success",
+            "message": "Configuration restored from hard backup successfully"
+        }
+    except Exception as e:
+        logging.error(f"Error restoring from hard backup: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Could not restore from hard backup: {str(e)}")
+            
 async def send_update(session_id, data):
     if session_id in update_queues:
         print("Sending update ",data," to session_id:", session_id)

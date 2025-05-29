@@ -81,19 +81,19 @@
                     </button>
                 </div>
                 <div class="input-group">
-                    <div class="rich-text-editor" style="border: 1px solid #ccc; border-radius: 8px; overflow: hidden; background-color: #fff;">
-                        <div class="editor-toolbar" style="background-color: #f1f3f5; padding: 5px; border-bottom: 1px solid #ccc; display: flex; gap: 5px;">
-                            <button type="button" class="format-btn" data-format="bold" title="Bold" style="background-color: #f8f9fa; border: 2px solid #dee2e6; border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                                <i class="fas fa-bold" style="color: #495057; font-size: 14px;"></i>
+                    <div class="rich-text-editor" style="border: 1px solid #ddd; border-radius: 10px; overflow: hidden; background-color: #f9f9f9; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                        <div class="editor-toolbar" style="background-color: #e9ecef; padding: 8px; border-bottom: 1px solid #ddd; display: flex; gap: 8px; justify-content: center;">
+                            <button type="button" class="format-btn" data-format="bold" title="Bold" style="background-color: #ffffff; border: 1px solid #ced4da; border-radius: 8px; padding: 10px 14px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 3px 6px rgba(0,0,0,0.1);">
+                                <i class="fas fa-bold" style="color: #343a40; font-size: 16px;"></i>
                             </button>
-                            <button type="button" class="format-btn" data-format="italic" title="Italic" style="background-color: #f8f9fa; border: 2px solid #dee2e6; border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                                <i class="fas fa-italic" style="color: #495057; font-size: 14px;"></i>
+                            <button type="button" class="format-btn" data-format="italic" title="Italic" style="background-color: #ffffff; border: 1px solid #ced4da; border-radius: 8px; padding: 10px 14px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 3px 6px rgba(0,0,0,0.1);">
+                                <i class="fas fa-italic" style="color: #343a40; font-size: 16px;"></i>
                             </button>
-                            <button type="button" class="format-btn" data-format="underline" title="Underline" style="background-color: #f8f9fa; border: 2px solid #dee2e6; border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                                <i class="fas fa-underline" style="color: #495057; font-size: 14px;"></i>
+                            <button type="button" class="format-btn" data-format="underline" title="Underline" style="background-color: #ffffff; border: 1px solid #ced4da; border-radius: 8px; padding: 10px 14px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 3px 6px rgba(0,0,0,0.1);">
+                                <i class="fas fa-underline" style="color: #343a40; font-size: 16px;"></i>
                             </button>
                         </div>
-                        <div id="disclaimer-editor" contenteditable="true" style="min-height: 150px; padding: 10px; overflow-y: auto;"></div>
+                        <div id="disclaimer-editor" contenteditable="true" style="min-height: 160px; padding: 12px; overflow-y: auto; background-color: #ffffff; border-radius: 0 0 10px 10px;"></div>
                         <textarea id="disclaimer" style="display: none;"></textarea>
                     </div>
                 </div>
@@ -154,6 +154,9 @@
 
                 <button type="button" onclick="updateConfig()" class="primary-button">Update Frontend Configuration</button>
                 <button type="button" onclick="resetAllFrontend()" class="secondary-button">Reset All Frontend Settings</button>
+                <button type="button" onclick="hardResetConfig()" class="hard-reset-button" style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: background-color 0.2s; margin-top: 10px;">
+                    <i class="fas fa-exclamation-triangle"></i> Hard Reset Configuration
+                </button>
             </form>
         </div>
         
@@ -285,6 +288,9 @@
                     
                     <button type="button" onclick="updateBackendConfig()" class="primary-button">Update Backend Configuration</button>
                     <button type="button" onclick="resetAllBackend()" class="secondary-button">Reset All Backend Settings</button>
+                    <button type="button" onclick="hardResetConfig()" class="hard-reset-button" style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: background-color 0.2s; margin-top: 10px;">
+                        <i class="fas fa-exclamation-triangle"></i> Hard Reset Configuration
+                    </button>
                 </form>
             </div>
         </div>
@@ -459,6 +465,9 @@
 
             <button type="button" onclick="updateEnvConfig()" class="primary-button">Update Environment Configuration</button>
             <button type="button" onclick="resetAllEnv()" class="secondary-button">Reset All Environment Settings</button>
+            <button type="button" onclick="hardResetConfig()" class="hard-reset-button" style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: background-color 0.2s; margin-top: 10px;">
+                <i class="fas fa-exclamation-triangle"></i> Hard Reset Configuration
+            </button>
         </form>
     </div>
     </div>
@@ -564,6 +573,9 @@
                         </div>
                     </div>
                 </div>
+                <div class="code-note">
+                    Make sure to use the same API name in the environment configuration which you add/see in the code above.
+                </div>
             </div>
             
             <!-- Local Document Search Section -->
@@ -600,11 +612,16 @@
                     </label>
                 </div>
             </div>
-            <p style="color: #666; font-size: 10px; margin-top: 5px;">Enables reference display alongside answers. Note: Reference section visibility depends on proper Nerd Engine configuration and may appear empty if not configured.</p>
+            <div class="code-note">
+                Enables reference display alongside answers. Note: Reference section visibility depends on proper Nerd Engine configuration and may appear empty if not configured.
+            </div>
         </div>
-            <div class="form-actions" style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+            <div class="form-actions" style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 1000px;">
                 <button type="button" onclick="updateBackendFilesConfig()" class="primary-button">Update User Flow</button>
                 <button type="button" onclick="resetAllBackendFiles()" class="secondary-button">Reset All User Flow</button>
+                <button type="button" onclick="hardResetConfig()" class="hard-reset-button" style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: background-color 0.2s; margin-top: 10px;">
+                    <i class="fas fa-exclamation-triangle"></i> Hard Reset Configuration
+                </button>
             </div>
         <div style="padding: 20px;">
 

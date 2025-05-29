@@ -1282,37 +1282,6 @@ def concurrent_article_processing(articles_to_process):
               print("Error processing article:", e)
   return relevant_article_summaries
 
-"""#### Write Articles to DB"""
-
-#@title dict_to_tuple
-def dict_to_tuple(data):
-  """
-  Converts a list of dictionaries to a list of tuples.
-
-  Parameters:
-  - data (list): A list of dictionaries.
-
-  Returns:
-  - transformed_data (list): A list of tuples.
-  """
-  transformed_data = []
-  for article_json in data:
-      # Extracting the PMID
-      pmid = article_json['PMID']
-
-      # Creating a new dictionary with selected fields and renaming 'publication_type' to 'article_type'
-      new_dict = {
-            'url': article_json['url'],
-            'PMID': pmid,
-            'PMCID': article_json.get('PMCID'),  # Using .get() to handle cases where 'PMCID' might be missing
-            'summary': article_json['summary'],
-            'citation': article_json['citation'],
-            'article_type': article_json['publication_type']  # Renaming 'publication_type' to 'article_type'
-      }
-
-      # Appending the tuple (PMID, new_dict) to the transformed data list
-      transformed_data.append((pmid, json.dumps(new_dict)))
-  return transformed_data
 
 def calculate_token_count(text: str, model: str = "gpt-4-turbo") -> int:
     """Calculate the number of tokens in a text string."""

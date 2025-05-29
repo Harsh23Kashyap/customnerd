@@ -17,4 +17,3 @@ def fetch_articles_by_pmids(pmid_list):
             print(f"Error fetching article with PMID {pmid}: {e}")
             continue
     return articles
-  
