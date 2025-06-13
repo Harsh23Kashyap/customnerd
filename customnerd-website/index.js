@@ -16,7 +16,14 @@ async function check_valid(userQuery) {
     console.log(baseURL)
     console.log("Checking valid");
     try {
-        const response = await fetch(`${baseURL}/check_valid/${userQuery}`);
+        const response = await fetch(`${baseURL}/check_valid/${userQuery}`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+            },
+            mode: 'cors'
+        });
         if (!response.ok) {
             throw new Error('Network response was not ok');
         }
@@ -39,7 +46,14 @@ async function check_valid(userQuery) {
 const generate = async (question) => {
     try {
         const queryUrl = `${baseURL}/generate/${encodeURIComponent(question)}`;
-        const response = await fetch(queryUrl);
+        const response = await fetch(queryUrl, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+            },
+            mode: 'cors'
+        });
         
         if (!response.ok) {
             throw new Error('Network response was not ok');
@@ -64,7 +78,14 @@ const get_sim = async (question) => {
     console.log("Getting Sim")
     try {
         const queryUrl = `${baseURL}/db_sim_search/${encodeURIComponent(question)}`;
-        const response = await fetch(queryUrl);
+        const response = await fetch(queryUrl, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+            },
+            mode: 'cors'
+        });
         
         if (!response.ok) {
             throw new Error('Network response was not ok');
@@ -398,7 +419,8 @@ async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubme
         try {
             const response = await fetch(`${baseURL}/process_detailed_combined_query`, {
                 method: 'POST',
-                body: formData
+                body: formData,
+                mode: 'cors'
             });
 
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
@@ -501,13 +523,13 @@ document.getElementById('submit').addEventListener('click', async () => {
     // `;
     
     // Update fact every second
-    setInterval(() => {
-        currentFactIndex = (currentFactIndex + 1) % facts.length;
-        const factElement = exampleQuestions.querySelector('.fact-display');
-        if (factElement) {
-            factElement.textContent = facts[currentFactIndex];
-        }
-    }, 2000);
+    // setInterval(() => {
+    //     currentFactIndex = (currentFactIndex + 1) % facts.length;
+    //     const factElement = exampleQuestions.querySelector('.fact-display');
+    //     if (factElement) {
+    //         factElement.textContent = facts[currentFactIndex];
+    //     }
+    // }, 2000);
 
     // Reset UI
     resultsElement.style.display = 'none';

@@ -41,7 +41,6 @@ async function updateConfig() {
     const response = await fetch(`${baseURL}/fetch_frontend_config`);
     const frontendConfig = await response.json();
     const userFlow = frontendConfig.USER_FLOW;
-    console.log(document.getElementById('disclaimer').value);
     const updatedConfig = {
         FRONTEND_FLOW: {
         SITE_NAME: document.getElementById('site_name').value,
