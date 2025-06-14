@@ -1,3 +1,4 @@
+
 from helper_functions import *
 from fastapi import FastAPI, BackgroundTasks, HTTPException, UploadFile, Query, Form, File
 from fastapi.responses import StreamingResponse
@@ -113,155 +114,183 @@ class ArticleInput(BaseModel):
 @app.post("/process_detailed_combined_query")
 async def process_detailed_combined_query(
     background_tasks: BackgroundTasks,
-    user_query: str = Form(...),  # Use Form for form fields
+     user_query: str = Form(...),  # Use Form for form fields
     search_pubmed: bool = Form(...),
     search_pmid: bool = Form(...),
     pmids: Optional[str] = Form(None),  # Optional, sent as a string (which we'll parse)
     search_pdf: bool = Form(...),
     files: List[UploadFile] = File(None)  # Handle files
 ):
-    session_id = str(uuid.uuid4())
-    print(f"Session ID: {session_id}")
-    # Manually create the queue for this session ID
-    update_queues[session_id] = asyncio.Queue()
+    input_text = user_query
+    search_db = search_pubmed
+    search_id = search_pmid
+    id_list = pmids
+    search_doc = search_pdf
+    input_files = files
 
-    # Parse the PMIDs string back into a list if provided
-    pmids_list = json.loads(pmids) if pmids else []
+    unique_id = str(uuid.uuid4())
+    print(f"Session ID: {unique_id}")
+    # Manually create the queue for this session ID
+    update_queues[unique_id] = asyncio.Queue()
+
+    # Parse the ID list string back into a list if provided
+    parsed_ids = json.loads(id_list) if id_list else []
 
     # Process the uploaded files
-
-    files = files if files else []
-    files_info = []
-    if search_pdf and files:
-        for file in files:
-            file_data = await file.read()
-            file_metadata = {
+    input_files = input_files if input_files else []
+    file_metadata_list = []
+    if search_doc and input_files:
+        for file in input_files:
+            file_content = await file.read()
+            file_info = {
                 "filename": file.filename,
                 "content_type": file.content_type,
-                "content": file_data
+                "content": file_content
             }
-            files_info.append(file_metadata)
+            file_metadata_list.append(file_info)
 
     # Add the processing task to background tasks
     background_tasks.add_task(
         process_detailed_combined_logic,
-        user_query,
-        search_pubmed,
-        search_pmid,
-        pmids_list,
-        search_pdf,
-        files_info,
-        session_id
+        input_text,
+        search_db,
+        search_id,
+        parsed_ids,
+        search_doc,
+        file_metadata_list,
+        unique_id
     )
 
-    return JSONResponse({"session_id": session_id})
+    return JSONResponse({"session_id": unique_id})
 
-def process_detailed_combined_logic(user_query, search_pubmed, search_pmid, pmids, search_pdf, files_info: List[dict], session_id):
-    loop.run_until_complete(send_update(session_id, "Creating a procedure..."))
-    pmid_set = set()
+def process_detailed_combined_logic(input_text, search_db, search_id, id_list, search_doc, file_metadata_list: List[dict], unique_id):
+    loop.run_until_complete(send_update(unique_id, "Creating a procedure..."))
+    id_set = set()
     start_time = time.time()  # Start runtime tracking
 
-    # Step 1: Collect PubMed Articles
+    # Step 1: Collect Database Articles
     start_api = time.time()
-    articles_from_pubmed = []
-    articles_for_pmids = []
-    if search_pubmed:
+    db_articles = []
+    id_articles = []
+    if search_db:
         print("Searching Article Database...")
-        loop.run_until_complete(send_update(session_id, "Generating Search Queries..."))
-        _, _, query_list = query_generation(user_query)
+        loop.run_until_complete(send_update(unique_id, "Generating Search Queries..."))
+        _, _, query_list = query_generation(input_text)
         print("Generated Article Database queries:", query_list)
-        loop.run_until_complete(send_update(session_id, "5 search queries generated. Collecting articles from Article Database..."))
+        loop.run_until_complete(send_update(unique_id, "5 search queries generated. Collecting articles from Article Database..."))
 
-        articles_from_pubmed = collect_articles(query_list)  
-        if search_pmid and pmids:
-            articles_from_pubmed = [item for item in articles_from_pubmed if item['MedlineCitation']['PMID'] not in pmids]
-        print(f"Collected {len(articles_from_pubmed)} articles from PubMed.")
-        loop.run_until_complete(send_update(session_id, f"Collected {len(articles_from_pubmed)} articles..."))
+        db_articles = collect_articles(query_list)[:5]  # Limit to 5 articles
+        if search_id and id_list:
+            db_articles = [item for item in db_articles if item['MedlineCitation']['PMID'] not in id_list]
+        print(f"Collected {len(db_articles)} articles from Database.")
+        loop.run_until_complete(send_update(unique_id, f"Collected {len(db_articles)} articles..."))
 
     end_api = time.time()
 
-    # Step 2: Fetch Additional Articles via PMIDs
-    if search_pmid and pmids:
-        loop.run_until_complete(send_update(session_id, "Fetching articles by user passed IDs..."))
-        articles_for_pmids = fetch_articles_by_pmids(list(pmids))
-        pmid_set.update(pmids)
-        loop.run_until_complete(send_update(session_id, f"Fetched {len(articles_for_pmids)} articles by user passed IDs..."))
-    # Step 3: Process PDFs (if enabled)
-    pdf_articles = []
-    if search_pdf:
-        pdf_articles = process_pdf_articles_parallel(files_info, session_id)
-    print("PDF Articles Processed:", pdf_articles)
+    # Step 2: Fetch Additional Articles via IDs
+    if search_id and id_list:
+        loop.run_until_complete(send_update(unique_id, "Fetching articles by user passed IDs..."))
+        id_articles = fetch_articles_by_pmids(list(id_list))
+        id_set.update(id_list)
+        loop.run_until_complete(send_update(unique_id, f"Fetched {len(id_articles)} articles by user passed IDs..."))
 
+    # with open(f"db_articles{unique_id}.json", "w") as f:
+    #     json.dump(db_articles, f, indent=2)
+    # print(f"Saved id articles to id_articles_{unique_id}.json")
+
+    #Step 2.5: Process Database Articles
+    if db_articles:
+        db_articles = concurrent_organize_database_articles(db_articles, input_text)
+        print("Database Articles Processed:", db_articles)
+
+    print("Database Articles Processed:", db_articles)
+    # Save processed database articles to a file for debugging
+    # with open(f"processed_db_articles_{unique_id}.json", "w") as f:
+    #     json.dump(db_articles, f, indent=2)
+    # print(f"Saved processed database articles to processed_db_articles_{unique_id}.json")
+
+    # Step 3: Process Documents (if enabled)
+    doc_articles = []
+    if search_doc:
+        doc_articles = process_pdf_articles_parallel(file_metadata_list, unique_id)
+    print("Document Articles Processed:", doc_articles)
+
+    with open(f"combined_db_articles_{unique_id}.json", "w") as f:
+        json.dump(db_articles, f, indent=2)
     # Step 4: Relevance Classification
     start_relevance_time = time.time()
     print("Classifying relevance of articles...")
-    relevant_articles, irrelevant_articles = concurrent_relevance_classification(articles_from_pubmed, user_query)
+    relevant_items, irrelevant_items = concurrent_relevance_classification(db_articles, input_text)
     end_relevance_time = time.time()
-    print(f"Classified {len(relevant_articles)} relevant, {len(irrelevant_articles)} irrelevant articles.")
-    relevant_articles.extend(articles_for_pmids)
+    print(f"Classified {len(relevant_items)} relevant, {len(irrelevant_items)} irrelevant articles.")
+    relevant_items.extend(id_articles)
 
-    if len(relevant_articles)>0:
-        loop.run_until_complete(send_update(session_id, f"Classified {len(relevant_articles)} relevant articles."))
+    if len(relevant_items)>0:
+        loop.run_until_complete(send_update(unique_id, f"Classified {len(relevant_items)} relevant articles."))
     else:
-        loop.run_until_complete(send_update(session_id, f"Classified relevant articles. "))
+        loop.run_until_complete(send_update(unique_id, f"Classified relevant articles. "))
 
     # Step 5: Process Relevant Articles
-    start_processing_time = time.time()
-    print("Processing relevant articles concurrently...")
-    relevant_article_summaries = concurrent_article_processing(relevant_articles)
-    end_processing_time = time.time()
-    print(f"Processed {len(relevant_article_summaries)} articles.")
+    # start_processing_time = time.time()
+    # print("Processing relevant articles concurrently...")
+    # processed_summaries = concurrent_article_processing(relevant_items)
+    # end_processing_time = time.time()
+    # print(f"Processed {len(processed_summaries)} articles.")
+    
+    # print("Articles Processed:", processed_summaries)
+    # Save processed database articles to a file for debugging
+    # with open(f"processed_articles_{unique_id}.json", "w") as f:
+    #     json.dump(processed_summaries, f, indent=2)
 
-    if search_pdf and pdf_articles:
-        relevant_article_summaries.extend(pdf_articles)
+    if search_doc and doc_articles:
+        relevant_items.extend(doc_articles)
 
     # Step 6: Generate Final Response
-    all_relevant_articles = relevant_articles
-    print(f"Synthesizing final response for {len(all_relevant_articles)} articles...")
-    loop.run_until_complete(send_update(session_id, f"Synthesizing final response..."))
-    all_relevant_articles = trim_relevant_articles_by_token_limit(all_relevant_articles, user_query)
-    final_output = generate_final_response(all_relevant_articles, user_query)
-    loop.run_until_complete(send_update(session_id, "Generated final response..."))
+    all_relevant_items = relevant_items
+    print(f"Synthesizing final response for {len(all_relevant_items)} articles...")
+    loop.run_until_complete(send_update(unique_id, f"Synthesizing final response..."))
+    all_relevant_items = trim_relevant_articles_by_token_limit(all_relevant_items, input_text)
+    final_result = generate_final_response(all_relevant_items, input_text)
+    loop.run_until_complete(send_update(unique_id, "Generated final response..."))
 
     # Step 7: Extract Citations
     print("Extracting citations from final output...")
     try:    
-        main_output, citations = split_end_output(final_output)
-        citations = [citation for citation in citations if citation.strip() and not citation.strip() == "**"]
-        print("Extracted citations:", citations)
+        main_result, extracted_citations = split_end_output(final_result)
+        extracted_citations = [citation for citation in extracted_citations if citation.strip() and not citation.strip() == "**"]
+        print("Extracted citations:", extracted_citations)
     except Exception as e:
         print(f"Error during split_end_output: {str(e)}")
-        main_output, citations = final_output, []
+        main_result, extracted_citations = final_result, []
 
     # Step 8: Match Citations with Articles
     try:
         print("Matching citations with articles...")
-        updated_citations = match_citations_with_articles(citations, all_relevant_articles)
-        print("Updated Citations:", updated_citations)
+        matched_citations = match_citations_with_articles(extracted_citations, all_relevant_items)
+        print("Updated Citations:", matched_citations)
     except Exception as e:
         print(f"Error during match_citations_with_articles: {str(e)}")
-        updated_citations = citations
+        matched_citations = extracted_citations
 
     # Step 9: Validate Citations Output
     try:
-        return_obj = {
-            "end_output": final_output,
-            "relevant_articles": replace_invalid_values(all_relevant_articles),
-            "citations_obj": replace_invalid_values(updated_citations),
-            "citations": replace_invalid_values(citations),
+        result_object = {
+            "end_output": final_result,
+            "relevant_articles": replace_invalid_values(all_relevant_items),
+            "citations_obj": replace_invalid_values(matched_citations),
+            "citations": replace_invalid_values(extracted_citations),
         }
     except Exception as e:
-        print(f"Error in return_obj creation: {str(e)}")
-        return_obj = {
-            "end_output": final_output,
-            "relevant_articles": replace_invalid_values(all_relevant_articles),
+        print(f"Error in result_object creation: {str(e)}")
+        result_object = {
+            "end_output": final_result,
+            "relevant_articles": replace_invalid_values(all_relevant_items),
             "citations_obj": ["Not Found"],
             "citations": ["Not Found"]
         }
 
-    loop.run_until_complete(send_update(session_id, return_obj))
-    return return_obj
-
+    loop.run_until_complete(send_update(unique_id, result_object))
+    return result_object
 
 
 def process_pdf_articles_parallel(files_info, session_id, max_threads=5):

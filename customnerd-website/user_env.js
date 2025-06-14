@@ -41,7 +41,7 @@ window.env = {
             }
         ],
         "reference_section": {
-            "visible": true
+            "visible": false
         }
     }
 };

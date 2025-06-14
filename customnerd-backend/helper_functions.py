@@ -1,6 +1,7 @@
-
 from dotenv import load_dotenv
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Any, Dict, Optional
+
 import ssl
 ssl._create_default_https_context = ssl._create_unverified_context
 import os
@@ -8,14 +9,17 @@ import os
 env= 'variables.env'
 load_dotenv(env)
 
+from generic_prompts import *
 # Question to Query
 import pandas as pd
 import random
 import time
 import math
 import numpy as np
-import openai
 from openai import OpenAI
+from openai import OpenAI, RateLimitError, APITimeoutError, APIConnectionError, OpenAIError
+
+import logging
 
 # Database
 import ast
@@ -49,6 +53,8 @@ from tenacity import retry # Exponential Backoff
 
 # Output Synthesis
 import textwrap
+MAX_RETRIES = 3            # network / rate-limit retries
+BACKOFF_SECS = 2           # exponential back-off base
 
 
 client = OpenAI()
@@ -154,11 +160,346 @@ def exponential_backoff(func, *args, **kwargs):
                 wait *= 2 ** i + (random.uniform(0, 1) * 0.1) 
         return None
 
-
-
-def relevance_classifier(article, user_query):
+def _retryable_openai_call(*, messages, temperature=0.3, top_p=1.0,
+                           response_format: Optional[Dict[str, str]] = None) -> str:
     """
-    Classifies an article as relevant or irrelevant based on its abstract.
+    Wrapper that retries transient OpenAI errors (RateLimitError, APIError, Timeout).
+    Always returns the raw `content` string; never raises upwards.
+    """
+    for attempt in range(MAX_RETRIES):
+        try:
+            resp = client.chat.completions.create(
+                model="gpt-4-turbo",
+                messages=messages,
+                temperature=temperature,
+                top_p=top_p,
+                response_format=response_format,
+            )
+            return resp.choices[0].message.content or ""
+        except (RateLimitError, APITimeoutError, APIConnectionError) as e:
+            logging.warning(f"[OpenAI attempt {attempt+1}/{MAX_RETRIES}] {e}")
+            time.sleep(BACKOFF_SECS * (2 ** attempt))
+        except Exception as e:
+            logging.exception(f"[OpenAI fatal] {e}")
+            break
+    return ""  # give up but keep pipeline alive
+
+# --------------------------------------------------------------------------- #
+# 1. helper
+# --------------------------------------------------------------------------- #
+def _flatten_authors(raw) -> str:
+    """
+    Accepts str · list[str] · list[dict] · dict  → returns a comma-separated
+    author string or "".
+    """
+    if not raw:
+        return ""
+
+    # single string
+    if isinstance(raw, str):
+        return raw.strip()
+
+    # single dict  ➜ wrap in list and recurse
+    if isinstance(raw, dict):
+        return _flatten_authors([raw])
+
+    # list case
+    if isinstance(raw, list):
+        names = []
+        for item in raw:
+            if isinstance(item, str):
+                names.append(item.strip())
+            elif isinstance(item, dict):
+                # grab the first plausible name-ish key
+                for key in ("name", "full_name", "fullname", "author", "given", "family"):
+                    if item.get(key):
+                        names.append(str(item[key]).strip())
+                        break
+            else:
+                # fallback – stringify whatever it is
+                names.append(str(item).strip())
+        return ", ".join([n for n in names if n])   # strip empties
+
+    # anything else – stringify
+    return str(raw).strip()
+
+
+def _safe_json_loads(raw: str) -> Dict[str, Any]:
+    """
+    Attempts to parse a JSON string that may be wrapped in ``` fences,
+    contain trailing commas, or be otherwise slightly malformed.
+    Returns {} on failure.
+    """
+    if not raw:
+        return {}
+
+    # remove markdown fences and language hints
+    cleaned = re.sub(r"```(?:json)?\s*|\s*```", "", raw, flags=re.IGNORECASE).strip()
+
+    # remove common trailing commas (very permissive)
+    cleaned = re.sub(r",\s*([}\]])", r"\1", cleaned)
+
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        logging.warning("[safe_json_loads] JSON decode failed; returning empty dict.")
+        return {}
+
+
+def _coerce_to_str(val: Any, default: str = "") -> str:
+    """Return `val` as str if truthy, else default."""
+    return str(val).strip() if val else default
+
+
+def _ensure_fields(d: Dict[str, Any], reference: Dict[str, Any]) -> Dict[str, Any]:
+    """Guarantees all keys from `reference` exist in d, filling missing with blank / None."""
+    return {k: d.get(k, v) for k, v in reference.items()}
+
+
+# ---------- 2. canonical defaults -------------------------------------------- #
+
+
+DEFAULT_ARTICLE: Dict[str, Any] = {
+    "title": "",
+    "publication_type": "",
+    "url": "",
+    "abstract": "",
+    "citations": "",
+    "author_name": "",
+    "summary": "",
+    "is_relevant": True,
+    "id": "",
+    "doi": "",
+    "date": "",
+    "journal": "",
+}
+
+# --------------------------------------------------------------------------- #
+# 3.  Low-level helpers                                                       #
+# --------------------------------------------------------------------------- #
+def _retryable_openai_call(
+    *, messages, temperature=0.3, top_p=1.0,
+    response_format: Optional[Dict[str, str]] = None
+) -> str:
+    """OpenAI call with retries; never re-raises."""
+    for attempt in range(MAX_RETRIES):
+        try:
+            resp = client.chat.completions.create(
+                model= "gpt-4-turbo",
+                messages=messages,
+                temperature=temperature,
+                top_p=top_p,
+                response_format=response_format,
+            )
+            return resp.choices[0].message.content or ""
+        except (RateLimitError, APITimeoutError,
+                APIConnectionError) as e:
+            logging.warning(f"[OpenAI attempt {attempt+1}/{MAX_RETRIES}] {e}")
+            time.sleep(BACKOFF_SECS * (2 ** attempt))
+        except OpenAIError as e:
+            logging.exception(f"[OpenAI fatal] {e}")
+            break
+    return ""
+
+
+def _safe_json_loads(raw: str) -> Dict[str, Any]:
+    """Parse possibly-malformed JSON; return {} on failure."""
+    if not raw:
+        return {}
+    cleaned = re.sub(r"```(?:json)?\s*|\s*```", "", raw, flags=re.I).strip()
+    cleaned = re.sub(r",\s*([}\]])", r"\1", cleaned)  # rm trailing commas
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        logging.warning("[safe_json_loads] JSON decode failed.")
+        return {}
+
+
+def _coerce_to_str(val: Any, default: str = "") -> str:
+    """Return a stripped string or default."""
+    return str(val).strip() if val else default
+
+
+def _ensure_fields(d: Dict[str, Any],
+                   reference: Dict[str, Any]) -> Dict[str, Any]:
+    """Guarantee all keys from reference exist in d."""
+    return {k: d.get(k, v) for k, v in reference.items()}
+
+
+def _flatten_authors(raw: Any) -> str:
+    """Robustly flatten author data into a comma-separated string."""
+    if not raw:
+        return ""
+    if isinstance(raw, str):
+        return raw.strip()
+    if isinstance(raw, dict):
+        return _flatten_authors([raw])
+    if isinstance(raw, list):
+        names = []
+        for item in raw:
+            if isinstance(item, str):
+                names.append(item.strip())
+            elif isinstance(item, dict):
+                for key in ("name", "full_name", "fullname",
+                            "author", "given", "family"):
+                    if item.get(key):
+                        names.append(str(item[key]).strip())
+                        break
+            else:
+                names.append(str(item).strip())
+        return ", ".join(filter(None, names))
+    return str(raw).strip()
+
+# --------------------------------------------------------------------------- #
+# 4.  Main orchestrator                                                       #
+# --------------------------------------------------------------------------- #
+def organize_database_articles(article: Any, user_query: str) -> Dict[str, Any]:
+    """
+    Extract & normalise metadata from an arbitrary article payload while never
+    crashing.  Returns the full DEFAULT_ARTICLE schema with all non-bool fields
+    stringified.
+    """
+    # 4.1  stringify the incoming payload ------------------------------------ #
+    try:
+        article_str = json.dumps(article, indent=2) if isinstance(article, dict) else str(article)
+    except Exception:
+        article_str = str(article) if article else ""
+    if not article_str:
+        logging.error("[organize] Empty article payload.")
+        return DEFAULT_ARTICLE.copy()
+
+    # 4.2  initial metadata extraction via LLM ------------------------------- #
+    extraction_prompt = (
+        "You are a strict JSON extractor for scientific records.\n"
+        'Return ONLY a JSON object with keys: title, authors, abstract, journal, '
+        'id, doi, url, date. Leave unknown fields null.'
+    )
+    extraction_raw = _retryable_openai_call(
+        messages=[
+            {"role": "system", "content": extraction_prompt},
+            {"role": "user",   "content": article_str},
+        ],
+        temperature=0.1,
+        response_format={"type": "json_object"},
+    )
+    meta = _safe_json_loads(extraction_raw)
+
+    # 4.3  populate base record --------------------------------------------- #
+    article_data = DEFAULT_ARTICLE.copy()
+    article_data.update({
+        "title":       _coerce_to_str(meta.get("title")),
+        "author_name": _flatten_authors(meta.get("authors")),
+        "abstract":    _coerce_to_str(meta.get("abstract")),
+        "journal":     _coerce_to_str(meta.get("journal")),
+        "id":          _coerce_to_str(meta.get("id")),
+        "doi":         _coerce_to_str(meta.get("doi")),
+        "url":         _coerce_to_str(meta.get("url")),
+        "date":        _coerce_to_str(meta.get("date")),
+    })
+
+    # 4.4  classify publication type ---------------------------------------- #
+    pub_type_prompt = (
+        "Classify the text as either 'review' or 'study'. "
+        "Respond with exactly one lowercase word: review / study."
+    )
+    pub_type_raw = _retryable_openai_call(
+        messages=[
+            {"role": "system", "content": pub_type_prompt},
+            {"role": "user",   "content": article_str},
+        ],
+        temperature=0.0,
+    ).strip().lower()
+    if pub_type_raw in {"review", "study"}:
+        article_data["publication_type"] = pub_type_raw
+
+    # 4.5  ensure abstract exists ------------------------------------------- #
+    if len(article_data["abstract"]) < 40:
+        abstract_prompt = (
+            "Extract the abstract from the text. If absent, generate a concise "
+            "abstract (≤150 words) covering objectives, methods, results, conclusion."
+        )
+        article_data["abstract"] = _retryable_openai_call(
+            messages=[
+                {"role": "system", "content": abstract_prompt},
+                {"role": "user",   "content": article_str},
+            ],
+            temperature=0.4,
+        )[:4000]
+
+    # 4.6  user-tailored summary -------------------------------------------- #
+    summary_prompt = (
+        "Provide a 3-5 sentence summary tailored to the user query below. "
+        "Emphasise study design & findings if this is a study, or themes if review.\n\n"
+        f"User query: {user_query}"
+    )
+    article_data["summary"] = _retryable_openai_call(
+        messages=[
+            {"role": "system", "content": summary_prompt},
+            {"role": "user",   "content": article_data['abstract'][:4000]},
+        ],
+        temperature=0.5,
+    )[:2000]
+
+    # 4.7  fallback title / author extraction -------------------------------- #
+    if not article_data["title"]:
+        title_prompt = "Generate a concise, descriptive title for the article."
+        article_data["title"] = _retryable_openai_call(
+            messages=[
+                {"role": "system", "content": title_prompt},
+                {"role": "user",   "content": article_str[:2000]},
+            ],
+            temperature=0.6,
+        )[:300]
+
+    if not article_data["author_name"]:
+        author_prompt = (
+            "Extract author names from the text. If none discovered, return ''."
+        )
+        article_data["author_name"] = _retryable_openai_call(
+            messages=[
+                {"role": "system", "content": author_prompt},
+                {"role": "user",   "content": article_str},
+            ],
+            temperature=0.2,
+        )[:500]
+
+    # 4.8  final sanitation – **string-ify everything** ---------------------- #
+    article_data = _ensure_fields(article_data, DEFAULT_ARTICLE)
+    for k, v in article_data.items():
+        if k != "is_relevant":                 # keep the bool as-is
+            article_data[k] = _coerce_to_str(v)
+
+    return article_data
+
+#@title concurrent_organize_database_articles
+def concurrent_organize_database_articles(articles, user_query):
+    """
+    Concurrently processes and classifies articles using multiple threads for improved performance.
+    Uses ThreadPoolExecutor to parallelize the classification of articles into relevant and irrelevant categories.
+
+    Parameters:
+    - articles (list): List of article dictionaries to be classified
+    - user_query (str): The user's search query used for relevance classification
+
+    Returns:
+    - all_articles (list): List of organized article dictionaries
+    """
+    all_articles = []
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        futures = [executor.submit(organize_database_articles, article, user_query) for article in articles]
+        for future in as_completed(futures):
+            try:
+                article = future.result()
+                all_articles.append(article)
+            except Exception as e:
+                print(f"Error processing article: {str(e)}")
+
+    return all_articles
+
+def relevance_classifier(article: Dict[str, Any], user_query: str) -> tuple[str, bool, Dict[str, Any]]:
+    """
+    Classifies a processed article as relevant or irrelevant based on its abstract.
     
     An article is considered relevant if:
     - It contains information that is helpful in answering the question.
@@ -174,38 +515,38 @@ def relevance_classifier(article, user_query):
     - article_is_relevant (bool): Whether the article is relevant or not (True/False).
     - article (dict): The input article dictionary.
     """
-    abstract = article["MedlineCitation"]["Article"]["Abstract"]["AbstractText"]
-    pmid = str(article["MedlineCitation"]["PMID"])
+    # 1. Safely get the ID, falling back to a default
+    article_id = _coerce_to_str(article.get("id") or article.get("ID"), "Unknown ID")
 
-    ### Clean-Up Abstract ###
-    reconstructed_abstract = ""
-    for element in abstract:
-        label = element.attributes.get("Label", "")
-        if reconstructed_abstract:
-            reconstructed_abstract += "\n\n"
-        if label:
-            reconstructed_abstract += f"{label}:\n"
-        reconstructed_abstract += str(element)
+    # 2. Safely get the abstract, with fallbacks to summary and title
+    content_for_relevance = _coerce_to_str(article.get("abstract"))
+    if not content_for_relevance or len(content_for_relevance) < 20:
+        content_for_relevance = _coerce_to_str(article.get("summary"))
+    if not content_for_relevance or len(content_for_relevance) < 20:
+        content_for_relevance = _coerce_to_str(article.get("title"))
+    if not content_for_relevance:
+        content_for_relevance = "No content available."
 
-    ### Classify Relevance Using OpenAI ###
-    relevance_response = client.chat.completions.create(
-        model="gpt-3.5-turbo-0125",
+    # 3. Classify relevance using the retryable OpenAI wrapper
+    relevance_prompt = (
+        "Based on the provided text, is this article relevant to the user's question? "
+        "Consider that animal studies are NOT relevant. "
+        "Answer with a single word: yes or no."
+    )
+    
+    relevance_raw = _retryable_openai_call(
         messages=[
             {"role": "system", "content": RELEVANCE_CLASSIFIER_PROMPT},
-            {
-                "role": "user",
-                "content": f"Question: {user_query}\nAbstract: {reconstructed_abstract}"
-            },
+            {"role": "user",   "content": f"Question: {user_query}\n\nArticle Content: {content_for_relevance}"},
         ],
-        temperature=0.8,
-        top_p=0.5,
+        temperature=0.1
     )
 
-    answer_relevance = relevance_response.choices[0].message.content
-    first_word = answer_relevance.split()[0].strip(string.punctuation).lower()
+    # 4. Parse the response
+    first_word = relevance_raw.split()[0].strip(string.punctuation).lower() if relevance_raw else ""
     article_is_relevant = first_word not in {"no", "n"}
 
-    return pmid, article_is_relevant, article
+    return article_id, article_is_relevant, article
 
 #@title concurrent_relevance_classification
 def concurrent_relevance_classification(articles, user_query):
@@ -221,7 +562,7 @@ def concurrent_relevance_classification(articles, user_query):
   """
   relevant_articles = []
   irrelevant_articles = []
-
+  print("Arctile classification")
   with ThreadPoolExecutor(max_workers=8) as executor:
         futures = [executor.submit(relevance_classifier, article_tmp, user_query) for article_tmp in articles]
         for future in as_completed(futures):
@@ -616,8 +957,7 @@ def process_pdf_article(file_info, pdf_counter):
         'abstract': abstract,
         'is_relevant': True,
         'citation': citation,
-        'PMID': None,
-        'PMCID': None,
+        'ID': None,
         'full_text': True,
         'summary': summary
     }
@@ -1545,196 +1885,4 @@ def generate_article_summary(article_content: str):
     except Exception as e:
         print(f"Error generating summary: {e}")
         return None
-
-
-# Define the System Prompt for the AI model
-system_prompt_function_generator = """
-You are an expert Python developer specializing in API integration and function creation. Your task is to generate a Python function based on provided API documentation or code examples.
-
-Core Task:
-Create a Python function named `collect_articles` that takes a single argument `query_list` to fetch relevant data based on the queries.
-
-Requirements:
-
-1. Function Signature:
-   def collect_articles(query_list):
-
-2. Required Imports:
-   import os
-   from helper_functions import *
-
-3. Documentation:
-   Include a comprehensive docstring explaining:
-   - Function purpose
-   - Parameters (query_list)
-   - Returns (articles_collected list)
-
-4. Implementation:
-   - Iterate through query_list
-   - Make API calls using appropriate libraries
-   - Parse responses
-   - Process data into dictionaries
-   - Handle API keys and environment variables
-   - Include error handling
-   - Implement duplicate prevention
-
-5. Return Value:
-   - Initialize articles_collected = []
-   - Append processed data
-   - Return articles_collected
-
-6. Output Format:
-   - Raw Python code only
-   - No writing of python word at the beginning of the code
-   - Start with required import comments
-   - No explanatory text or markdown
-   - Import the necessary libraries at the beginning of the code 
-
-7. Warning:
-   - Do not include any other text or comments in the code block except for the code itself.
-
-
-Example Implementations:
-
-1. PubMed Implementation:
-import os
-from helper_functions import *
-from Bio import Entrez
-from Bio.Entrez import efetch
-
-def collect_articles(query_list):
-    \"\"\"
-    Fetches and aggregates PubMed articles based on provided queries.
-    Returns up to 10 most relevant articles per query, deduplicated by PMID.
-
-    Parameters:
-    - query_list (list): List of PubMed queries
-
-    Returns:
-    - articles_collected (list): List of article dictionaries
-    \"\"\"
-    Entrez.email = os.getenv('ENTREZ_EMAIL')
-    articles_collected = []
-    seen_pmids = set()
-
-    for query in query_list:
-        try:
-            search_results = exponential_backoff(Entrez.esearch, 
-                                              db="pubmed", 
-                                              term=query, 
-                                              retmax=10, 
-                                              sort="relevance")
-            retrieved_ids = Entrez.read(search_results)["IdList"]
-            if not retrieved_ids:
-                continue
-
-            articles = exponential_backoff(Entrez.efetch, 
-                                        db="pubmed", 
-                                        id=retrieved_ids, 
-                                        rettype="xml")
-            article_group = Entrez.read(articles)["PubmedArticle"]
-
-            for article in article_group:
-                pmid = article['MedlineCitation']['PMID']
-                if pmid not in seen_pmids:
-                    articles_collected.append(article)
-                    seen_pmids.add(pmid)
-        except Exception as e:
-            print(f"Error collecting articles for query '{query}': {str(e)}")
-            continue
-    return articles_collected
-
-2. arXiv Implementation:
-import requests
-import time
-import random
-import xml.etree.ElementTree as ET
-import os
-
-def parse_arxiv_response(query, xml_data):
-    \"\"\"
-    Parses arXiv XML response into structured article data.
-    \"\"\"
-    try:
-        root = ET.fromstring(xml_data)
-    except ET.ParseError as e:
-        print(f"Error parsing XML: {e}")
-        return []
-        
-    ns = {
-        'atom': 'http://www.w3.org/2005/Atom',
-        'arxiv': 'http://arxiv.org/schemas/atom'
-    }
-    entries = root.findall('atom:entry', ns)
-    articles = []
-
-    def extract_arxiv_id(url):
-        prefix = "http://arxiv.org/abs/"
-        if prefix in url:
-            stripped = url[len(prefix):]
-            last_slash_index = stripped.rfind('/')
-            version_index = stripped.find('v', last_slash_index if last_slash_index != -1 else 0)
-            return stripped[:version_index] if version_index != -1 else stripped
-        return None
-
-    for entry in entries:
-        try:
-            id_url = entry.find('atom:id', ns).text.strip()
-            arxiv_id = extract_arxiv_id(id_url)
-            if not arxiv_id:
-                continue
-
-            article_data = {
-                "id": arxiv_id,
-                "url": id_url,
-                "title": entry.find('atom:title', ns).text.strip(),
-                "summary": entry.find('atom:summary', ns).text.strip(),
-                "published": entry.find('atom:published', ns).text,
-                "pdf_link": next((link.get('href') for link in entry.findall('atom:link', ns) 
-                                if link.get('title') == 'pdf'), ""),
-                "categories": [c.get('term') for c in entry.findall('atom:category', ns)],
-                "primary_category": entry.find('arxiv:primary_category', ns).get('term', "N/A"),
-                "comment": entry.find('arxiv:comment', ns).text or "",
-                "journal_ref": entry.find('arxiv:journal_ref', ns).text or "",
-                "doi": entry.find('arxiv:doi', ns).text or "",
-                "authors": [a.find('atom:name', ns).text 
-                          for a in entry.findall('atom:author', ns)],
-                "query": query
-            }
-            articles.append(article_data)
-        except AttributeError as e:
-            print(f"Error processing entry: {e}")
-    return articles
-
-def fetch_arxiv_data(query, max_results=10):
-    \"\"\"
-    Fetches arXiv data with exponential backoff retry logic.
-    \"\"\"
-    base_url = "http://export.arxiv.org/api/query"
-    params = {
-        "search_query": query,
-        "start": 0,
-        "max_results": max_results,
-        "sortBy": "relevance"
-    }
-    
-    retries = 5
-    wait = 1
-    
-    for i in range(retries):
-        try:
-            response = requests.get(base_url, params=params)
-            response.raise_for_status()
-            if response.status_code == 200:
-                return parse_arxiv_response(query, response.text)
-        except requests.exceptions.RequestException as e:
-            print(f"Attempt {i+1} failed for query '{query}': {e}")
-            if i < retries - 1:
-                time.sleep(wait + random.uniform(0, 1))
-                wait *= 2
-            else:
-                print(f"Final attempt failed for query '{query}'.")
-                return []
-    return []
-"""
 
