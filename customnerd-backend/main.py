@@ -1,4 +1,3 @@
-
 from helper_functions import *
 from fastapi import FastAPI, BackgroundTasks, HTTPException, UploadFile, Query, Form, File
 from fastapi.responses import StreamingResponse
@@ -24,6 +23,7 @@ import json
 import json5  
 
 import logging
+import os
 
 #Sim search
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -194,20 +194,13 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         id_set.update(id_list)
         loop.run_until_complete(send_update(unique_id, f"Fetched {len(id_articles)} articles by user passed IDs..."))
 
-    # with open(f"db_articles{unique_id}.json", "w") as f:
-    #     json.dump(db_articles, f, indent=2)
-    # print(f"Saved id articles to id_articles_{unique_id}.json")
+
 
     #Step 2.5: Process Database Articles
     if db_articles:
         db_articles = concurrent_organize_database_articles(db_articles, input_text)
         print("Database Articles Processed:", db_articles)
 
-    print("Database Articles Processed:", db_articles)
-    # Save processed database articles to a file for debugging
-    # with open(f"processed_db_articles_{unique_id}.json", "w") as f:
-    #     json.dump(db_articles, f, indent=2)
-    # print(f"Saved processed database articles to processed_db_articles_{unique_id}.json")
 
     # Step 3: Process Documents (if enabled)
     doc_articles = []
@@ -215,8 +208,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         doc_articles = process_pdf_articles_parallel(file_metadata_list, unique_id)
     print("Document Articles Processed:", doc_articles)
 
-    with open(f"combined_db_articles_{unique_id}.json", "w") as f:
-        json.dump(db_articles, f, indent=2)
+
     # Step 4: Relevance Classification
     start_relevance_time = time.time()
     print("Classifying relevance of articles...")
@@ -362,23 +354,39 @@ async def fetch_frontend_config():
         raise HTTPException(status_code=500, detail="Could not fetch frontend configuration")
 
 @app.post("/update_frontend_config")
-async def update_frontend_config(config: dict):
+async def update_frontend_config(
+    config: str = Form(...),
+    logo_file: UploadFile = File(None)
+):
     try:
-        # Read the current user_env.js file
-        with open('../customnerd-website/user_env.js', 'r', encoding='utf-8') as file:
-            content = file.read()
+        # Parse the config JSON string
+        config_dict = json.loads(config)
+        
+        # Handle logo file if provided
+        if logo_file:
+            # Create assets directory if it doesn't exist
+            os.makedirs('../customnerd-website/assets', exist_ok=True)
+            
+            # Save the uploaded file
+            file_location = f"../customnerd-website/assets/customnerd_logo{os.path.splitext(logo_file.filename)[1]}"
+            with open(file_location, "wb+") as file_object:
+                file_object.write(await logo_file.read())
+            
+            # Update the logo path in the config
+            config_dict['FRONTEND_FLOW']['SITE_LOGO'] = f"assets/customnerd_logo{os.path.splitext(logo_file.filename)[1]}"
+        elif 'FRONTEND_FLOW' in config_dict and 'SITE_LOGO' not in config_dict['FRONTEND_FLOW']:
+            # If no logo is provided and no existing logo path, set default
+            config_dict['FRONTEND_FLOW']['SITE_LOGO'] = "assets/customnerd_logo.png"
 
         # Format the new config as a JavaScript object
-        config_str = json.dumps(config, indent=4, ensure_ascii=False)
-
-        
+        config_str = json.dumps(config_dict, indent=4, ensure_ascii=False)
         new_content = f"window.env = {config_str};"
 
         # Write the updated content back to the file
         with open('../customnerd-website/user_env.js', 'w', encoding='utf-8') as file:
             file.write(new_content)
 
-        print(f"Configuration updated successfully: {config}")
+        print(f"Configuration updated successfully: {config_dict}")
         return {"status": "success", "message": "Configuration updated successfully"}
 
     except Exception as e:
@@ -456,7 +464,7 @@ async def generate_code_endpoint(input: ArticleInput):
     try:
         article_content = input.article_content
         # Generate the summary using the OpenAI client
-        summary = generate_article_summary(article_content)
+        summary = generate_code_from_content(article_content)
         # Check if summary contains Python code blocks
         if "```python" in summary:
             # Find the first Python code block

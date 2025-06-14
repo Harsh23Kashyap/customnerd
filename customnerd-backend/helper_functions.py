@@ -10,6 +10,7 @@ env= 'variables.env'
 load_dotenv(env)
 
 from generic_prompts import *
+
 # Question to Query
 import pandas as pd
 import random
@@ -1855,7 +1856,7 @@ def replace_invalid_values(obj):
 
 
 
-def generate_article_summary(article_content: str):
+def generate_code_from_content(article_content: str,):
     """
     Generates a summary of an article using OpenAI's GPT-4 model.
     

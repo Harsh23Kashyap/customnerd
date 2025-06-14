@@ -32,11 +32,12 @@ body {
     margin-bottom: 100px;
 }
 
-.logo {
-    width: 300px;
+#site-logo {
+    max-width: 300px;
     height: auto;
-    margin: 200px auto 20px; /* Center the logo horizontally and add margin-bottom */
+    margin: 20px auto;
     display: block;
+    padding-bottom: 30px;  /* Add padding below the logo */
 }
 
 .toolbar {

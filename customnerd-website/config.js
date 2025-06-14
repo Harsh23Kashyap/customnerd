@@ -38,35 +38,52 @@ async function loadConfig() {
 }
 
 async function updateConfig() {
+    const emojiValue = document.getElementById('site_icon').value;
+    
     const response = await fetch(`${baseURL}/fetch_frontend_config`);
     const frontendConfig = await response.json();
     const userFlow = frontendConfig.USER_FLOW;
+
+    // Create FormData for file upload
+    const formData = new FormData();
+    
+    // Get the logo file if one is selected
+    const logoFile = document.getElementById('site_logo').files[0];
+    if (logoFile) {
+        formData.append('logo_file', logoFile);
+    }
+
+    // Create the config object
     const updatedConfig = {
         FRONTEND_FLOW: {
-        SITE_NAME: document.getElementById('site_name').value,
-        // SITE_LOGO: document.getElementById('site_logo').value,
-        SITE_LOGO: "assets/customnerd_logo.png",
-        SITE_ICON: document.getElementById('site_icon').value,
-        SITE_TAGLINE: document.getElementById('site_tagline').value,
-        DISCLAIMER: document.getElementById('disclaimer').value,
-        QUESTION_PLACEHOLDER: document.getElementById('question_placeholder').value,
-        STYLES: {
-            BACKGROUND_COLOR: document.getElementById('background_color').value,
-            FONT_FAMILY: document.getElementById('font_family').value,
-            SUBMIT_BUTTON_BG: document.getElementById('submit_button_bg').value,
-            // EXAMPLE_QUESTION_BG: document.getElementById('example_question_bg').value,
-            // SIMILAR_QUESTION_BG: document.getElementById('similar_question_bg').value
+            SITE_NAME: document.getElementById('site_name').value,
+            SITE_LOGO: document.getElementById('site_logo').value,
+            LOGO_NAME: document.getElementById('logo_name').value,
+            SITE_ICON: emojiValue,
+            SITE_TAGLINE: document.getElementById('site_tagline').value,
+            DISCLAIMER: document.getElementById('disclaimer').value,
+            QUESTION_PLACEHOLDER: document.getElementById('question_placeholder').value,
+            STYLES: {
+                BACKGROUND_COLOR: document.getElementById('background_color').value,
+                FONT_FAMILY: document.getElementById('font_family').value,
+                SUBMIT_BUTTON_BG: document.getElementById('submit_button_bg').value,
+            },
+            API_URL: "http://127.0.0.1:8000",
         },
-        API_URL: "http://127.0.0.1:8000"
-    },
-    USER_FLOW: userFlow
+        USER_FLOW: userFlow
     };
 
+    // If no new logo is uploaded, keep the existing logo path
+    if (!logoFile && frontendConfig.FRONTEND_FLOW.SITE_LOGO) {
+        updatedConfig.FRONTEND_FLOW.SITE_LOGO = frontendConfig.FRONTEND_FLOW.SITE_LOGO;
+    }
+
+    // Add the config JSON as a string
+    formData.append('config', JSON.stringify(updatedConfig));
     try {
         const response = await fetch(`${baseURL}/update_frontend_config`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updatedConfig)
+            body: formData
         });
         
         if (response.ok) {
@@ -224,38 +241,58 @@ async function loadBackendFilesConfig() {
 // # End of Selection
 
 async function updateBackendFilesConfig() {
+    // Create FormData for file upload
+    const formData = new FormData();
+    
+    // Create the backend config object
     const updatedBackendFilesConfig = {
         normal_search: document.getElementById('normal_search').value,
         id_specific_search: document.getElementById('id_specific_search').value
     };
+
+    // Get current frontend config
     const frontendResponse = await fetch(`${baseURL}/fetch_frontend_config`);
-    initialConfig = await frontendResponse.json();  // Store the initial config
-    initialConfig.USER_FLOW.searchStrategies[0].label = document.getElementById('local_document_search_text').value;
-    initialConfig.USER_FLOW.searchStrategies[0].tooltip = document.getElementById('local_document_search_hint_text_area').value;
-    initialConfig.USER_FLOW.searchStrategies[0].visible = document.getElementById('edit_local_document_search').checked;
+    const frontendConfig = await frontendResponse.json();
+    const userFlow = frontendConfig.USER_FLOW;
 
-    initialConfig.USER_FLOW.searchStrategies[1].label = document.getElementById('id_specific_search_text').value;
-    initialConfig.USER_FLOW.searchStrategies[1].tooltip = document.getElementById('id_specific_search_hint_text_area').value;
-    initialConfig.USER_FLOW.searchStrategies[1].visible = document.getElementById('edit_id_specific_search').checked;
+    // Update user flow configuration
+    userFlow.searchStrategies[0].label = document.getElementById('local_document_search_text').value;
+    userFlow.searchStrategies[0].tooltip = document.getElementById('local_document_search_hint_text_area').value;
+    userFlow.searchStrategies[0].visible = document.getElementById('edit_local_document_search').checked;
 
-    initialConfig.USER_FLOW.searchStrategies[2].label = document.getElementById('normal_search_text').value;
-    initialConfig.USER_FLOW.searchStrategies[2].tooltip = document.getElementById('normal_search_hint_text_area').value;
-    initialConfig.USER_FLOW.searchStrategies[2].visible = document.getElementById('edit_normal_search').checked;
+    userFlow.searchStrategies[1].label = document.getElementById('id_specific_search_text').value;
+    userFlow.searchStrategies[1].tooltip = document.getElementById('id_specific_search_hint_text_area').value;
+    userFlow.searchStrategies[1].visible = document.getElementById('edit_id_specific_search').checked;
 
-    initialConfig.USER_FLOW.reference_section.visible = document.getElementById('edit_reference_section_visible').checked;
+    userFlow.searchStrategies[2].label = document.getElementById('normal_search_text').value;
+    userFlow.searchStrategies[2].tooltip = document.getElementById('normal_search_hint_text_area').value;
+    userFlow.searchStrategies[2].visible = document.getElementById('edit_normal_search').checked;
+
+    userFlow.reference_section.visible = document.getElementById('edit_reference_section_visible').checked;
+
+    // Create the updated frontend config object
+    const updatedFrontendConfig = {
+        ...frontendConfig,
+        USER_FLOW: userFlow
+    };
+
+    // Add the config JSON as a string
+    formData.append('config', JSON.stringify(updatedFrontendConfig));
+
     try {
+        // Update backend config
         const backendResponse = await fetch(`${baseURL}/update_backend_config`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(updatedBackendFilesConfig)
         });
 
+        // Update frontend config
         const frontendResponse = await fetch(`${baseURL}/update_frontend_config`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(initialConfig)
+            body: formData
         });
-
+       
         if (backendResponse.ok && frontendResponse.ok) {
             showNotification('success', 'User Flow updated successfully!');
         } else {
@@ -280,120 +317,66 @@ function resetAllBackendFiles() {
 
 // Reset individual field to default
 function resetToDefault(field) {
-    const activeTab = document.querySelector('.tab-content.active').id;
+    // Get the default configuration
+    const defaultConfig = {
+        SITE_NAME: 'Custom Nerd',
+        SITE_LOGO: '',
+        LOGO_NAME: 'Custom Nerd Logo',
+        SITE_ICON: '🍎',
+        SITE_TAGLINE: 'Your AI-Powered Research Assistant',
+        DISCLAIMER: 'This is an AI-powered research assistant. Please verify all information independently.',
+        QUESTION_PLACEHOLDER: 'Ask your research question here...',
+        'STYLES.BACKGROUND_COLOR': '#ffffff',
+        'STYLES.FONT_FAMILY': "'Roboto', sans-serif",
+        'STYLES.SUBMIT_BUTTON_BG': '#007bff'
+    };
 
-    if (activeTab === 'frontend-tab') {
-        if (initialConfig) {
-            if (field === 'SITE_NAME') {
-                document.getElementById('site_name').value = initialConfig.SITE_NAME;
-            } else if (field === 'SITE_ICON') {
-                document.getElementById('site_icon').value = initialConfig.SITE_ICON;
-            } else if (field === 'SITE_TAGLINE') {
-                document.getElementById('site_tagline').value = initialConfig.SITE_TAGLINE;
-            } else if (field === 'DISCLAIMER') {
-                // Reset disclaimer in rich text editor
-                const editor = document.getElementById('disclaimer-editor');
-                const hiddenTextarea = document.getElementById('disclaimer');
-                if (editor && hiddenTextarea) {
-                    hiddenTextarea.value = initialConfig.DISCLAIMER;
-                    editor.innerHTML = initialConfig.DISCLAIMER;
-                }
-            } else if (field === 'QUESTION_PLACEHOLDER') {
-                document.getElementById('question_placeholder').value = initialConfig.QUESTION_PLACEHOLDER;
-            } else if (field === 'BACKGROUND_COLOR') {
-                document.getElementById('background_color').value = initialConfig.STYLES.BACKGROUND_COLOR;
-            } else if (field === 'FONT_FAMILY') {
-                document.getElementById('font_family').value = initialConfig.STYLES.FONT_FAMILY;
-            } else if (field === 'SUBMIT_BUTTON_BG') {
-                document.getElementById('submit_button_bg').value = initialConfig.STYLES.SUBMIT_BUTTON_BG;
-            }
-            showNotification('info', `Reset to default.`);
-        } else {
-            showNotification('error', 'Cannot reset: original frontend configuration not loaded.');
-        }
-    } else if (activeTab === 'backend-tab') {
-        if (initialBackendConfig) {
-            if (field === 'DETERMINE_QUESTION_VALIDITY_PROMPT') {
-                document.getElementById('DETERMINE_QUESTION_VALIDITY_PROMPT').value = initialBackendConfig.DETERMINE_QUESTION_VALIDITY_PROMPT;
-            } else if (field === 'GENERAL_QUERY_PROMPT') {
-                document.getElementById('GENERAL_QUERY_PROMPT').value = initialBackendConfig.GENERAL_QUERY_PROMPT;
-            } else if (field === 'QUERY_CONTENTION_PROMPT') {
-                document.getElementById('QUERY_CONTENTION_PROMPT').value = initialBackendConfig.QUERY_CONTENTION_PROMPT;
-            } else if (field === 'RELEVANCE_CLASSIFIER_PROMPT') {
-                document.getElementById('RELEVANCE_CLASSIFIER_PROMPT').value = initialBackendConfig.RELEVANCE_CLASSIFIER_PROMPT;
-            } else if (field === 'ARTICLE_TYPE_PROMPT') {
-                document.getElementById('ARTICLE_TYPE_PROMPT').value = initialBackendConfig.ARTICLE_TYPE_PROMPT;
-            } else if (field === 'ABSTRACT_EXTRACTION_PROMPT') {
-                document.getElementById('ABSTRACT_EXTRACTION_PROMPT').value = initialBackendConfig.ABSTRACT_EXTRACTION_PROMPT;
-            } else if (field === 'REVIEW_SUMMARY_PROMPT') {
-                document.getElementById('REVIEW_SUMMARY_PROMPT').value = initialBackendConfig.REVIEW_SUMMARY_PROMPT;
-            } else if (field === 'STUDY_SUMMARY_PROMPT') {
-                document.getElementById('STUDY_SUMMARY_PROMPT').value = initialBackendConfig.STUDY_SUMMARY_PROMPT;
-            } else if (field === 'RELEVANT_SECTIONS_PROMPT') {
-                document.getElementById('RELEVANT_SECTIONS_PROMPT').value = initialBackendConfig.RELEVANT_SECTIONS_PROMPT;
-            } else if (field === 'FINAL_RESPONSE_PROMPT') {
-                document.getElementById('FINAL_RESPONSE_PROMPT').value = initialBackendConfig.FINAL_RESPONSE_PROMPT;
-            } else if (field === 'DISCLAIMER_TEXT') {
-                document.getElementById('DISCLAIMER_TEXT').value = initialBackendConfig.DISCLAIMER_TEXT;
-            } else if (field === 'disclaimer') {
-                document.getElementById('backend_disclaimer').value = initialBackendConfig.disclaimer;
-            }
-            showNotification('info', `Reset to default.`);
-        } 
-        else {
-            showNotification('error', 'Cannot reset: original backend configuration not loaded.');
-        }
-    }
-        else if (activeTab === 'env-tab') {
-            if (initialEnvConfig) {
-                const predefinedKeys = [
-                    'NCBI_API_KEY', 'OPENAI_API_KEY', 'ELSEVIER_API_KEY', 
-                    'SPRINGER_API_KEY', 'WILEY_API_KEY', 'ENTREZ_EMAIL', 
-                    'OXFORD_API_KEY', 'OXFORD_APP_HEADER'
-                ];
+    // If a specific field is provided, reset only that field
+    if (field) {
+        const element = document.getElementById(field.toLowerCase());
+        if (element) {
+            element.value = defaultConfig[field] || '';
+            
+            // Special handling for logo preview
+            if (field === 'SITE_LOGO') {
+                const previewContainer = document.getElementById('logo_preview');
+                const previewImage = document.getElementById('preview_image');
+                const fileInput = document.getElementById('site_logo');
                 
-                if (predefinedKeys.includes(field)) {
-                    // Reset a predefined key
-                    document.getElementById(field).value = initialEnvConfig[field] || '';
-                    showNotification('info', `Reset ${field} to default.`);
-                } else {
-                    // Check if this is a custom key
-                    const customKeyIndex = customApiKeys.findIndex(key => key.name === field);
-                    if (customKeyIndex !== -1) {
-                        // Find the original value in initialEnvConfig
-                        const originalValue = initialEnvConfig[field] || '';
-                        
-                        // Update the custom key value
-                        customApiKeys[customKeyIndex].value = originalValue;
-                        
-                        // Update the input field
-                        const inputElement = document.getElementById(`custom_key_${customKeyIndex}`);
-                        if (inputElement) {
-                            inputElement.value = originalValue;
-                        }
-                        
-                        showNotification('info', `Reset ${field} to default.`);
-                    }
-                }
-            } else {
-                showNotification('error', 'Cannot reset: original environment configuration not loaded.');
+                // Clear the file input
+                fileInput.value = '';
+                
+                // Hide the preview
+                previewContainer.style.display = 'none';
+                previewImage.src = '';
             }
+            
+            showNotification('success', `Reset ${field} to default value`);
         }
-        else if (activeTab === 'backend-files-tab') {
-            console.log(initialBackendFilesConfig);
-            console.log(field);
-            if (initialBackendFilesConfig) {
-                if (field === 'normal_search') {
-                    document.getElementById('normal_search').value = initialBackendFilesConfig.normal_search;
-                } else if (field === 'id_specific_search') {
-                    document.getElementById('id_specific_search').value = initialBackendFilesConfig.id_specific_search;
+    } else {
+        // Reset all fields
+        Object.keys(defaultConfig).forEach(key => {
+            const element = document.getElementById(key.toLowerCase());
+            if (element) {
+                element.value = defaultConfig[key];
+                
+                // Special handling for logo preview
+                if (key === 'SITE_LOGO') {
+                    const previewContainer = document.getElementById('logo_preview');
+                    const previewImage = document.getElementById('preview_image');
+                    const fileInput = document.getElementById('site_logo');
+                    
+                    // Clear the file input
+                    fileInput.value = '';
+                    
+                    // Hide the preview
+                    previewContainer.style.display = 'none';
+                    previewImage.src = '';
                 }
-                showNotification('info', `Reset to default.`);
-            } else {
-                showNotification('error', 'Cannot reset: original backend files configuration not loaded.');
             }
-        }
-        
+        });
+        showNotification('success', 'Reset all fields to default values');
+    }
 }
 
 async function loadEnvConfig() {
@@ -1126,6 +1109,68 @@ async function hardResetConfig() {
     );
 }
 
+function previewLogo(event) {
+    const file = event.target.files[0];
+    const previewContainer = document.getElementById('logo_preview');
+    const previewImage = document.getElementById('preview_image');
+    
+    if (file) {
+        // Check if file is an image
+        if (!file.type.startsWith('image/')) {
+            showNotification('error', 'Please select an image file');
+            event.target.value = ''; // Clear the file input
+            previewContainer.style.display = 'none';
+            return;
+        }
+
+        // Check file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            showNotification('error', 'Image size should be less than 5MB');
+            event.target.value = ''; // Clear the file input
+            previewContainer.style.display = 'none';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImage.src = e.target.result;
+            previewContainer.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    } else {
+        previewContainer.style.display = 'none';
+    }
+}
+
+function removeLogo() {
+    const fileInput = document.getElementById('site_logo');
+    const previewContainer = document.getElementById('logo_preview');
+    const previewImage = document.getElementById('preview_image');
+    
+    // Clear the file input
+    fileInput.value = '';
+    
+    // Clear and hide the preview
+    previewImage.src = '';
+    previewContainer.style.display = 'none';
+    
+    showNotification('info', 'Logo removed successfully');
+}
+
+// Initialize emoji handling
+function initEmojiHandling() {
+    const siteIconInput = document.getElementById('site_icon');
+    const emojiPreview = document.getElementById('emoji_preview');
+
+    // Update preview when emoji is entered
+    siteIconInput.addEventListener('input', function() {
+        emojiPreview.textContent = this.value;
+    });
+
+    // Initialize preview with current value
+    emojiPreview.textContent = siteIconInput.value;
+}
+
 // Load the frontend configuration when the page loads
 loadConfig();
 loadPromptsConfig();
@@ -1135,3 +1180,4 @@ initCodeEditors();  // Initialize code editors
 initRichTextEditor();  // Initialize rich text editor
 addAIButtonStyles();  // Add AI button styles
 initAITooltips();  // Initialize AI tooltips
+initEmojiHandling();  // Initialize emoji handling
