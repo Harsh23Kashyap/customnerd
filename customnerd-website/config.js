@@ -1,3 +1,6 @@
+// Configuration
+const BACKEND_URL = 'http://localhost:8000';
+
 const baseURL = 'http://127.0.0.1:8000';  // Adjust the base URL as needed
 
 let initialConfig;  // Variable to store the initial frontend configuration
@@ -594,41 +597,43 @@ function resetAllEnv() {
 
 // Function to show a pretty notification
 function showNotification(type, message) {
-    // Create notification element
     const notification = document.createElement('div');
     notification.className = `notification ${type}`;
     
-    // Set icon based on notification type
-    let icon = '';
-    if (type === 'success') {
-        icon = '<i class="fas fa-check-circle"></i>';
-    } else if (type === 'error') {
-        icon = '<i class="fas fa-exclamation-circle"></i>';
-    } else if (type === 'info') {
-        icon = '<i class="fas fa-info-circle"></i>';
-    }
+    // Add a unique ID for stacking
+    const notificationId = `notification-${Date.now()}`;
+    notification.id = notificationId;
     
-    // Set notification content
+    // Calculate position based on existing notifications
+    const existingNotifications = document.querySelectorAll('.notification');
+    const topPosition = existingNotifications.length * 80; // 80px spacing between notifications
+    
+    notification.style.top = `${topPosition}px`;
+    
     notification.innerHTML = `
         <div class="notification-content">
-            <div class="notification-icon">${icon}</div>
-            <div class="notification-message">${message}</div>
-            <div class="notification-close" onclick="this.parentElement.parentElement.remove()">
-                <i class="fas fa-times"></i>
+            <div class="notification-icon">
+                ${type === 'success' ? '<i class="fas fa-check-circle"></i>' : 
+                  type === 'error' ? '<i class="fas fa-exclamation-circle"></i>' : 
+                  '<i class="fas fa-info-circle"></i>'}
             </div>
+            <div class="notification-message">${message}</div>
         </div>
     `;
     
-    // Add to document
     document.body.appendChild(notification);
     
-    // Auto-remove after 5 seconds
+    // Set different durations based on notification type
+    const duration = type === 'info' ? 8000 : 3000; // 8 seconds for info, 3 seconds for others
+    
     setTimeout(() => {
         notification.classList.add('fade-out');
         setTimeout(() => {
-            notification.remove();
+            if (notification.parentNode) {
+                notification.remove();
+            }
         }, 500);
-    }, 5000);
+    }, duration);
 }
 
 // Tab functionality
@@ -1080,30 +1085,27 @@ function showModal(title, message, onConfirm) {
 // Function to perform hard reset of configuration
 async function hardResetConfig() {
     showModal(
-        'Hard Reset Configuration',
-        'WARNING: This will reset ALL configurations to their original state. This action cannot be undone. Are you sure you want to proceed?',
+        "Hard Reset Configuration",
+        "Are you sure you want to reset all configurations to their default values? This action cannot be undone.",
         async () => {
             try {
-                // Show loading notification
-                showNotification('info', 'Performing hard reset...');
-
-                // Call the hard reset endpoint
-                const response = await fetch(`${baseURL}/fetch_hard_backup_config`);
+                const response = await fetch(`${BACKEND_URL}/fetch_hard_backup_config`, {
+                    method: 'GET'
+                });
                 
                 if (response.ok) {
-                    // Reload all configurations
-                    await loadConfig();
-                    await loadPromptsConfig();
-                    await loadEnvConfig();
-                    await loadBackendFilesConfig();
-                    
-                    showNotification('success', 'Configuration has been reset to original state.');
+                    showNotification('success', 'Configuration reset successfully');
+                    // Show a second notification about manual refresh with longer duration
+                    setTimeout(() => {
+                        showNotification('info', 'If you don\'t see the changes, please refresh the page manually.');
+                    }, 500);
                 } else {
-                    throw new Error('Failed to reset configuration');
+                    const error = await response.json();
+                    showNotification('error', error.detail || 'Failed to reset configuration');
                 }
             } catch (error) {
-                console.error('Error performing hard reset:', error);
-                showNotification('error', 'Error performing hard reset. Please try again.');
+                showNotification('error', 'An error occurred while resetting configuration');
+                console.error('Error resetting configuration:', error);
             }
         }
     );
@@ -1181,3 +1183,99 @@ initRichTextEditor();  // Initialize rich text editor
 addAIButtonStyles();  // Add AI button styles
 initAITooltips();  // Initialize AI tooltips
 initEmojiHandling();  // Initialize emoji handling
+
+async function saveState() {
+    const stateName = document.getElementById('state_name').value.trim();
+    
+    if (!stateName) {
+        showNotification('error', 'Please enter a state name');
+        return;
+    }
+
+    try {
+        const formData = new FormData();
+        formData.append('state_name', stateName);
+
+        const response = await fetch(`${BACKEND_URL}/save_state`, {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showNotification('success', result.message);
+            document.getElementById('state_name').value = '';
+        } else {
+            showNotification('error', result.detail || 'Failed to save state');
+        }
+    } catch (error) {
+        showNotification('error', 'An error occurred while saving the state');
+        console.error('Error saving state:', error);
+    }
+}
+
+async function loadSavedStates() {
+    try {
+        const response = await fetch(`${BACKEND_URL}/list_saved_states`);
+        const data = await response.json();
+        
+        const select = document.getElementById('state_select');
+        select.innerHTML = '<option value="">Select a state...</option>';
+        
+        data.states.forEach(state => {
+            const option = document.createElement('option');
+            option.value = state;
+            option.textContent = state;
+            select.appendChild(option);
+        });
+    } catch (error) {
+        showNotification('error', 'Failed to load saved states');
+        console.error('Error loading saved states:', error);
+    }
+}
+
+async function loadState() {
+    const stateName = document.getElementById('state_select').value;
+    
+    if (!stateName) {
+        showNotification('error', 'Please select a state to load');
+        return;
+    }
+
+    showModal(
+        "Load Saved State",
+        `Are you sure you want to load the state "${stateName}"? This will replace your current configuration.`,
+        async () => {
+            try {
+                const formData = new FormData();
+                formData.append('state_name', stateName);
+
+                const response = await fetch(`${BACKEND_URL}/load_state`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showNotification('success', result.message);
+                    // Show a second notification about manual refresh with longer duration
+                    setTimeout(() => {
+                        showNotification('info', 'If you don\'t see the changes, please refresh the page manually.');
+                    }, 500);
+                } else {
+                    showNotification('error', result.detail || 'Failed to load state');
+                }
+            } catch (error) {
+                showNotification('error', 'An error occurred while loading the state');
+                console.error('Error loading state:', error);
+            }
+        }
+    );
+}
+
+// Load saved states when the page loads
+document.addEventListener('DOMContentLoaded', () => {
+    loadSavedStates();
+});

@@ -24,6 +24,7 @@ import json5
 
 import logging
 import os
+import shutil
 
 #Sim search
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -598,6 +599,8 @@ async def update_prompts_config(config_data: dict):
 @app.get("/fetch_hard_backup_config")
 async def fetch_hard_backup_config():
     try:
+        # Create assets directory if it doesn't exist
+        os.makedirs("../customnerd-website/assets", exist_ok=True)
             
         # Read the content from hard_backup files
         with open("hard_backup/user_list_search_backup.py", "r", encoding="utf-8") as file:
@@ -622,6 +625,12 @@ async def fetch_hard_backup_config():
             file.write(backup_env_content)
         with open("../customnerd-website/user_env.js", "w", encoding="utf-8") as file:
             file.write(backup_user_env_content)
+            
+        # Copy the logo file from hard_backup to assets directory
+        try:
+            shutil.copy2("hard_backup/customnerd_logo.png", "../customnerd-website/assets/customnerd_logo.png")
+        except Exception as e:
+            logging.warning(f"Could not copy logo file: {str(e)}")
             
         return {
             "status": "success",
@@ -652,6 +661,82 @@ def calculate_similarity(sentences, source_sentence):
     
     return similarity_scores
 
+@app.post("/save_state")
+async def save_state(state_name: str = Form(...)):
+    try:
+        # Create directory for saved state
+        state_dir = f"saved_states/{state_name}"
+        os.makedirs(state_dir, exist_ok=True)
+        
+        # List of files to copy
+        files_to_copy = [
+            "customnerd_logo.png",
+            "openai_prompts.py",
+            "user_env.js",
+            "user_list_search.py",
+            "user_search_apis.py",
+            "variables.env"
+        ]
+        
+        # Copy each file if it exists
+        for file in files_to_copy:
+            source_path = file
+            if file == "customnerd_logo.png":
+                source_path = "../customnerd-website/assets/customnerd_logo.png"
+            elif file == "user_env.js":
+                source_path = "../customnerd-website/user_env.js"
+            if os.path.exists(source_path):
+                shutil.copy2(source_path, f"{state_dir}/{file}")
+        
+        return {"status": "success", "message": f"State '{state_name}' saved successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/list_saved_states")
+async def list_saved_states():
+    try:
+        if not os.path.exists("saved_states"):
+            return {"states": []}
+        
+        states = [d for d in os.listdir("saved_states") 
+                 if os.path.isdir(os.path.join("saved_states", d))]
+        return {"states": states}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/load_state")
+async def load_state(state_name: str = Form(...)):
+    try:
+        state_dir = f"saved_states/{state_name}"
+        if not os.path.exists(state_dir):
+            raise HTTPException(status_code=404, detail=f"State '{state_name}' not found")
+        
+        # List of files to copy
+        files_to_copy = [
+            "customnerd_logo.png",
+            "openai_prompts.py",
+            "user_env.js",
+            "user_list_search.py",
+            "user_search_apis.py",
+            "variables.env"
+        ]
+        
+        # Copy each file if it exists
+        for file in files_to_copy:
+            source_path = f"{state_dir}/{file}"
+            if os.path.exists(source_path):
+                if file == "customnerd_logo.png":
+                    # Ensure assets directory exists
+                    os.makedirs("../customnerd-website/assets", exist_ok=True)
+                    shutil.copy2(source_path, "../customnerd-website/assets/customnerd_logo.png")
+                elif file == "user_env.js":
+                    shutil.copy2(source_path, "../customnerd-website/user_env.js")
+                else:
+                    shutil.copy2(source_path, file)
+        
+        return {"status": "success", "message": f"State '{state_name}' loaded successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     import uvicorn

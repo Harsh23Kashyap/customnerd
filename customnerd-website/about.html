@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>About Us - DietNerd</title>
+    <title>About Us - CustomNerd</title>
     <link rel="stylesheet" type="text/css" href="about.css">
     <link href='https://fonts.googleapis.com/css?family=Open+Sans' rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <style>
         .toolbar {
             position: absolute;
@@ -17,6 +18,15 @@
             text-decoration: none;
             color: #333;
             font-weight: bold;
+            background-color: #ffffff;
+            padding: 10px 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .toolbar a:hover {
+            background-color: #0056b3;
+            color: #ffffff;
         }
     </style>
 </head>
@@ -32,18 +42,26 @@
         <p>Shela Wu @ New York University</p>
         <p>Zubair Yacub @ University of Illinois Urbana Champaign</p>
     </div> -->
-    <a href="index.html"><img src="assets/dietnerd_logo.png" alt="DietNerd Logo" class="logo"></a>
+    <a href="index.html"><img src="assets/customnerd_logo.png" alt="CustomNerd Logo" class="logo"></a>
     <div id="container">
         
         <!-- <h3>About DietNerd</h3> -->
         
         <h2>About Us:</h2>
-        <p style="font-size: 16px;">DietNerd is a large language model-based system designed to provide reliable and up-to-date information for everyday consumers, health professionals, and researchers alike who seek evidence-based knowledge. Our mission is to enrich conversations between patients and their medical providers and equip users with valuable insights into diet and nutrition.</p>
-        <p style="font-size: 14px;"><i>* Disclaimer: DietNerd is an exploratory tool designed to enrich your conversations with a registered dietitian or registered dietitian nutritionist, who can then review your profile before providing recommendations. Please be aware that the insights provided by DietNerd may not fully take into consideration all potential medication interactions or pre-existing conditions.<br><a href="https://www.eatright.org/find-a-nutrition-expert" target="_blank">Find a local expert near you.</a></i></p>
+        <p style="font-size: 16px;">CustomNerd is a versatile platform that enables you to create specialized AI-powered tools for any domain. Whether you're interested in medical research, legal analysis, financial insights, or any other field, CustomNerd provides the framework to build your own domain-specific knowledge assistant. Our mission is to democratize access to specialized knowledge by making it easy to create and customize AI tools that can understand and process domain-specific information.</p>
         
         <h2>How It Works:</h2>
-        <p style="font-size: 16px;">DietNerd answers diet and nutrition-related questions by leveraging peer-reviewed research sourced from PubMed. We invite you to ask questions on various topics, including dietary strategies, nutrition science, and diet-related health outcomes. The system will provide live updates as it processes for you to follow along. Once generated, the output presents users with a comprehensive response alongside in-depth article analyses that is built off full-text articles, when available. By clicking through these article summaries, you will be able to quickly grasp key attributes of each study and access the original articles in PubMed for increased transparency.
-        </p>
+        <p style="font-size: 16px;">CustomNerd allows you to create your own specialized AI tool by configuring various aspects of the system. You can customize the interface, prompts, and data sources to match your specific domain needs. The system leverages multiple academic databases and research sources to provide evidence-based responses to domain-specific queries. Users can ask questions within their chosen domain and receive comprehensive, well-researched answers backed by academic literature.</p>
+        
+        <h2>Key Features:</h2>
+        <ul style="text-align: left; font-size: 16px; color: #666; max-width: 700px; margin: 20px auto;">
+            <li>Customizable domain-specific knowledge base</li>
+            <li>Evidence-based answers from academic sources</li>
+            <li>Multi-database integration (PubMed, IEEE, Springer, Wiley, Oxford)</li>
+            <li>Configurable interface and branding</li>
+            <li>Advanced prompt engineering capabilities</li>
+            <li>PDF generation and reference management</li>
+        </ul>
         
         <h2>Meet Our Team</h2>
         
@@ -54,12 +72,7 @@
             New York University</p>
         </div>
         
-        <div class="team-member">
-            <h3>Shela Wu</h3>
-            <p>Department of Computer Science<br>
-                Courant Institute of Mathematical Sciences<br>
-                New York University</p>
-        </div>
+
 
         <div class="team-member">
             <h3>Harsh Kashyap</h3>
@@ -68,11 +81,14 @@
                 Thapar Institute of Engineering and Technology</p>
         
             </div>
-        <div class="team-member">
-            <h3>Zubair Yacub</h3>
-            <p>Department of Linguistics<br>
-                University of Illinois Urbana-Champaign</p>
-        </div>
+
+            <div class="team-member">
+                <h3>Shela Wu</h3>
+                <p>Department of Computer Science<br>
+                    Courant Institute of Mathematical Sciences<br>
+                    New York University</p>
+            </div>
+
         
         <div class="navigation">
             <a href="contact.html" class="contact-link">Contact Us</a>
