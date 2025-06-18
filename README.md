@@ -1,6 +1,26 @@
 # Custom-Nerd
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python Version](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.68.0-green.svg)](https://fastapi.tiangolo.com/)
+[![OpenAI](https://img.shields.io/badge/OpenAI-GPT-blueviolet.svg)](https://openai.com/)
+
 ![Custom-Nerd Logo](customnerd-website/assets/customnerd_logo.png)
+
+## Table of Contents
+- [Overview](#overview)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Prerequisites](#prerequisites)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Configuration](#configuring-custom-nerd)
+- [Development](#development)
+- [Contributing](#contributing)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [License](#license)
+- [Disclaimer](#disclaimer)
 
 Custom-Nerd is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from academic papers sourced from multiple academic databases including PubMed, IEEE Xplore, Springer, Wiley, and Oxford Academic. Users can ask questions on various topics within their chosen domain and receive detailed, evidence-based responses based on the latest research. It utilizes a unique article search strategy and is built with multiple safety-motivated touchpoints, including a safety analysis that evaluates the pros, cons, and risks of the topics in question.
 
@@ -49,6 +69,7 @@ The tool is designed to provide reliable and up-to-date information for individu
   - Academic database interfaces
 
 ## Getting Started
+
 ## Step 1: Download the Custom-Nerd Folder
 
 To get started, download the `customnerd` folder from the shared Drive location. Alternatively, you can obtain the latest version directly from GitHub. Simply click the **Code** button on the repository page and select **Download ZIP** to download the project files.
@@ -56,7 +77,7 @@ To get started, download the `customnerd` folder from the shared Drive location.
 
 ## Step 2: Open the Folder in an Editor
 
-After downloading, open the folder in **Visual Studio Code (VS Code)** or any code editor of your choice. If you don’t have an editor, you can proceed without it.
+After downloading, open the folder in **Visual Studio Code (VS Code)** or any code editor of your choice. If you don't have an editor, you can proceed without it.
 
 ## Step 3: Open Terminal
 
@@ -225,6 +246,7 @@ This tab allows you to configure backend parameters such as:
 - **FINAL_RESPONSE_PROMPT**: Configure final response generation template
 - **DISCLAIMER_TEXT**: Edit the disclaimer text for responses
 - **disclaimer**: Modify the general disclaimer message
+> **Tip:** You can use the built-in AI Prompt Editor to modify any backend or frontend prompt for compatibility with your preferred LLM or workflow. Simply click the "Edit" button next to a prompt, make your changes, and save. This allows you to quickly adapt prompts for different models or use cases without editing code directly.
 
 ### Environment Configuration
 ![Environment Configuration](customnerd-website/assets/Config3.png)
@@ -238,9 +260,194 @@ This tab allows you to update all your API keys and environment variables:
 - **ENTREZ_EMAIL**: Update your Entrez email here.
 - **OXFORD_API_KEY**: Update your Oxford API key here.
 - **OXFORD_APP_HEADER**: Update your Oxford app header here.
+In addition to the predefined fields, you can also add custom API keys and values as needed. Use the "Add API Key" option to input a new key-value pair, which will be appended to your environment variable list. This feature allows you to integrate additional services or credentials without modifying the codebase.
 
 After making changes, click "Save" to apply your configurations or "Reset to Default" to revert to original settings.
+
+### User Flow Configuration
+![User Flow Configuration](customnerd-website/assets/Config4.png)
+
+The User Flow section provides a comprehensive interface for customizing how search functionality is presented and implemented in your Nerd Expert system. This section includes:
+
+#### 1. Normal Search Configuration
+- **Toggle Switch**: Enable/disable editing of the search implementation
+- **Search Input**: Customize the search interface text
+- **Hint Text**: Add helpful hints for users
+- **AI Code Generator**: Automatically generate compatible code for your search implementation
+- **Code Editor**: View and edit the Python implementation for normal search functionality
+  - File: `user_search_apis.py`
+  - Language: Python
+  - Note: Ensure API names match those in environment configuration
+
+#### 2. ID Specific Search Configuration
+- **Toggle Switch**: Enable/disable editing of ID-based search
+- **Search Input**: Customize the ID search interface text
+- **Hint Text**: Add helpful hints for ID-based searches
+- **Code Editor**: View and edit the Python implementation for ID-specific search
+  - File: `user_list_search.py`
+  - Language: Python
+  - Note: Ensure API names match those in environment configuration
+
+#### 3. Local Document Search Configuration
+- **Toggle Switch**: Enable/disable local document search functionality
+- **Search Input**: Customize the local document search interface
+- **Hint Text**: Add helpful hints for local document searches
+
+#### 4. Reference Display Configuration
+- **Toggle Switch**: Enable/disable reference section visibility
+- **Note**: Reference display depends on proper Nerd Engine configuration
+
+#### AI Code Generator Features
+The AI Code Generator tool helps you integrate custom APIs into the system:
+1. Enter your API or code snippet
+2. Click the AI Code Generator button
+3. The system will attempt to:
+   - Generate compatible code
+   - Fix syntax errors
+   - Ensure integration with the existing system
+   - Add necessary error handling
+   - Implement proper API authentication
+
+**Important Notes:**
+- The AI Code Generator works in most cases but may require manual adjustments for complex implementations
+- For errors, check the backend code to identify where the integration fails
+- Always test generated code thoroughly before deployment
+- Some APIs may require additional configuration in the backend
+- Custom implementations should follow the system's error handling and response format standards
+
+After making changes, use the "Update User Flow" button to apply your configurations. You can also use "Reset All User Flow" to revert to default settings or "Hard Reset Configuration" for a complete system reset.
 
 ## Disclaimer
 
 Custom-Nerd is an exploratory tool designed to assist research and learning in specific domains. While we strive to provide accurate information from academic sources, users should verify critical information and consult domain experts for professional advice.
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+- Python 3.8 or higher
+- pip (Python package manager)
+- Git
+- A modern web browser (Chrome, Firefox, Safari, or Edge)
+- MySQL Server (if using local database)
+- Virtual environment tool (venv or conda)
+
+Required API Keys:
+- OpenAI API Key
+- NCBI API Key
+- Elsevier API Key
+- Springer API Key
+- Wiley API Key
+- Oxford API Key
+
+## Development
+
+### Setting Up Development Environment
+
+1. Clone the repository:
+```bash
+git clone https://github.com/yourusername/customnerd.git
+cd customnerd
+```
+
+2. Create and activate a virtual environment:
+```bash
+# Using venv
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# Or using conda
+conda create -n customnerd python=3.8
+conda activate customnerd
+```
+
+3. Install development dependencies:
+```bash
+pip install -r requirements-dev.txt
+```
+
+### Running Tests
+
+```bash
+pytest tests/
+```
+
+### Code Style
+
+This project follows PEP 8 style guidelines. To check your code:
+
+```bash
+flake8 customnerd-backend/
+black customnerd-backend/
+```
+
+## Contributing
+
+We welcome contributions! Please follow these steps:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+Please ensure your code:
+- Follows the existing code style
+- Includes appropriate tests
+- Updates documentation as needed
+- Passes all existing tests
+
+## Troubleshooting
+
+### Common Issues and Solutions
+
+1. **Backend Server Won't Start**
+   - Check if port 8000 is available
+   - Verify all environment variables are set
+   - Check virtual environment is activated
+   - Review error logs in terminal
+
+2. **API Connection Issues**
+   - Verify API keys are correctly entered
+   - Check internet connection
+   - Ensure API rate limits aren't exceeded
+   - Review API documentation for changes
+
+3. **Database Connection Problems**
+   - Verify MySQL service is running
+   - Check database credentials
+   - Ensure database schema is properly initialized
+   - Review connection string format
+
+4. **Frontend Loading Issues**
+   - Clear browser cache
+   - Check browser console for errors
+   - Verify all static files are present
+   - Check network requests in browser dev tools
+
+## FAQ
+
+### General Questions
+
+**Q: What is the minimum system requirement?**
+A: Any modern computer with 4GB RAM and a stable internet connection.
+
+**Q: Can I use Custom-Nerd offline?**
+A: No, Custom-Nerd requires internet connection for API access and updates.
+
+**Q: How often is the academic database updated?**
+A: The system uses real-time API connections to academic databases, ensuring the latest information.
+
+### Technical Questions
+
+**Q: Can I use a different LLM instead of GPT?**
+A: Yes, the system is designed to be modular. You can configure different LLMs in the backend configuration.
+
+**Q: How do I add support for new academic databases?**
+A: You can add new database support through the User Flow Configuration panel.
+
+**Q: Is there a rate limit for queries?**
+A: Rate limits depend on your API keys and the specific academic database policies.
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

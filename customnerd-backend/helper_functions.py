@@ -1887,3 +1887,93 @@ def generate_code_from_content(article_content: str,):
         print(f"Error generating summary: {e}")
         return None
 
+
+
+def generate_prompt_from_content(article_content: str, prompt_type: str):
+    """
+    Generates a prompt based on the article content and specified prompt type.
+    
+    Parameters:
+    - article_content (str): The content of the article to generate a prompt from
+    - prompt_type (str): The type of prompt to generate. Can be one of:
+        - "final_response": For generating final response to user query
+        - "relevant_sections": For identifying relevant sections in articles
+        - "study_summary": For summarizing study-type articles
+        - "review_summary": For summarizing review-type articles
+        - "question_validity": For determining if a question is valid
+        - "general_query": For generating general PubMed queries
+        - "query_contention": For generating queries around points of contention
+        - "relevance": For determining article relevance
+        - "article_type": For determining if article is study or review
+        - "abstract": For extracting structured abstract details
+    
+    Returns:
+    - str: The generated prompt based on the content and type
+    """
+    try:
+        # Select the appropriate prompt based on type
+        if prompt_type == "abstract":
+            system_prompt = ABSTRACT_EXTRACTION_PROMPT
+        elif prompt_type == "study_summary":
+            system_prompt = STUDY_SUMMARY_PROMPT
+        elif prompt_type == "review_summary":
+            system_prompt = REVIEW_SUMMARY_PROMPT
+        elif prompt_type == "relevance":
+            system_prompt = RELEVANCE_CLASSIFIER_PROMPT
+        elif prompt_type == "article_type":
+            system_prompt = ARTICLE_TYPE_PROMPT
+        elif prompt_type == "final_response":
+            system_prompt = FINAL_RESPONSE_PROMPT
+        elif prompt_type == "relevant_sections":
+            system_prompt = RELEVANT_SECTIONS_PROMPT
+        elif prompt_type == "question_validity":
+            system_prompt = DETERMINE_QUESTION_VALIDITY_PROMPT
+        elif prompt_type == "general_query":
+            system_prompt = GENERAL_QUERY_PROMPT
+        elif prompt_type == "query_contention":
+            system_prompt = QUERY_CONTENTION_PROMPT
+        else:
+            raise ValueError(f"Invalid prompt type: {prompt_type}")
+
+        # Augment the system prompt with the expert/master prompt generator instruction
+        expert_instruction = (
+            "\n\nInstruction: You are to generate a prompt for a different 'nerd' (domain expert) as specified by the user. "
+            "The following is just an example prompt structure. "
+            "Your job is to create a similar, high-quality prompt, but fully adapted to the new nerd/domain and the user's specific needs.\n"
+            "Carefully analyze the user's input and requirements, and then:\n"
+            "- Clearly state the new nerd/domain for which the prompt is being generated (as provided by the user).\n"
+            "- Use the example only as a reference for structure and detail, not for content.\n"
+            "- Ensure your generated prompt is original, specific, and tailored to the new nerd/domain and the user's context.\n"
+            "- Make the prompt actionable, unambiguous, and comprehensive.\n"
+            "- If the user's input is unclear or incomplete, make reasonable assumptions and note them in the prompt.\n"
+            "- Specify any format, style, or constraints as needed for the new nerd/domain.\n"
+            "- Review your generated prompt to ensure it is effective, clear, and ready for use by the intended nerd/domain expert.\n"
+            "Do NOT copy the example; generate a new, context-appropriate prompt for the specified nerd/domain."
+        )
+        system_prompt = expert_instruction + system_prompt
+        
+        # Make the OpenAI API call
+        response = client.chat.completions.create(
+            model="gpt-4-turbo",
+            messages=[
+                {
+                    "role": "system",
+                    "content": system_prompt
+                },
+                {
+                    "role": "user",
+                    "content": f"Content: {article_content}"
+                }
+            ],
+            temperature=0.6,
+            top_p=1
+        )
+        
+        if not response.choices or not response.choices[0].message.content:
+            raise ValueError("Empty response from OpenAI API")
+            
+        return response.choices[0].message.content
+    except Exception as e:
+        print(f"Error generating prompt: {e}")
+        raise  # Re-raise the exception to be handled by the endpoint
+

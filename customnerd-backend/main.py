@@ -484,6 +484,76 @@ async def generate_code_endpoint(input: ArticleInput):
         logging.error(f"Error generating article summary: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Could not generate summary: {str(e)}")
 
+class PromptInput(BaseModel):
+    article_content: str
+    prompt_type: str
+
+@app.post("/generate_prompt_endpoint")
+async def generate_prompt_endpoint(input: PromptInput):
+    """
+    API endpoint that takes article content and prompt type to generate a specialized prompt.
+    
+    Parameters:
+    - article_content (str): The content of the article to generate a prompt from
+    - prompt_type (str): The type of prompt to generate. Can be one of:
+        - "final_response": For generating final response to user query
+        - "relevant_sections": For identifying relevant sections in articles
+        - "study_summary": For summarizing study-type articles
+        - "review_summary": For summarizing review-type articles
+        - "question_validity": For determining if a question is valid
+        - "general_query": For generating general PubMed queries
+        - "query_contention": For generating queries around points of contention
+        - "relevance": For determining article relevance
+        - "article_type": For determining if article is study or review
+        - "abstract": For extracting structured abstract details
+    
+    Returns:
+    - dict: Contains the generated prompt or error message
+    """
+    try:
+
+        article_content = input.article_content
+        prompt_type = input.prompt_type
+        print(f"Generating prompt for {prompt_type} with content length: {len(article_content)}")
+        # Map prompt types to their corresponding constants
+        prompt_type_mapping = {
+            "final_response": FINAL_RESPONSE_PROMPT,
+            "relevant_sections": RELEVANT_SECTIONS_PROMPT,
+            "study_summary": STUDY_SUMMARY_PROMPT,
+            "review_summary": REVIEW_SUMMARY_PROMPT,
+            "question_validity": DETERMINE_QUESTION_VALIDITY_PROMPT,
+            "general_query": GENERAL_QUERY_PROMPT,
+            "query_contention": QUERY_CONTENTION_PROMPT,
+            "relevance": RELEVANCE_CLASSIFIER_PROMPT,
+            "article_type": ARTICLE_TYPE_PROMPT,
+            "abstract": ABSTRACT_EXTRACTION_PROMPT
+        }
+        
+        # Validate prompt type
+        if prompt_type not in prompt_type_mapping:
+            valid_types = list(prompt_type_mapping.keys())
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Invalid prompt type. Must be one of: {', '.join(valid_types)}"
+            )
+        
+        # Generate the prompt using the OpenAI client
+        generated_prompt = generate_prompt_from_content(article_content, prompt_type)
+        
+        if generated_prompt:
+            return {
+                "status": "success", 
+                "prompt": generated_prompt,
+                "prompt_type": prompt_type,
+                "base_prompt": prompt_type_mapping[prompt_type]
+            }
+        else:
+            raise HTTPException(status_code=500, detail="Failed to generate prompt")
+            
+    except Exception as e:
+        logging.error(f"Error generating prompt: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Could not generate prompt: {str(e)}")
+
 @app.get("/fetch_prompts_config")
 async def fetch_prompts_config():
     try:
