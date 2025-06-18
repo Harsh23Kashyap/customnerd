@@ -915,117 +915,142 @@ function createParticleEffect(element) {
 
 // Add CSS styles for the AI button animations
 function addAIButtonStyles() {
-    const styleElement = document.createElement('style');
-    styleElement.textContent = `
-        .ai-code-btn {
+    const style = document.createElement('style');
+    style.textContent = `
+        .ai-prompt-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
             position: relative;
             overflow: hidden;
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
             transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.2);
         }
-        
-        .ai-code-btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 20px rgba(0, 123, 255, 0.4);
+
+        .ai-prompt-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.3);
+            background: linear-gradient(135deg, #FF8E53 0%, #FF6B6B 100%);
         }
-        
-        .ai-code-btn:hover .ai-button-glow {
-            opacity: 1;
+
+        .ai-prompt-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 10px rgba(255, 107, 107, 0.2);
         }
-        
-        .ai-code-btn:active {
-            transform: translateY(1px);
-            box-shadow: 0 2px 10px rgba(0, 123, 255, 0.3);
-        }
-        
-        .ai-button-loading {
-            animation: pulse 1.5s infinite;
-        }
-        
-        .ai-button-loading::after {
-            content: '';
+
+        .ai-prompt-btn .ai-button-glow {
             position: absolute;
-            top: 0;
-            left: 0;
             width: 100%;
             height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-            animation: loading-shine 1.5s infinite;
+            top: 0;
+            left: 0;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
         }
-        
-        .ai-button-success {
-            animation: success-pulse 0.5s;
-            background: linear-gradient(135deg, #00c853 0%, #64dd17 100%) !important;
+
+        .ai-prompt-btn:hover .ai-button-glow {
+            transform: translateX(100%);
         }
-        
-        .ai-button-error {
-            animation: error-shake 0.5s;
-            background: linear-gradient(135deg, #d50000 0%, #ff1744 100%) !important;
+
+        .ai-prompt-btn .ai-button-spinner {
+            display: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 8px;
         }
-        
-        .ai-particle {
-            position: fixed;
+
+        .ai-prompt-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .ai-info-icon {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .ai-info-icon .fa-info-circle {
+            color: #666;
+            font-size: 18px;
+            cursor: pointer;
+            transition: color 0.3s ease;
+            margin-top: 15px;
+        }
+
+        .ai-info-icon:hover .fa-info-circle {
+            color: #FF6B6B;
+        }
+
+        .ai-info-tooltip {
+            visibility: hidden;
+            width: 250px;
+            background-color: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 10px 15px;
+            position: absolute;
+            z-index: 1;
+            left: 50%;
+            margin-left: -125px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            font-size: 13px;
+            line-height: 1.4;
+            bottom: 100%;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
             pointer-events: none;
-            z-index: 9999;
         }
-        
+
         .ai-info-icon:hover .ai-info-tooltip {
             visibility: visible;
             opacity: 1;
         }
-        
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
+
+        .ai-info-tooltip .tooltip-arrow {
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: rgba(0, 0, 0, 0.9) transparent transparent transparent;
         }
-        
-        @keyframes loading-shine {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-        }
-        
-        @keyframes success-pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.1); }
-            100% { transform: scale(1); }
-        }
-        
-        @keyframes error-shake {
-            0%, 100% { transform: translateX(0); }
-            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-            20%, 40%, 60%, 80% { transform: translateX(5px); }
-        }
-        
+
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        @keyframes fadeInOut {
-            0% { opacity: 0; transform: translate(-50%, -10px); }
-            10% { opacity: 1; transform: translate(-50%, 0); }
-            80% { opacity: 1; transform: translate(-50%, 0); }
-            100% { opacity: 0; transform: translate(-50%, -10px); }
+            to { transform: rotate(360deg); }
         }
     `;
-    document.head.appendChild(styleElement);
+    document.head.appendChild(style);
 }
 
 // Initialize tooltips for AI info icons
 function initAITooltips() {
-    const infoIcons = document.querySelectorAll('.ai-info-icon');
-    
-    infoIcons.forEach(icon => {
+    // Initialize tooltips for AI Code Generator
+    const aiInfoIcons = document.querySelectorAll('.ai-info-icon');
+    aiInfoIcons.forEach(icon => {
         const tooltip = icon.querySelector('.ai-info-tooltip');
-        
-        // Show tooltip on hover
-        icon.addEventListener('mouseenter', () => {
+        icon.addEventListener('mouseover', () => {
             tooltip.style.visibility = 'visible';
             tooltip.style.opacity = '1';
         });
-        
-        // Hide tooltip when mouse leaves
-        icon.addEventListener('mouseleave', () => {
+        icon.addEventListener('mouseout', () => {
             tooltip.style.visibility = 'hidden';
             tooltip.style.opacity = '0';
         });
@@ -1279,3 +1304,81 @@ async function loadState() {
 document.addEventListener('DOMContentLoaded', () => {
     loadSavedStates();
 });
+
+async function generateAIPrompt(promptType) {
+    const button = event.currentTarget;
+    const spinner = button.querySelector('.ai-button-spinner');
+    const originalText = button.querySelector('span').textContent;
+    
+    try {
+        // Show loading state
+        button.disabled = true;
+        spinner.style.display = 'block';
+        button.querySelector('span').textContent = 'Generating...';
+        
+        // Get the current prompt text
+        // Map prompt types to their corresponding textarea IDs
+        const promptTypeToId = {
+            'question_validity': 'DETERMINE_QUESTION_VALIDITY_PROMPT',
+            'general_query': 'GENERAL_QUERY_PROMPT',
+            'query_contention': 'QUERY_CONTENTION_PROMPT',
+            'relevance': 'RELEVANCE_CLASSIFIER_PROMPT',
+            'article_type': 'ARTICLE_TYPE_PROMPT',
+            'abstract': 'ABSTRACT_EXTRACTION_PROMPT',
+            'review_summary': 'REVIEW_SUMMARY_PROMPT',
+            'study_summary': 'STUDY_SUMMARY_PROMPT',
+            'relevant_sections': 'RELEVANT_SECTIONS_PROMPT',
+            'final_response': 'FINAL_RESPONSE_PROMPT'
+        };
+        
+        const textareaId = promptTypeToId[promptType];
+        if (!textareaId) {
+            throw new Error(`Invalid prompt type: ${promptType}`);
+        }
+        
+        const promptTextarea = document.getElementById(textareaId);
+        if (!promptTextarea) {
+            throw new Error(`Could not find textarea with ID: ${textareaId}`);
+        }
+        
+        const currentPrompt = promptTextarea.value;
+        console.log(currentPrompt);
+        console.log(promptType);
+        // Call the backend endpoint
+        const response = await fetch(`${BACKEND_URL}/generate_prompt_endpoint`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                article_content: currentPrompt,
+                prompt_type: promptType
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error('Failed to generate prompt');
+        }
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            // Update the textarea with the generated prompt
+            promptTextarea.value = data.prompt;
+            
+            // Show success message
+            showTemporaryMessage(button, 'Prompt generated successfully!');
+            createParticleEffect(button);
+        } else {
+            throw new Error(data.detail || 'Failed to generate prompt');
+        }
+    } catch (error) {
+        console.error('Error generating prompt:', error);
+        showTemporaryMessage(button, 'Failed to generate prompt. Please try again.');
+    } finally {
+        // Reset button state
+        button.disabled = false;
+        spinner.style.display = 'none';
+        button.querySelector('span').textContent = originalText;
+    }
+}

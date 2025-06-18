@@ -317,6 +317,96 @@ The AI Code Generator tool helps you integrate custom APIs into the system:
 
 After making changes, use the "Update User Flow" button to apply your configurations. You can also use "Reset All User Flow" to revert to default settings or "Hard Reset Configuration" for a complete system reset.
 
+### Load and Save State Configuration
+![Load and Save State Configuration](customnerd-website/assets/Config5.png)
+
+The Load and Save State section provides functionality to manage and persist your Custom-Nerd configurations:
+
+#### 1. Save Current Configuration
+- **Save Button**: Click to save your current configuration state
+- **Configuration Name**: Enter a descriptive name for your configuration
+- **Description**: Add optional notes about the configuration
+- **Auto-save**: Toggle to enable automatic saving of changes
+
+#### 2. Load Saved Configuration
+- **Configuration List**: View all saved configurations
+- **Search**: Filter configurations by name or description
+- **Load Button**: Restore a selected configuration
+- **Preview**: View configuration details before loading
+
+#### 3. Configuration Management
+- **Export**: Download configuration as JSON file
+- **Import**: Upload previously exported configuration
+- **Delete**: Remove unused configurations
+- **Duplicate**: Create a copy of existing configuration
+
+#### 4. Version Control
+- **Version History**: Track changes to configurations
+- **Rollback**: Restore previous versions
+- **Compare**: View differences between versions
+- **Auto-backup**: Enable automatic version backups
+
+#### Best Practices
+1. **Regular Backups**
+   - Save configurations before major changes
+   - Export important configurations
+   - Keep backup copies of critical settings
+
+2. **Naming Conventions**
+   - Use descriptive names
+   - Include date in configuration names
+   - Add version numbers for iterations
+
+3. **Configuration Organization**
+   - Group related settings
+   - Document configuration purposes
+   - Maintain a clean configuration list
+
+4. **Security Considerations**
+   - Don't store sensitive API keys in configurations
+   - Use environment variables for secrets
+   - Regularly review saved configurations
+
+After making changes, use the "Save Configuration" button to persist your settings. You can also use "Reset to Default" to revert to original settings or "Clear All" to remove all saved configurations.
+
+#### Hard Reset Functionality
+The Hard Reset feature provides a complete system reset capability:
+
+1. **What Hard Reset Does**
+   - Removes all saved configurations
+   - Resets all API keys to default
+   - Clears all custom prompts
+   - Restores default UI settings
+   - Removes all user-specific customizations
+   - Clears cache and temporary files
+
+2. **When to Use Hard Reset**
+   - System is in an unstable state
+   - Multiple configurations are conflicting
+   - After major version updates
+   - When troubleshooting persistent issues
+   - Before transferring to a new environment
+   - When starting fresh with new settings
+
+3. **Hard Reset Process**
+   - Click "Hard Reset Configuration" button
+   - Confirm the reset action
+   - System will perform the following:
+     - Backup current state (if enabled)
+     - Clear all configurations
+     - Reset to factory defaults
+     - Restart necessary services
+     - Verify system integrity
+
+4. **Post-Reset Steps**
+   - Re-enter necessary API keys
+   - Reconfigure essential settings
+   - Test basic functionality
+   - Restore any needed configurations
+   - Verify all integrations
+
+⚠️ **Warning**: Hard Reset is irreversible and will remove all custom configurations. Always ensure you have backups of important settings before proceeding.
+
 ## Disclaimer
 
 Custom-Nerd is an exploratory tool designed to assist research and learning in specific domains. While we strive to provide accurate information from academic sources, users should verify critical information and consult domain experts for professional advice.

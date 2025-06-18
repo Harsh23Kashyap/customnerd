@@ -94,7 +94,7 @@
                     </div>
                 </div>
                 <div style="display: flex; gap: 12px; align-items: center; margin-top: 15px;">
-                    <select id="state_select" style="flex: 1; padding: 12px; border: 2px solid #e9ecef; border-radius: 8px; font-size: 14px; height: 40px; width: 100%; transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05); background-color: white; cursor: pointer;" onfocus="this.style.borderColor='#007bff'; this.style.boxShadow='0 0 0 3px rgba(0, 123, 255, 0.1)'" onblur="this.style.borderColor='#e9ecef'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)'">
+                    <select id="state_select" style="flex: 1; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; font-size: 14px; height: 40px; width: 100%; transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05); background-color: white; cursor: pointer; margin-bottom: 10px;" onfocus="this.style.borderColor='#007bff'; this.style.boxShadow='0 0 0 3px rgba(0, 123, 255, 0.1)'" onblur="this.style.borderColor='#e9ecef'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)'">
                         <option value="">Select a state...</option>
                     </select>
                 </div>
@@ -288,6 +288,21 @@
                     </div>
                     <div class="input-group">
                         <textarea id="DETERMINE_QUESTION_VALIDITY_PROMPT" name="DETERMINE_QUESTION_VALIDITY_PROMPT" rows="8"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px; display: flex; align-items: center; gap: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('question_validity')" title="Generate prompt using AI">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                            <div class="ai-info-icon">
+                                <i class="fas fa-info-circle"></i>
+                                <div class="ai-info-tooltip">
+                                    Please ensure to test it thoroughly before use, as results may vary (experimental).
+                                    <div class="tooltip-arrow"></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
@@ -298,6 +313,21 @@
                     </div>
                     <div class="input-group">
                         <textarea id="GENERAL_QUERY_PROMPT" name="GENERAL_QUERY_PROMPT" rows="8"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px; display: flex; align-items: center; gap: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('general_query')" title="Generate prompt using AI">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                            <div class="ai-info-icon">
+                                <i class="fas fa-info-circle"></i>
+                                <div class="ai-info-tooltip">
+                                    Please ensure to test it thoroughly before use, as results may vary (experimental).
+                                    <div class="tooltip-arrow"></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
@@ -308,6 +338,21 @@
                     </div>
                     <div class="input-group">
                         <textarea id="QUERY_CONTENTION_PROMPT" name="QUERY_CONTENTION_PROMPT" rows="8"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px; display: flex; align-items: center; gap: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('query_contention')" title="Generate prompt using AI">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                            <div class="ai-info-icon">
+                                <i class="fas fa-info-circle"></i>
+                                <div class="ai-info-tooltip">
+                                    Please ensure to test it thoroughly before use, as results may vary (experimental).
+                                    <div class="tooltip-arrow"></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
@@ -318,6 +363,21 @@
                     </div>
                     <div class="input-group">
                         <textarea id="RELEVANCE_CLASSIFIER_PROMPT" name="RELEVANCE_CLASSIFIER_PROMPT" rows="8"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px; display: flex; align-items: center; gap: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('relevance')" title="Generate prompt using AI">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                            <div class="ai-info-icon">
+                                <i class="fas fa-info-circle"></i>
+                                <div class="ai-info-tooltip">
+                                    Please ensure to test it thoroughly before use, as results may vary (experimental).
+                                    <div class="tooltip-arrow"></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
@@ -328,6 +388,14 @@
                     </div>
                     <div class="input-group">
                         <textarea id="ARTICLE_TYPE_PROMPT" name="ARTICLE_TYPE_PROMPT" rows="6"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('article_type')" title="Generate prompt using AI" style="background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%); border: none; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.2);">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
@@ -338,6 +406,14 @@
                     </div>
                     <div class="input-group">
                         <textarea id="ABSTRACT_EXTRACTION_PROMPT" name="ABSTRACT_EXTRACTION_PROMPT" rows="8"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('abstract')" title="Generate prompt using AI" style="background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%); border: none; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.2);">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
@@ -348,6 +424,14 @@
                     </div>
                     <div class="input-group">
                         <textarea id="REVIEW_SUMMARY_PROMPT" name="REVIEW_SUMMARY_PROMPT" rows="8"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('review_summary')" title="Generate prompt using AI" style="background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%); border: none; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.2);">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
@@ -358,6 +442,14 @@
                     </div>
                     <div class="input-group">
                         <textarea id="STUDY_SUMMARY_PROMPT" name="STUDY_SUMMARY_PROMPT" rows="8"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('study_summary')" title="Generate prompt using AI" style="background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%); border: none; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.2);">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
@@ -368,6 +460,14 @@
                     </div>
                     <div class="input-group">
                         <textarea id="RELEVANT_SECTIONS_PROMPT" name="RELEVANT_SECTIONS_PROMPT" rows="8"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('relevant_sections')" title="Generate prompt using AI" style="background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%); border: none; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.2);">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
@@ -378,6 +478,14 @@
                     </div>
                     <div class="input-group">
                         <textarea id="FINAL_RESPONSE_PROMPT" name="FINAL_RESPONSE_PROMPT" rows="18"></textarea>
+                        <div class="ai-button-container" style="margin-top: 10px;">
+                            <button type="button" class="ai-prompt-btn" onclick="generateAIPrompt('final_response')" title="Generate prompt using AI" style="background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%); border: none; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.2);">
+                                <i class="fas fa-robot"></i> 
+                                <span>AI Prompt Generator</span>
+                                <div class="ai-button-glow"></div>
+                                <div class="ai-button-spinner"></div>
+                            </button>
+                        </div>
                     </div>
                     
                     <div style="display: flex; align-items: center;">
