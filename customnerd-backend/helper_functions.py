@@ -1990,7 +1990,6 @@ def generate_prompt_from_content(article_content: str, prompt_type: str):
             temperature=0.6,
             top_p=1
         )
-        print("Response:", response.choices[0].message.content)
         if not response.choices or not response.choices[0].message.content:
             raise ValueError("Empty response from OpenAI API")
             
