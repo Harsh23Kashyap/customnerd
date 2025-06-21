@@ -1090,3 +1090,152 @@ body {
     background: #c82333;
     transform: scale(1.1);
 }
+
+/* AI Button Animation Styles */
+.ai-button-loading {
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%) !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+    box-shadow: 0 2px 8px rgba(106, 17, 203, 0.2) !important;
+}
+
+.ai-button-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;
+    animation: successPulse 0.5s ease-in-out;
+}
+
+.ai-button-error {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%) !important;
+    animation: errorShake 0.5s ease-in-out;
+}
+
+@keyframes successPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+@keyframes errorShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+/* Temporary message styles */
+.temporary-message {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 10px;
+    padding: 8px 15px;
+    background-color: rgba(40, 167, 69, 0.9);
+    color: white;
+    border-radius: 20px;
+    font-size: 14px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    animation: fadeInOut 10s forwards;
+}
+
+@keyframes fadeInOut {
+    0% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+    10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    90% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+}
+
+/* State Management Container Responsive Design */
+@media (max-width: 1200px) {
+    .save-state-section,
+    .load-state-section {
+        flex-direction: column;
+        min-width: 300px;
+    }
+}
+
+@media (max-width: 768px) {
+    .save-state-section,
+    .load-state-section {
+        flex: 1;
+        min-width: 100%;
+        margin-bottom: 15px;
+    }
+    
+    /* Stack the state management sections vertically on mobile */
+    .container > div:first-of-type {
+        flex-direction: column;
+    }
+    
+    /* Make delete section full width on mobile */
+    .delete-state-section {
+        max-width: 100% !important;
+    }
+}
+
+/* Enhanced styling for state management sections */
+.save-state-section:hover,
+.load-state-section:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+}
+
+.save-state-section,
+.load-state-section {
+    transition: all 0.3s ease;
+}
+
+/* Load state section specific styling */
+.load-state-section {
+    border-left: 3px solid #007bff;
+}
+
+.load-state-section:hover {
+    border-left-color: #0056b3;
+}
+
+/* Save state section specific styling */
+.save-state-section {
+    border-left: 3px solid #28a745;
+}
+
+.save-state-section:hover {
+    border-left-color: #20c997;
+}
+
+/* Delete state section specific styling */
+.delete-state-section {
+    border-left: 3px solid #dc3545;
+    transition: all 0.3s ease;
+}
+
+.delete-state-section:hover {
+    border-left-color: #c82333;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+}
+
+/* Toggle button styling */
+#toggle_delete_btn {
+    transition: all 0.3s ease;
+}
+
+#toggle_delete_btn:hover {
+    transform: translateY(-2px);
+}
+
+/* Slide down animation for delete section */
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Delete section container */
+#delete_state_container {
+    transition: all 0.3s ease;
+}

@@ -275,22 +275,46 @@ const formatText = (input,disclaimer) => {
  * Generates a PDF document based on the formatted text content.
  */
 const generatePDF = () => {
-    const question = document.getElementById('question').value.trim();
-    const script = document.createElement('script');
-    const text = localStorage.getItem("rawOutput");
-    const citationObj = JSON.parse(localStorage.getItem('referenceObject'));
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-    document.body.appendChild(script);
+    try {
+        // Check if jsPDF is available
+        if (typeof window.jspdf === 'undefined') {
+            console.error('jsPDF library not loaded');
+            alert('PDF generation library not loaded. Please refresh the page and try again.');
+            return;
+        }
 
-    script.onload = function() {
         const { jsPDF } = window.jspdf;
-        const doc = new jsPDF();
+        
+        // Get the current answer and question
+        const question = document.getElementById('question').value.trim();
+        const rawOutput = localStorage.getItem("rawOutput");
+        const citationObj = localStorage.getItem('referenceObject');
+        
+        if (!rawOutput) {
+            alert('No answer available to download. Please generate an answer first.');
+            return;
+        }
 
+        // Parse citation object if it exists
+        let parsedCitationObj = {};
+        try {
+            if (citationObj) {
+                parsedCitationObj = JSON.parse(citationObj);
+            }
+        } catch (e) {
+            console.warn('Could not parse citation object:', e);
+        }
+
+        // Create PDF document
+        const doc = new jsPDF();
+        
+        // Set up document properties
         const lineHeight = 7;
         let y = 20;
         const listItemIndent = 10;
         const maxWidth = 180;
         const pageHeight = doc.internal.pageSize.height;
+        const margin = 15;
 
         // Function to add formatted text with word wrap
         const addFormattedText = (text, startX, fontSize = 12) => {
@@ -326,7 +350,7 @@ const generatePDF = () => {
                         const testLine = currentLine + (currentLine ? ' ' : '') + word;
                         const testWidth = doc.getTextWidth(testLine);
 
-                        if (testWidth > maxWidth - x + 15) {
+                        if (testWidth > maxWidth - x + margin) {
                             if (y > pageHeight - 20) {
                                 doc.addPage();
                                 y = 20;
@@ -358,49 +382,110 @@ const generatePDF = () => {
             });
         };
 
+        // Add header with site information
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.text(window.env.FRONTEND_FLOW.SITE_NAME || "Custom Nerd", margin, y);
+        y += 10;
+        
+        // Add current date and time
+        const now = new Date();
+        const dateStr = now.toLocaleDateString();
+        const timeStr = now.toLocaleTimeString();
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        doc.text(`Generated on: ${dateStr} at ${timeStr}`, margin, y);
+        y += 15;
+
         // Add the question as a title
         doc.setFontSize(16);
         doc.setFont("helvetica", "bold");
+        doc.text("Question:", margin, y);
+        y += 10;
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "normal");
         const titleLines = doc.splitTextToSize(question, maxWidth);
         titleLines.forEach(line => {
-            doc.text(line, 15, y);
-            y += 10;
+            doc.text(line, margin, y);
+            y += 8;
         });
         y += 10;
 
+        // Add separator line
+        doc.setDrawColor(200, 200, 200);
+        doc.line(margin, y, margin + maxWidth, y);
+        y += 15;
+
         // Add the main content
-        addFormattedText(text, 15);
-
-        // Add citation summaries
-        doc.addPage();
-        y = 20;
-        doc.setFontSize(16);
+        doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
-        doc.text("Citation Summaries", 15, y);
-        y += 20;
+        doc.text("Answer:", margin, y);
+        y += 10;
+        doc.setFont("helvetica", "normal");
+        addFormattedText(rawOutput, margin);
 
-        Object.entries(citationObj).forEach(([citation, data], index) => {
-            if (index > 0) {  
-                doc.addPage();
-                y = 20;
-            }
+        // Add citation summaries if available
+        if (Object.keys(parsedCitationObj).length > 0) {
+            doc.addPage();
+            y = 20;
+            doc.setFontSize(16);
+            doc.setFont("helvetica", "bold");
+            doc.text("References", margin, y);
+            y += 20;
 
-            addFormattedText(`**Citation:** ${citation}`, 15, 14);
-            y += lineHeight;
-            addFormattedText(`**Summary:**`, 15, 14);
-            y += lineHeight;
-            addFormattedText(data.Summary, 15);
-            y += lineHeight; 
-            addFormattedText(`**PMID:** ${data.PMID}`, 15);
-            y += lineHeight;
-            addFormattedText(`**PMCID:** ${data.PMCID}`, 15);
-            y += lineHeight;
-            addFormattedText(`**URL:** ${data.URL}`, 15);
-            y += lineHeight * 2;
-        });
+            Object.entries(parsedCitationObj).forEach(([citation, data], index) => {
+                if (y > pageHeight - 40) {
+                    doc.addPage();
+                    y = 20;
+                }
 
-        doc.save("Dietnerd.pdf"); //ADD DATE AND TIME
-    };
+                doc.setFontSize(12);
+                doc.setFont("helvetica", "bold");
+                doc.text(`Reference ${index + 1}:`, margin, y);
+                y += 8;
+                
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(10);
+                
+                if (data.Summary) {
+                    const summaryLines = doc.splitTextToSize(data.Summary, maxWidth);
+                    summaryLines.forEach(line => {
+                        doc.text(line, margin, y);
+                        y += 6;
+                    });
+                    y += 5;
+                }
+                
+                if (data.PMID && data.PMID !== 'None') {
+                    doc.text(`PMID: ${data.PMID}`, margin, y);
+                    y += 6;
+                }
+                
+                if (data.URL && data.URL !== 'None') {
+                    const urlLines = doc.splitTextToSize(`URL: ${data.URL}`, maxWidth);
+                    urlLines.forEach(line => {
+                        doc.text(line, margin, y);
+                        y += 6;
+                    });
+                }
+                
+                y += 10;
+            });
+        }
+
+        // Generate filename with date and time
+        const timestamp = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const filename = `${window.env.FRONTEND_FLOW.SITE_NAME || 'CustomNerd'}_${timestamp}.pdf`;
+
+        // Save the PDF
+        doc.save(filename);
+        
+        console.log('PDF generated successfully:', filename);
+        
+    } catch (error) {
+        console.error('Error generating PDF:', error);
+        alert('Error generating PDF. Please try again.');
+    }
 };
 
 async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubmed, pmids, pdfFiles) {
@@ -473,8 +558,11 @@ const getAnswer = async (question) => {
         const parsedAnswer = JSON.parse(storedAnswer);
         let output = parsedAnswer.end_output;
         output = output.replace(/(^|\n)(\d+)\.\s/g, '\n\n$2. ');
+        
+        // Store the raw output for PDF generation
+        localStorage.setItem('rawOutput', output);
+        
         // Store the citations and reference data
-       
         const citations_obj = parsedAnswer.citations_obj;
         const allArticles = parsedAnswer.relevant_articles;
         let citations = parsedAnswer;
@@ -665,7 +753,37 @@ async function handleProcessQuery(question) {
 
 
 document.getElementById('generate-pdf-button').addEventListener('click', async(event) => {
-    generatePDF();
+    const button = event.target;
+    const originalHTML = button.innerHTML;
+    
+    try {
+        // Show loading state
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
+        button.disabled = true;
+        button.style.backgroundColor = '#ccc';
+        
+        // Generate the PDF
+        generatePDF();
+        
+        // Reset button after a short delay
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.disabled = false;
+            button.style.backgroundColor = '#1e7e34';
+        }, 2000);
+        
+    } catch (error) {
+        console.error('Error in PDF generation:', error);
+        button.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error - Try Again';
+        button.style.backgroundColor = '#dc3545';
+        
+        // Reset button after 3 seconds
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.disabled = false;
+            button.style.backgroundColor = '#1e7e34';
+        }, 3000);
+    }
 });
 
 // Event listener for the enter key on the input field

@@ -106,6 +106,39 @@
             </div>
         </div>
 
+        <!-- Delete State Toggle Button -->
+        <div style="text-align: center; margin: 20px 0;">
+            <button type="button" onclick="toggleDeleteSection()" id="toggle_delete_btn" style="background: linear-gradient(135deg, #6c757d, #495057); border: none; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(108, 117, 125, 0.2); display: flex; align-items: center; gap: 8px; margin: 0 auto;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(108, 117, 125, 0.3)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(108, 117, 125, 0.2)'">
+                <i class="fas fa-trash" id="toggle_delete_icon"></i>
+                <span id="toggle_delete_text">Show Delete Options</span>
+            </button>
+        </div>
+
+        <!-- Delete State Section (Hidden by default) -->
+        <div id="delete_state_container" style="display: none; margin: 15px 0;">
+            <div class="delete-state-section" style="flex: 1; padding: 20px; background: linear-gradient(145deg, #ffffff, #f8f9fa); border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); transition: all 0.3s ease; border: 1px solid rgba(0,0,0,0.05); max-width: 600px; margin: 0 auto;">
+                <div style="margin-top: 10px; display: flex; align-items: center; gap: 12px;">
+                    <div style="background: linear-gradient(135deg, #dc3545, #c82333); padding: 10px; border-radius: 10px; box-shadow: 0 2px 8px rgba(220, 53, 69, 0.2);">
+                        <i class="fas fa-exclamation-triangle" style="color: white; font-size: 18px;"></i>
+                    </div>
+                    <div>
+                        <h4 style="margin-bottom: 8px; color: #2c3e50; font-size: 16px; font-weight: 600;">Delete Saved State</h4>
+                        <p style="color: #6c757d; margin-bottom: 0; font-size: 13px;">⚠️ Warning: This action cannot be undone</p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: center; margin-top: 15px;">
+                    <select id="delete_state_select" style="flex: 1; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; font-size: 14px; height: 40px; width: 100%; transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05); background-color: white; cursor: pointer; margin-bottom: 10px;" onfocus="this.style.borderColor='#dc3545'; this.style.boxShadow='0 0 0 3px rgba(220, 53, 69, 0.1)'" onblur="this.style.borderColor='#e9ecef'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)'">
+                        <option value="">Select a state to delete...</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: center; margin-top: 12px;">
+                    <button type="button" onclick="deleteState()" class="primary-button" style="background: linear-gradient(135deg, #dc3545, #c82333); display: flex; align-items: center; gap: 8px; padding: 8px 16px; height: 40px; width: 100%; font-size: 14px; white-space: nowrap; border: none; border-radius: 8px; color: white; font-weight: 500; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(220, 53, 69, 0.2);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(220, 53, 69, 0.3)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(220, 53, 69, 0.2)'">
+                        <i class="fas fa-trash"></i> Delete State
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- Tab navigation -->
         <div class="tab-container">
             <button class="tab-button active" onclick="openTab('frontend-tab')">Frontend Configuration</button>
@@ -725,7 +758,7 @@
                 </div>
                 
                 <div class="ai-button-container">
-                    <button type="button" class="ai-code-btn" id="ai_code_btn_normal_search" onclick="generateAICode('normal_search')" title="Generate code using AI">
+                    <button type="button" class="ai-code-btn" id="ai_code_btn_normal_search" onclick="generateAICode('normal_search', 'list_search')" title="Generate code using AI">
                         <i class="fas fa-robot"></i> 
                         <span>AI Code Generator</span>
                         <div class="ai-button-glow"></div>
@@ -753,6 +786,9 @@
                     </div>
                     <div class="code-note">
                         Make sure to use the same API name in the environment configuration which you add/see in the code above.
+                    </div>
+                    <div class="code-note">
+                        The article_counter is the number of articles to collect from the database. You can change it in the code above
                     </div>
                 </div>
             </div>
@@ -783,6 +819,22 @@
                     <input type="text" id="id_specific_search_hint_text_area" class="hint-input" placeholder="Enter your hint here">
                 </div>
                 
+                <div class="ai-button-container">
+                    <button type="button" class="ai-code-btn" id="ai_code_btn_id_specific_search" onclick="generateAICode('id_specific_search', 'id_search')" title="Generate code using AI">
+                        <i class="fas fa-robot"></i> 
+                        <span>AI Code Generator</span>
+                        <div class="ai-button-glow"></div>
+                        <div class="ai-button-spinner"></div>
+                    </button>
+                    <div class="ai-info-icon">
+                        <i class="fas fa-info-circle"></i>
+                        <div class="ai-info-tooltip">
+                            <div class="tooltip-arrow"></div>
+                            Feel free to input an API or code snippet, and we'll generate corresponding code for you. Please ensure to test it thoroughly before use, as results may vary (experimental).
+                        </div>
+                    </div>
+                </div>
+                
                 <div class="code-editor-container">
                     <div class="code-editor">
                         <div class="code-header">
@@ -798,6 +850,7 @@
                 <div class="code-note">
                     Make sure to use the same API name in the environment configuration which you add/see in the code above.
                 </div>
+            
             </div>
             
             <!-- Local Document Search Section -->

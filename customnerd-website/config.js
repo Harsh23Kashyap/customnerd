@@ -783,7 +783,7 @@ function updateHiddenTextarea() {
 }
 
 // Function to generate code using AI
-async function generateAICode(textareaId) {
+async function generateAICode(textareaId, type) {
     try {
         // Show loading notification
         showNotification('info', 'Generating code with AI...');
@@ -793,7 +793,7 @@ async function generateAICode(textareaId) {
         const content = textarea.value;
         
         // Add loading animation to the button
-        const button = document.querySelector(`button[onclick="generateAICode('${textareaId}')"]`);
+        const button = document.querySelector(`button[onclick="generateAICode('${textareaId}', '${type}')"]`);
         button.classList.add('ai-button-loading');
         
         // Show the spinner
@@ -806,7 +806,7 @@ async function generateAICode(textareaId) {
         createParticleEffect(button);
         
         // Send the content to the backend API
-        const response = await fetch(`${baseURL}/generate_code_endpoint`, {
+        const response = await fetch(`${baseURL}/generate_code_endpoint?type=${type}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -843,6 +843,9 @@ async function generateAICode(textareaId) {
             
             // Show temporary message below the button
             showTemporaryMessage(button, 'Your code has been generated and pasted in below code area');
+            
+            // Highlight important notes and scroll to them
+            highlightImportantNotes(textareaId);
         } else {
             // Show error notification
             showNotification('error', 'Failed to generate code: ' + data.detail);
@@ -871,6 +874,48 @@ async function generateAICode(textareaId) {
         setTimeout(() => {
             button.classList.remove('ai-button-error');
         }, 2000);
+    }
+}
+
+// Function to highlight important notes and scroll to them
+function highlightImportantNotes(textareaId) {
+    // Find the search section containing the textarea
+    const textarea = document.getElementById(textareaId);
+    const searchSection = textarea.closest('.search-section');
+    
+    if (searchSection) {
+        // Find all code-note elements within this search section
+        const codeNotes = searchSection.querySelectorAll('.code-note');
+        
+        if (codeNotes.length > 0) {
+            // Add highlighting animation to each code note
+            codeNotes.forEach((note, index) => {
+                // Add highlight class
+                note.classList.add('highlight-note');
+                
+                // Add pulsing animation
+                note.style.animation = 'pulseHighlight 2s ease-in-out';
+                
+                // Remove highlight after animation
+                setTimeout(() => {
+                    note.classList.remove('highlight-note');
+                    note.style.animation = '';
+                }, 2000);
+            });
+            
+            // Scroll to the first code note
+            setTimeout(() => {
+                codeNotes[0].scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'center' 
+                });
+            }, 500);
+            
+            // Show a temporary notification about the notes
+            setTimeout(() => {
+                showNotification('info', 'Please review the highlighted notes below for important configuration details!');
+            }, 1000);
+        }
     }
 }
 
@@ -910,7 +955,64 @@ function showTemporaryMessage(element, message) {
 
 // Function to create particle effect
 function createParticleEffect(element) {
-    // ... existing code ...
+    // Create particles container
+    const particlesContainer = document.createElement('div');
+    particlesContainer.style.position = 'absolute';
+    particlesContainer.style.top = '0';
+    particlesContainer.style.left = '0';
+    particlesContainer.style.width = '100%';
+    particlesContainer.style.height = '100%';
+    particlesContainer.style.pointerEvents = 'none';
+    particlesContainer.style.zIndex = '1000';
+    particlesContainer.style.overflow = 'hidden';
+    
+    // Add to the element
+    element.style.position = 'relative';
+    element.appendChild(particlesContainer);
+    
+    // Create particles
+    for (let i = 0; i < 8; i++) {
+        const particle = document.createElement('div');
+        particle.style.position = 'absolute';
+        particle.style.width = '4px';
+        particle.style.height = '4px';
+        particle.style.backgroundColor = '#ffffff';
+        particle.style.borderRadius = '50%';
+        particle.style.pointerEvents = 'none';
+        
+        // Random position around the button
+        const angle = (i / 8) * 2 * Math.PI;
+        const distance = 30;
+        const startX = 50 + Math.cos(angle) * distance;
+        const startY = 50 + Math.sin(angle) * distance;
+        
+        particle.style.left = startX + '%';
+        particle.style.top = startY + '%';
+        
+        // Add to container
+        particlesContainer.appendChild(particle);
+        
+        // Animate particle
+        setTimeout(() => {
+            particle.style.transition = 'all 0.8s ease-out';
+            particle.style.transform = `translate(${Math.cos(angle) * 100}px, ${Math.sin(angle) * 100}px)`;
+            particle.style.opacity = '0';
+            
+            // Remove particle after animation
+            setTimeout(() => {
+                if (particle.parentNode) {
+                    particle.parentNode.removeChild(particle);
+                }
+            }, 800);
+        }, i * 50);
+    }
+    
+    // Remove particles container after all animations
+    setTimeout(() => {
+        if (particlesContainer.parentNode) {
+            particlesContainer.parentNode.removeChild(particlesContainer);
+        }
+    }, 1200);
 }
 
 // Add CSS styles for the AI button animations
@@ -1033,8 +1135,36 @@ function addAIButtonStyles() {
             border-color: rgba(0, 0, 0, 0.9) transparent transparent transparent;
         }
 
+        /* Highlight animation for code notes */
+        .highlight-note {
+            text-decoration: underline;
+            text-decoration-color: #007bff;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 2px;
+            transition: all 0.3s ease;
+        }
+
+        @keyframes pulseHighlight {
+            0% {
+                text-decoration-color: #007bff;
+            }
+            50% {
+                text-decoration-color: #0056b3;
+            }
+            100% {
+                text-decoration-color: #007bff;
+            }
+        }
+
         @keyframes spin {
             to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+            10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            90% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
         }
     `;
     document.head.appendChild(style);
@@ -1246,13 +1376,21 @@ async function loadSavedStates() {
         const data = await response.json();
         
         const select = document.getElementById('state_select');
+        const deleteSelect = document.getElementById('delete_state_select');
+        
         select.innerHTML = '<option value="">Select a state...</option>';
+        deleteSelect.innerHTML = '<option value="">Select a state...</option>';
         
         data.states.forEach(state => {
             const option = document.createElement('option');
             option.value = state;
             option.textContent = state;
             select.appendChild(option);
+            
+            const deleteOption = document.createElement('option');
+            deleteOption.value = state;
+            deleteOption.textContent = state;
+            deleteSelect.appendChild(deleteOption);
         });
     } catch (error) {
         showNotification('error', 'Failed to load saved states');
@@ -1298,6 +1436,86 @@ async function loadState() {
             }
         }
     );
+}
+
+async function deleteState() {
+    const stateName = document.getElementById('delete_state_select').value;
+    
+    if (!stateName) {
+        showNotification('error', 'Please select a state to delete');
+        return;
+    }
+
+    showModal(
+        "Delete Saved State",
+        `Are you sure you want to delete the state "${stateName}"? This action cannot be undone.`,
+        async () => {
+            try {
+                const formData = new FormData();
+                formData.append('state_name', stateName);
+
+                const response = await fetch(`${BACKEND_URL}/delete_state`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showNotification('success', result.message);
+                    // Reload the saved states to update both dropdowns
+                    await loadSavedStates();
+                    // Hide the delete section after successful deletion
+                    toggleDeleteSection();
+                } else {
+                    showNotification('error', result.detail || 'Failed to delete state');
+                }
+            } catch (error) {
+                showNotification('error', 'An error occurred while deleting the state');
+                console.error('Error deleting state:', error);
+            }
+        }
+    );
+}
+
+function toggleDeleteSection() {
+    const deleteContainer = document.getElementById('delete_state_container');
+    const toggleBtn = document.getElementById('toggle_delete_btn');
+    const toggleIcon = document.getElementById('toggle_delete_icon');
+    const toggleText = document.getElementById('toggle_delete_text');
+    
+    if (deleteContainer.style.display === 'none') {
+        // Show delete section
+        deleteContainer.style.display = 'block';
+        toggleText.textContent = 'Hide Delete Options';
+        toggleIcon.className = 'fas fa-eye-slash';
+        toggleBtn.style.background = 'linear-gradient(135deg, #dc3545, #c82333)';
+        toggleBtn.onmouseover = function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.boxShadow = '0 4px 12px rgba(220, 53, 69, 0.3)';
+        };
+        toggleBtn.onmouseout = function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = '0 2px 8px rgba(220, 53, 69, 0.2)';
+        };
+        
+        // Add slide-down animation
+        deleteContainer.style.animation = 'slideDown 0.3s ease-out';
+    } else {
+        // Hide delete section
+        deleteContainer.style.display = 'none';
+        toggleText.textContent = 'Show Delete Options';
+        toggleIcon.className = 'fas fa-trash';
+        toggleBtn.style.background = 'linear-gradient(135deg, #6c757d, #495057)';
+        toggleBtn.onmouseover = function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.boxShadow = '0 4px 12px rgba(108, 117, 125, 0.3)';
+        };
+        toggleBtn.onmouseout = function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = '0 2px 8px rgba(108, 117, 125, 0.2)';
+        };
+    }
 }
 
 // Load saved states when the page loads

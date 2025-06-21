@@ -168,7 +168,6 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     loop.run_until_complete(send_update(unique_id, "Creating a procedure..."))
     id_set = set()
     start_time = time.time()  # Start runtime tracking
-
     # Step 1: Collect Database Articles
     start_api = time.time()
     db_articles = []
@@ -180,7 +179,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         print("Generated Article Database queries:", query_list)
         loop.run_until_complete(send_update(unique_id, "5 search queries generated. Collecting articles from Article Database..."))
 
-        db_articles = collect_articles(query_list)[:5]  # Limit to 5 articles
+        db_articles = collect_articles(query_list)
         if search_id and id_list:
             db_articles = [item for item in db_articles if item['MedlineCitation']['PMID'] not in id_list]
         print(f"Collected {len(db_articles)} articles from Database.")
@@ -191,7 +190,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     # Step 2: Fetch Additional Articles via IDs
     if search_id and id_list:
         loop.run_until_complete(send_update(unique_id, "Fetching articles by user passed IDs..."))
-        id_articles = fetch_articles_by_pmids(list(id_list))
+        id_articles =  fetch_articles_by_ids(list(id_list))
         id_set.update(id_list)
         loop.run_until_complete(send_update(unique_id, f"Fetched {len(id_articles)} articles by user passed IDs..."))
 
@@ -452,20 +451,22 @@ async def update_env_config(config: dict):
 
 
 @app.post("/generate_code_endpoint")
-async def generate_code_endpoint(input: ArticleInput):
+async def generate_code_endpoint(input: ArticleInput, type: str = Query(...)):
     """
     API endpoint that takes article content and returns a summary using OpenAI's GPT-4 model.
     
     Parameters:
     - article_content (str): The content of the article to summarize
+    - type (str): The type of code generation (list_search or id_search)
     
     Returns:
     - dict: Contains the generated summary or error message
     """
     try:
         article_content = input.article_content
+        print(f"Generating code with content length: {len(article_content)} and type: {type}")
         # Generate the summary using the OpenAI client
-        summary = generate_code_from_content(article_content)
+        summary = generate_code_from_content(article_content, type)
         # Check if summary contains Python code blocks
         if "```python" in summary:
             # Find the first Python code block
@@ -805,6 +806,20 @@ async def load_state(state_name: str = Form(...)):
                     shutil.copy2(source_path, file)
         
         return {"status": "success", "message": f"State '{state_name}' loaded successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/delete_state")
+async def delete_state(state_name: str = Form(...)):
+    try:
+        state_dir = f"saved_states/{state_name}"
+        if not os.path.exists(state_dir):
+            raise HTTPException(status_code=404, detail=f"State '{state_name}' not found")
+        
+        # Remove the entire state directory and all its contents
+        shutil.rmtree(state_dir)
+        
+        return {"status": "success", "message": f"State '{state_name}' deleted successfully"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

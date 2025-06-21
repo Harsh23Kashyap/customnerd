@@ -1856,7 +1856,7 @@ def replace_invalid_values(obj):
 
 
 
-def generate_code_from_content(article_content: str,):
+def generate_code_from_content(article_content: str, type: str):
     """
     Generates a summary of an article using OpenAI's GPT-4 model.
     
@@ -1872,7 +1872,7 @@ def generate_code_from_content(article_content: str,):
             messages=[
                 {
                     "role": "system",
-                    "content": system_prompt_function_generator
+                    "content": system_prompt_function_generator_list_search if type == "list_search" else system_prompt_function_generator_id_search
                 },
                 {
                     "role": "user",
@@ -1886,6 +1886,7 @@ def generate_code_from_content(article_content: str,):
     except Exception as e:
         print(f"Error generating summary: {e}")
         return None
+
 
 
 
@@ -1911,47 +1912,68 @@ def generate_prompt_from_content(article_content: str, prompt_type: str):
     - str: The generated prompt based on the content and type
     """
     try:
-        # Select the appropriate prompt based on type
+        # Select the appropriate prompt and example based on type
         if prompt_type == "abstract":
             system_prompt = ABSTRACT_EXTRACTION_PROMPT
+            example_prompt = ABSTRACT_EXTRACTION_PROMPT_SAMPLE
         elif prompt_type == "study_summary":
             system_prompt = STUDY_SUMMARY_PROMPT
+            example_prompt = STUDY_SUMMARY_PROMPT_SAMPLE
         elif prompt_type == "review_summary":
             system_prompt = REVIEW_SUMMARY_PROMPT
+            example_prompt = REVIEW_SUMMARY_PROMPT_SAMPLE
         elif prompt_type == "relevance":
             system_prompt = RELEVANCE_CLASSIFIER_PROMPT
+            example_prompt = RELEVANCE_CLASSIFIER_PROMPT_SAMPLE
         elif prompt_type == "article_type":
             system_prompt = ARTICLE_TYPE_PROMPT
+            example_prompt = ARTICLE_TYPE_PROMPT_SAMPLE
         elif prompt_type == "final_response":
             system_prompt = FINAL_RESPONSE_PROMPT
+            example_prompt = FINAL_RESPONSE_PROMPT_SAMPLE
         elif prompt_type == "relevant_sections":
             system_prompt = RELEVANT_SECTIONS_PROMPT
+            example_prompt = RELEVANT_SECTIONS_PROMPT_SAMPLE
         elif prompt_type == "question_validity":
             system_prompt = DETERMINE_QUESTION_VALIDITY_PROMPT
+            example_prompt = DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE
         elif prompt_type == "general_query":
             system_prompt = GENERAL_QUERY_PROMPT
+            example_prompt = GENERAL_QUERY_PROMPT_SAMPLE
         elif prompt_type == "query_contention":
             system_prompt = QUERY_CONTENTION_PROMPT
+            example_prompt = QUERY_CONTENTION_PROMPT_SAMPLE
         else:
             raise ValueError(f"Invalid prompt type: {prompt_type}")
 
-        # Augment the system prompt with the expert/master prompt generator instruction
+        # Augment the system prompt with the expert/master prompt generator instruction and a sample example
         expert_instruction = (
-            "\n\nInstruction: You are to generate a prompt for a different 'nerd' (domain expert) as specified by the user. "
-            "The following is just an example prompt structure. "
-            "Your job is to create a similar, high-quality prompt, but fully adapted to the new nerd/domain and the user's specific needs.\n"
-            "Carefully analyze the user's input and requirements, and then:\n"
-            "- Clearly state the new nerd/domain for which the prompt is being generated (as provided by the user).\n"
-            "- Use the example only as a reference for structure and detail, not for content.\n"
-            "- Ensure your generated prompt is original, specific, and tailored to the new nerd/domain and the user's context.\n"
-            "- Make the prompt actionable, unambiguous, and comprehensive.\n"
-            "- If the user's input is unclear or incomplete, make reasonable assumptions and note them in the prompt.\n"
-            "- Specify any format, style, or constraints as needed for the new nerd/domain.\n"
-            "- Review your generated prompt to ensure it is effective, clear, and ready for use by the intended nerd/domain expert.\n"
-            "Do NOT copy the example; generate a new, context-appropriate prompt for the specified nerd/domain."
+            "\n\nInstruction: You are to generate a prompt as an expert in the same domain as the example provided below. "
+            "You are ChatGPT acting as a *prompt-engineer*. Your sole task is to **generate** a detailed classification prompt, based on (a) the EXAMPLE PROMPT provided below and (b) the DOMAIN ARTICLE supplied by the user. "
+            "You are to generate a prompt as an expert in the same domain as the example provided below. "
+            "You need to be as detailed as possible in your prompt. and before starting explain the domain in a few sentences."
+            "Carefully study the example to determine the specific domain it represents. "
+            "Return the complete detailed prompt in the same format as the example. "
+            "You must act as an expert in this exact domain—do not attempt to create a prompt for any other domain, and do not generalize or extrapolate to new areas. "
+            "Your expertise and the prompt you generate should be strictly limited to the domain demonstrated in the example. "
+            "Analyze the example for its structure, style, and level of detail, and use these as a guide for your own prompt. "
+            "However, do not copy the content of the example; instead, create an original prompt that demonstrates deep understanding and mastery of the same domain. "
+            "Your prompt should be actionable, unambiguous, comprehensive, and tailored to the needs and context relevant to the example's domain. "
+            "If the user's input is unclear or incomplete, make reasonable, domain-appropriate assumptions and clearly note them in your prompt. "
+            "Explicitly avoid exploring or referencing any other domains, even if the user requests it. "
+            "Before finalizing, review your generated prompt to ensure it is effective, clear, and ready for use by a true expert in the same domain as the example."
+            "\n\nExample Prompt for the domain Diet and Health is below:\n"
+            f"{example_prompt}\n"
+            "Now you are to generate a prompt for the domain given by user in the user's question based on the example prompt above. "
+            "Do not return a simple true/false or yes/no answer. Instead, provide a detailed, structured prompt as shown in the example."
         )
         system_prompt = expert_instruction + system_prompt
-        
+        article_content = """
+        <ARTICLE>
+            You are an expert in identifying questions that require in-depth, research-based answers…
+        </ARTICLE>
+        """
+        print("System Prompt:", system_prompt)  
         # Make the OpenAI API call
         response = client.chat.completions.create(
             model="gpt-4-turbo",
@@ -1968,7 +1990,7 @@ def generate_prompt_from_content(article_content: str, prompt_type: str):
             temperature=0.6,
             top_p=1
         )
-        
+        print("Response:", response.choices[0].message.content)
         if not response.choices or not response.choices[0].message.content:
             raise ValueError("Empty response from OpenAI API")
             
