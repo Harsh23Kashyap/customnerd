@@ -22,6 +22,17 @@
 - [License](#license)
 - [Disclaimer](#disclaimer)
 
+## Documentation
+
+Comprehensive documentation for Custom-Nerd is available in the following files:
+
+- [Architecture Summary](Documentation/ARCHITECTURE_SUMMARY.md) - Overview of the system architecture and design patterns
+- [Case Studies Documentation](Documentation/CASE_STUDIES_DOCUMENTATION.md) - Detailed case studies and implementation examples
+- [Case Studies Quick Reference](Documentation/CASE_STUDIES_QUICK_REFERENCE.md) - Quick reference guide for case studies
+- [Case Studies Summary](Documentation/CASE_STUDIES_SUMMARY.md) - Summary of key case studies and findings
+- [Detailed Project Documentation](Documentation/DETAILED_PROJECT_DOCUMENTATION.md) - Comprehensive project documentation
+- [Installation Case Studies](Documentation/INSTALLATION_CASE_STUDIES.md) - Installation guides and troubleshooting case studies
+
 Custom-Nerd is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from academic papers sourced from multiple academic databases including PubMed, IEEE Xplore, Springer, Wiley, and Oxford Academic. Users can ask questions on various topics within their chosen domain and receive detailed, evidence-based responses based on the latest research. It utilizes a unique article search strategy and is built with multiple safety-motivated touchpoints, including a safety analysis that evaluates the pros, cons, and risks of the topics in question.
 
 The tool is designed to provide reliable and up-to-date information for individuals, professionals, and researchers alike. Our mission is to enrich domain knowledge and equip users with evidence-based information from academic literature.
