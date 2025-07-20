@@ -1,0 +1,674 @@
+# Custom-Nerd: Complete Technical Documentation & Workflow Analysis
+
+## Table of Contents
+1. [Project Overview](#project-overview)
+2. [Architecture Overview](#architecture-overview)
+3. [Complete Project Structure](#complete-project-structure)
+4. [Component Analysis](#component-analysis)
+5. [Processing Workflow](#processing-workflow)
+6. [Configuration System](#configuration-system)
+7. [API Integration Details](#api-integration-details)
+8. [Data Flow Architecture](#data-flow-architecture)
+9. [Frontend-Backend Communication](#frontend-backend-communication)
+10. [Deployment & Environment Management](#deployment--environment-management)
+
+---
+
+## Project Overview
+
+Custom-Nerd is a sophisticated web-based LLM-powered research assistant that provides evidence-based answers to domain-specific questions by extracting and synthesizing information from multiple academic databases. The system employs a modular architecture with configurable search strategies, real-time processing updates, and comprehensive safety mechanisms.
+
+### Core Capabilities
+- **Multi-Database Academic Search**: PubMed, IEEE Xplore, Springer, Wiley, Oxford Academic
+- **Domain-Specific Configuration**: Customizable for any research domain (Diet, News, etc.)
+- **Evidence-Based Response Generation**: LLM-powered synthesis with academic citations
+- **Real-Time Processing Updates**: Server-Sent Events (SSE) for live progress tracking
+- **PDF Document Processing**: Local file upload and analysis capabilities
+- **Configurable UI/UX**: Dynamic theming and content customization
+
+---
+
+## Architecture Overview
+
+Custom-Nerd follows a **modular microservice-inspired architecture** with clear separation of concerns:
+
+```mermaid
+graph TB
+    subgraph "Frontend Layer"
+        UI[User Interface]
+        Config[Configuration Panel]
+        UserFlow[User Flow Manager]
+    end
+    
+    subgraph "Backend Layer"
+        API[FastAPI Server]
+        Processor[Query Processor]
+        LLM[OpenAI Integration]
+    end
+    
+    subgraph "Data Sources"
+        PubMed[PubMed API]
+        Springer[Springer API]
+        Wiley[Wiley API]
+        IEEE[IEEE Xplore]
+        PDF[PDF Upload]
+    end
+    
+    subgraph "Configuration"
+        EnvConfig[Environment Variables]
+        Prompts[LLM Prompts]
+        UserConfig[User Configurations]
+    end
+    
+    UI --> API
+    Config --> API
+    UserFlow --> API
+    API --> Processor
+    Processor --> LLM
+    Processor --> PubMed
+    Processor --> Springer
+    Processor --> Wiley
+    Processor --> IEEE
+    Processor --> PDF
+    API --> EnvConfig
+    API --> Prompts
+    API --> UserConfig
+```
+
+---
+
+## Complete Project Structure
+
+### Directory Hierarchy
+
+```
+customnerd/
+├── customnerd-backend/          # Python FastAPI Backend
+│   ├── main.py                  # FastAPI app entry point
+│   ├── helper_functions.py      # Core processing functions
+│   ├── openai_prompts.py       # LLM prompt templates
+│   ├── user_search_apis.py     # Configurable search implementations
+│   ├── user_list_search.py     # ID-based search implementations
+│   ├── generic_prompts.py      # AI code generation prompts
+│   ├── variables.env           # API keys and environment variables
+│   ├── venv/                   # Python virtual environment
+│   ├── saved_states/           # Configuration state management
+│   │   ├── DietNerd/          # Diet-specific configurations
+│   │   └── NewsNerd/          # News-specific configurations
+│   └── hard_backup/           # System backup files
+│
+├── customnerd-website/         # Frontend Web Application
+│   ├── index.html             # Main application page
+│   ├── index.js               # Core frontend logic
+│   ├── index.css              # Main styling
+│   ├── config.html            # Configuration interface
+│   ├── config.js              # Configuration management
+│   ├── config.css             # Configuration styling
+│   ├── user_env.js            # User-specific environment config
+│   ├── user_flow.js           # Search strategy management
+│   ├── user_based.js          # Dynamic UI configuration
+│   ├── env.js                 # API endpoint configuration
+│   ├── reference.html         # Reference display page
+│   ├── reference.js           # Reference functionality
+│   ├── about.html             # About page
+│   ├── contact.html           # Contact form
+│   └── assets/                # Static assets (logos, images)
+│
+├── setup_and_run.sh           # Automated setup script
+├── run_uvicorn.sh            # Server startup script
+├── README.md                 # User documentation
+└── Documentation.pdf         # Additional documentation
+```
+
+---
+
+## Component Analysis
+
+### Backend Components
+
+#### 1. **main.py** - FastAPI Application Core
+- **Primary Function**: Central API server handling all HTTP requests
+- **Key Endpoints**:
+  - `/check_valid/{question}` - Question validation
+  - `/process_detailed_combined_query` - Main query processing
+  - `/sse` - Server-Sent Events for real-time updates
+  - `/fetch_frontend_config` - Configuration retrieval
+  - `/update_frontend_config` - Configuration updates
+  - `/generate_code_endpoint` - AI code generation
+  - `/generate_prompt_endpoint` - AI prompt optimization
+
+#### 2. **helper_functions.py** - Core Processing Engine
+- **Primary Function**: Contains all core business logic and processing functions
+- **Key Functions**:
+  - `determine_question_validity()` - LLM-powered question filtering
+  - `query_generation()` - Generates 5 optimized search queries
+  - `organize_database_articles()` - Article metadata extraction and normalization
+  - `relevance_classifier()` - LLM-powered relevance assessment
+  - `generate_final_response()` - Evidence synthesis and response generation
+  - `process_pdf_article()` - Local document processing
+  - `get_full_text_*()` - Academic database full-text retrieval
+
+#### 3. **openai_prompts.py** - LLM Prompt Repository
+- **Primary Function**: Centralized prompt management for all LLM interactions
+- **Prompt Categories**:
+  - Question validation prompts
+  - Search query generation prompts
+  - Relevance classification prompts
+  - Article processing prompts
+  - Final response synthesis prompts
+
+#### 4. **user_search_apis.py** - Configurable Search Interface
+- **Primary Function**: Modular search implementation for different academic databases
+- **Default Implementation**: PubMed integration via Bio.Entrez
+- **Extensibility**: AI-assisted code generation for custom APIs
+
+#### 5. **user_list_search.py** - ID-Based Search Interface
+- **Primary Function**: Direct article retrieval using specific identifiers (PMIDs)
+- **Implementation**: Bio.Entrez integration for PubMed ID-based searches
+
+### Frontend Components
+
+#### 1. **index.html & index.js** - Main Application Interface
+- **Primary Function**: User query interface and result display
+- **Key Features**:
+  - Dynamic search strategy selection
+  - Real-time processing updates via SSE
+  - PDF generation capabilities
+  - Reference display management
+
+#### 2. **config.html & config.js** - Configuration Management System
+- **Primary Function**: Comprehensive system configuration interface
+- **Configuration Domains**:
+  - Frontend appearance and behavior
+  - Backend LLM prompts
+  - Environment variables and API keys
+  - User flow and search strategies
+  - State management and backup/restore
+
+#### 3. **user_env.js** - Environment Configuration
+- **Primary Function**: Stores user-specific configuration data
+- **Configuration Scope**:
+  - Site branding (name, logo, icons)
+  - UI styling (colors, fonts)
+  - Search strategies visibility and settings
+  - API endpoint configuration
+
+#### 4. **user_flow.js** - Search Strategy Manager
+- **Primary Function**: Dynamic search strategy UI generation and management
+- **Capabilities**:
+  - Dynamic HTML generation for search options
+  - File upload handling for PDF documents
+  - Search strategy validation and data collection
+
+#### 5. **user_based.js** - Dynamic UI Configuration
+- **Primary Function**: Applies user configurations to the DOM dynamically
+- **Features**:
+  - Real-time UI theming
+  - Dynamic content updates
+  - Favicon and logo management
+
+---
+
+## Processing Workflow
+
+### Complete Query Processing Pipeline
+
+The Custom-Nerd system follows a sophisticated 9-stage processing pipeline:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant Backend
+    participant LLM
+    participant APIs
+    participant SSE
+
+    User->>Frontend: Submit Question
+    Frontend->>Backend: /check_valid/{question}
+    Backend->>LLM: Question Validity Check
+    LLM-->>Backend: Validation Result
+    Backend-->>Frontend: Valid/Invalid Response
+    
+    Frontend->>Backend: /process_detailed_combined_query
+    Backend->>SSE: Create Session & Queue
+    Backend-->>Frontend: Session ID
+    
+    Backend->>LLM: Generate 5 Search Queries
+    Backend->>SSE: Update: "Generating Search Queries"
+    
+    Backend->>APIs: Collect Articles (Multiple DBs)
+    Backend->>SSE: Update: "Collecting Articles"
+    
+    Backend->>LLM: Classify Article Relevance
+    Backend->>SSE: Update: "Classifying Relevance"
+    
+    Backend->>LLM: Process & Summarize Articles
+    Backend->>SSE: Update: "Processing Articles"
+    
+    Backend->>LLM: Generate Final Response
+    Backend->>SSE: Update: "Synthesizing Response"
+    
+    Backend->>LLM: Extract & Match Citations
+    Backend->>SSE: Final Result Object
+    
+    Frontend->>Backend: Retrieve Complete Answer
+    Frontend->>User: Display Answer & References
+```
+
+### Detailed Stage Analysis
+
+#### **Stage 1: Question Validation**
+- **Purpose**: Filter inappropriate questions (recipes, animal-related queries)
+- **Implementation**: LLM-powered classification using `DETERMINE_QUESTION_VALIDITY_PROMPT`
+- **Output**: "True", "False - Recipe", or "False - Animal"
+
+#### **Stage 2: Query Generation**
+- **Purpose**: Create optimized search queries for academic databases
+- **Process**:
+  1. Generate 1 general query using `GENERAL_QUERY_PROMPT`
+  2. Generate 4 contention-based queries using `QUERY_CONTENTION_PROMPT`
+- **Output**: 5 specialized search queries
+
+#### **Stage 3: Article Collection**
+- **Purpose**: Gather articles from multiple academic databases
+- **Sources**: PubMed (primary), Springer, Wiley, IEEE, Oxford Academic
+- **Method**: Parallel API calls with deduplication by PMID
+- **Limits**: 10 articles per query, 50 total maximum
+
+#### **Stage 4: Relevance Classification**
+- **Purpose**: Filter articles based on relevance to user query
+- **Implementation**: LLM-powered binary classification using `RELEVANCE_CLASSIFIER_PROMPT`
+- **Process**: Concurrent processing for performance optimization
+
+#### **Stage 5: Article Processing & Summarization**
+- **Purpose**: Extract and summarize key information from relevant articles
+- **Methods**:
+  - Full-text retrieval when available (PMC, Elsevier, Springer, etc.)
+  - Abstract-based processing for restricted access articles
+  - Publication type classification (study vs. review)
+- **Output**: Structured article summaries with metadata
+
+#### **Stage 6: PDF Document Processing** (Optional)
+- **Purpose**: Process user-uploaded PDF documents
+- **Capabilities**:
+  - Text extraction using PyMuPDF
+  - Metadata extraction and citation generation
+  - Content summarization and abstract generation
+
+#### **Stage 7: Response Synthesis**
+- **Purpose**: Generate comprehensive, evidence-based answers
+- **Implementation**: LLM-powered synthesis using `FINAL_RESPONSE_PROMPT`
+- **Features**:
+  - Evidence hierarchization by study quality
+  - Citation integration
+  - Safety disclaimers
+
+#### **Stage 8: Citation Extraction & Matching**
+- **Purpose**: Extract and link citations to source articles
+- **Process**:
+  1. Parse citations from generated response
+  2. Match citations to article metadata
+  3. Generate reference links and summaries
+
+#### **Stage 9: Result Formatting & Delivery**
+- **Purpose**: Prepare final output for frontend consumption
+- **Output Structure**:
+  ```json
+  {
+    "end_output": "formatted_response_with_citations",
+    "relevant_articles": [article_metadata_array],
+    "citations_obj": {citation_to_article_mapping},
+    "citations": [extracted_citation_list]
+  }
+  ```
+
+---
+
+## Configuration System
+
+### Multi-Level Configuration Architecture
+
+Custom-Nerd employs a sophisticated 4-tier configuration system:
+
+#### **1. Frontend Flow Configuration**
+```javascript
+FRONTEND_FLOW: {
+  SITE_NAME: "Diet Nerd",
+  SITE_LOGO: "assets/customnerd_logo.png",
+  SITE_ICON: "🥗",
+  SITE_TAGLINE: "Evidence-based nutrition guidance",
+  DISCLAIMER: "Educational purposes only...",
+  QUESTION_PLACEHOLDER: "Enter your question...",
+  STYLES: {
+    BACKGROUND_COLOR: "#EFF8FF",
+    FONT_FAMILY: "'Roboto', sans-serif",
+    SUBMIT_BUTTON_BG: "#007bff"
+  },
+  API_URL: "http://127.0.0.1:8000"
+}
+```
+
+#### **2. User Flow Configuration**
+```javascript
+USER_FLOW: {
+  searchStrategies: [
+    {
+      id: "upload-articles",
+      label: "Include articles from your computer",
+      tooltip: "Only accepts PDF file formats",
+      type: "file-upload",
+      visible: true,
+      defaultChecked: false
+    },
+    {
+      id: "insert-pmids", 
+      label: "Search using PMIDs",
+      tooltip: "Enter PMIDs separated by semicolons",
+      type: "text-input",
+      visible: true,
+      defaultChecked: false
+    },
+    {
+      id: "search-pubmed",
+      label: "Search using PubMed Articles", 
+      tooltip: "Automatically search PubMed",
+      type: "checkbox",
+      visible: true,
+      defaultChecked: true
+    }
+  ],
+  reference_section: {
+    visible: true
+  }
+}
+```
+
+#### **3. Backend Prompt Configuration**
+- Centralized management of 10+ LLM prompts
+- AI-assisted prompt optimization
+- Domain-specific prompt customization
+- Version control and rollback capabilities
+
+#### **4. Environment Configuration**
+- API key management for 8+ services
+- Custom API key addition
+- Secure storage and validation
+- Environment-specific settings
+
+### State Management System
+
+#### **Saved States Directory Structure**
+```
+saved_states/
+├── DietNerd/
+│   ├── customnerd_logo.png
+│   ├── openai_prompts.py
+│   ├── user_env.js
+│   ├── user_list_search.py
+│   ├── user_search_apis.py
+│   └── variables.env
+└── NewsNerd/
+    └── [same file structure]
+```
+
+#### **State Operations**
+- **Save State**: Captures complete system configuration
+- **Load State**: Restores system to saved configuration
+- **Hard Reset**: Returns to factory defaults
+- **Backup/Restore**: Manual configuration management
+
+---
+
+## API Integration Details
+
+### Academic Database Integrations
+
+#### **1. PubMed Integration (Primary)**
+- **Library**: Bio.Entrez (Biopython)
+- **Capabilities**:
+  - Article search by query terms
+  - Full metadata retrieval
+  - PMC full-text access when available
+  - PMID-based direct access
+- **Rate Limits**: 3 requests/second (with API key)
+
+#### **2. Elsevier Integration**
+- **API**: Elsevier Article Retrieval API
+- **Capabilities**:
+  - Full-text retrieval for open access articles
+  - Metadata extraction
+  - PII-based article access
+- **Authentication**: API key required
+
+#### **3. Springer Integration**
+- **API**: Springer Nature Article API
+- **Capabilities**:
+  - Full-text access for open articles
+  - Metadata retrieval
+  - DOI-based access
+- **Authentication**: API key required
+
+#### **4. Wiley Integration**
+- **API**: Wiley Text and Data Mining API
+- **Capabilities**:
+  - PDF full-text retrieval
+  - DOI-based access
+  - Metadata extraction
+- **Authentication**: Client token required
+
+#### **5. Oxford Academic Integration**
+- **API**: Oxford Academic API
+- **Capabilities**:
+  - Article metadata retrieval
+  - Limited full-text access
+- **Authentication**: API key and app header required
+
+### LLM Integration (OpenAI)
+
+#### **Model Configuration**
+- **Primary Model**: GPT-4-turbo
+- **Temperature Settings**: Vary by task (0.1-0.7)
+- **Token Management**: Dynamic limiting based on content length
+- **Error Handling**: Exponential backoff for rate limits
+
+#### **Prompt Categories**
+1. **Question Validation**: Domain-appropriate question filtering
+2. **Query Generation**: Academic search query optimization
+3. **Relevance Classification**: Binary relevance assessment
+4. **Article Processing**: Content extraction and summarization
+5. **Response Synthesis**: Evidence-based answer generation
+
+---
+
+## Data Flow Architecture
+
+### Request-Response Cycle
+
+```mermaid
+flowchart TD
+    A[User Question] --> B{Question Valid?}
+    B -->|No| C[Error Response]
+    B -->|Yes| D[Generate Search Queries]
+    D --> E[Collect Articles]
+    E --> F[Process Articles]
+    F --> G[Classify Relevance]
+    G --> H[Generate Summary]
+    H --> I[Synthesize Response]
+    I --> J[Extract Citations]
+    J --> K[Format Output]
+    K --> L[Return to User]
+```
+
+### Real-Time Communication (SSE)
+
+#### **Server-Sent Events Implementation**
+```python
+@app.get("/sse")
+async def sse(session_id: str):
+    return EventSourceResponse(event_generator(session_id))
+
+async def event_generator(session_id):
+    queue = update_queues[session_id]
+    while True:
+        try:
+            update = await asyncio.wait_for(queue.get(), timeout=1.0)
+            yield {"data": json.dumps({"update": update})}
+        except asyncio.TimeoutError:
+            yield {"data": json.dumps({"heartbeat": True})}
+```
+
+#### **Update Categories**
+- Progress notifications ("Generating queries...", "Collecting articles...")
+- Article count updates ("Found 25 relevant articles")
+- Processing status ("Synthesizing response...")
+- Final result delivery (complete answer object)
+
+---
+
+## Frontend-Backend Communication
+
+### API Endpoint Mapping
+
+#### **Core Endpoints**
+| Endpoint | Method | Purpose | Parameters |
+|----------|--------|---------|------------|
+| `/check_valid/{question}` | GET | Question validation | question: string |
+| `/process_detailed_combined_query` | POST | Main processing | FormData with query, files, options |
+| `/sse` | GET | Real-time updates | session_id: string |
+| `/fetch_frontend_config` | GET | Get UI config | None |
+| `/update_frontend_config` | POST | Update UI config | FormData with config, logo |
+| `/fetch_prompts_config` | GET | Get LLM prompts | None |
+| `/update_prompts_config` | POST | Update prompts | JSON with prompt data |
+| `/fetch_env_config` | GET | Get environment vars | None |
+| `/update_env_config` | POST | Update API keys | JSON with key-value pairs |
+
+#### **Configuration Endpoints**
+| Endpoint | Method | Purpose | Parameters |
+|----------|--------|---------|------------|
+| `/fetch_backend_config` | GET | Get backend files | None |
+| `/update_backend_config` | POST | Update search code | FormData with code files |
+| `/generate_code_endpoint` | POST | AI code generation | JSON with content, type |
+| `/generate_prompt_endpoint` | POST | AI prompt optimization | JSON with content, prompt_type |
+| `/save_state` | POST | Save configuration | FormData with state_name |
+| `/load_state` | POST | Load configuration | FormData with state_name |
+
+### Data Transmission Formats
+
+#### **Query Submission Format**
+```javascript
+const formData = new FormData();
+formData.append('user_query', userQuery);
+formData.append('search_pubmed', searchPubmed);
+formData.append('search_pmid', insertPMIDs);
+formData.append('search_pdf', uploadArticles);
+formData.append('pmids', JSON.stringify(cleanedPmids));
+pdfFiles.forEach((file) => formData.append('files', file));
+```
+
+#### **Response Format**
+```json
+{
+  "end_output": "Formatted response with citations...",
+  "relevant_articles": [
+    {
+      "title": "Article Title",
+      "author_name": "Author, A.",
+      "abstract": "Article abstract...",
+      "journal": "Journal Name",
+      "id": "PMID",
+      "doi": "10.1000/doi",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/...",
+      "date": "2023-01-01",
+      "summary": "Article summary...",
+      "citation": "Formatted citation"
+    }
+  ],
+  "citations_obj": {
+    "Citation text": {
+      "PMID": "12345",
+      "PMCID": "PMC67890",
+      "URL": "https://...",
+      "Summary": "Article summary"
+    }
+  },
+  "citations": ["Citation 1", "Citation 2"]
+}
+```
+
+---
+
+## Deployment & Environment Management
+
+### Setup Process
+
+#### **1. Automated Setup Script (`setup_and_run.sh`)**
+```bash
+#!/bin/bash
+# Creates virtual environment
+# Installs Python dependencies
+# Sets up directory structure
+# Validates environment
+# Provides troubleshooting guidance
+```
+
+#### **2. Server Startup Script (`run_uvicorn.sh`)**
+```bash
+#!/bin/bash
+# Activates virtual environment
+# Sets environment variables
+# Starts Uvicorn server with optimized settings
+# Provides startup validation
+```
+
+### Environment Configuration
+
+#### **Required API Keys**
+1. **NCBI_API_KEY**: PubMed access (3 req/sec limit)
+2. **OPENAI_API_KEY**: LLM processing (GPT-4-turbo)
+3. **ELSEVIER_API_KEY**: Elsevier article access
+4. **SPRINGER_API_KEY**: Springer Nature content
+5. **WILEY_API_KEY**: Wiley full-text access
+6. **ENTREZ_EMAIL**: Required for Bio.Entrez
+7. **OXFORD_API_KEY**: Oxford Academic access
+8. **OXFORD_APP_HEADER**: Oxford API authentication
+
+#### **Development vs Production**
+- **Development**: Local server (127.0.0.1:8000)
+- **Production**: Configurable API URL
+- **CORS**: Permissive for development, restrictive for production
+- **Logging**: INFO level with detailed error tracking
+
+### Performance Optimization
+
+#### **Concurrent Processing**
+- Multi-threaded article collection
+- Parallel relevance classification
+- Background task processing
+- Async/await throughout pipeline
+
+#### **Caching Strategy**
+- Session-based result caching
+- Configuration state persistence
+- Article metadata caching
+- LLM response caching (future enhancement)
+
+#### **Resource Management**
+- Token limit management for LLM calls
+- Memory-efficient article processing
+- Connection pooling for API calls
+- Graceful error handling and recovery
+
+---
+
+## Conclusion
+
+Custom-Nerd represents a sophisticated, modular architecture for academic research assistance. Its strength lies in:
+
+1. **Modularity**: Clear separation of concerns enabling easy customization
+2. **Configurability**: Comprehensive configuration system for any domain
+3. **Scalability**: Concurrent processing and efficient resource management
+4. **Extensibility**: AI-assisted code generation for new integrations
+5. **User Experience**: Real-time updates and intuitive configuration interface
+
+The system's design prioritizes reliability, performance, and ease of customization, making it suitable for deployment across various research domains while maintaining consistent quality and user experience. 
