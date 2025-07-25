@@ -227,13 +227,6 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     # Step 6: Generate Final Response
     all_relevant_items = relevant_items
     # Write all relevant items to a file for debugging/inspection
-    try:
-        with open(f"all_relevant_items_{unique_id}.json", "w", encoding="utf-8") as f:
-            import json
-            json.dump(all_relevant_items, f, indent=2, ensure_ascii=False)
-        print(f"Saved all relevant items to all_relevant_items_{unique_id}.json")
-    except Exception as e:
-        print(f"Error writing all relevant items to file: {str(e)}")
     print(f"Synthesizing final response for {len(all_relevant_items)} articles...")
     loop.run_until_complete(send_update(unique_id, f"Synthesizing final response..."))
     all_relevant_items = trim_relevant_articles_by_token_limit(all_relevant_items, input_text)
