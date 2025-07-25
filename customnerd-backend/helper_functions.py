@@ -1790,7 +1790,93 @@ def parse_str(input_string: str) -> str:
   cleaned_string = re.sub(r'\s+', ' ', cleaned_string).strip()
   return cleaned_string
 
-
+def collect_referenced_articles(json_data, final_output):
+    """
+    Extracts references from final_output and returns corresponding JSON objects in order
+    
+    Args:
+        final_output (str): The formatted output containing references
+        json_data (list): List of article JSON objects
+        
+    Returns:
+        list: List of matched articles with specified fields
+    """
+    
+    # Extract references section from final_output
+    references_section = ""
+    if "References:" in final_output:
+        references_section = final_output.split("References:")[1].split("**Disclaimer:**")[0].strip()
+    
+    # Parse individual references
+    reference_lines = []
+    for line in references_section.split('\n'):
+        line = line.strip()
+        if line and line.startswith('[') and ']' in line:
+            reference_lines.append(line)
+    
+    matched_articles = []
+    
+    for ref_line in reference_lines:
+        print(f"Processing reference: {ref_line}")
+        
+        # Extract title from reference (text between quotes)
+        title_match = re.search(r'"([^"]+)"', ref_line)
+        if not title_match:
+            print(f"Could not parse title from: {ref_line}\n")
+            continue
+            
+        reference_title = title_match.group(1).strip()
+        print(f"Extracted title: {reference_title}")
+        
+        # Find matching JSON object by title
+        found_article = None
+        best_match_score = 0
+        
+        for article in json_data:
+            article_title = article.get('title', '').strip()
+            if not article_title:
+                continue
+                
+            # Calculate similarity between titles
+            # Method 1: Exact match (case insensitive)
+            if reference_title.lower() == article_title.lower():
+                found_article = article
+                best_match_score = 100
+                break
+            
+            # Method 2: Check if reference title is contained in article title or vice versa
+            elif (reference_title.lower() in article_title.lower() or 
+                  article_title.lower() in reference_title.lower()):
+                # Calculate a rough similarity score based on length ratio
+                similarity = min(len(reference_title), len(article_title)) / max(len(reference_title), len(article_title))
+                if similarity > best_match_score:
+                    best_match_score = similarity
+                    found_article = article
+        
+        if found_article and best_match_score > 0.7:  # Threshold for accepting a match
+            print(f"✅ MATCHED: {found_article.get('title', 'N/A')[:50]}...")
+            
+            # Create cleaned article object with only specified fields
+            cleaned_article = {
+                "title": found_article.get('title', ''),
+                "url": found_article.get('url', ''),
+                "abstract": found_article.get('abstract', ''),
+                "author_name": found_article.get('author_name', ''),
+                "summary": found_article.get('summary', ''),
+                "id": found_article.get('id', ''),
+                "doi": found_article.get('doi', ''),
+                "date": found_article.get('date', ''),
+                "journal": found_article.get('journal', '')
+            }
+            matched_articles.append(cleaned_article)
+        else:
+            print(f"❌ NO MATCH FOUND for title: {reference_title}")
+            if found_article:
+                print(f"Best candidate: {found_article.get('title', 'N/A')} (Score: {best_match_score:.2f})")
+        
+        print()
+    
+    return matched_articles
 def normalize_citation(citation):
     # Remove the citation number at the beginning, if present
     citation = re.sub(r'^\s*\[?\d+\.?\]?\s*', '', str(citation))

@@ -119,15 +119,35 @@ function parseCitation(citation) {
 
 
 /**
- * Formats references in the given output as clickable links.
+ * Formats references from the stored references content as clickable links.
  *
- * @param {string} output - The output containing references.
  * @return {string} The formatted references as a string.
  */
-const formatReferences = (output) => {
-    const citations = JSON.parse(localStorage.getItem('citations'));
-    const citationObj = JSON.parse(localStorage.getItem('referenceObject'));
-    const references = extractReferences(output);
+const formatReferences = () => {
+    // Get the stored references content
+    const referencesContent = localStorage.getItem('referencesContent');
+    if (!referencesContent) {
+        return 'No references available.';
+    }
+
+    // Safely parse JSON with null checks
+    const citationsData = localStorage.getItem('citations');
+    const referenceData = localStorage.getItem('referenceObject');
+    
+    if (!citationsData || !referenceData) {
+        return 'No references available.';
+    }
+
+    let citations, citationObj;
+    try {
+        citations = JSON.parse(citationsData);
+        citationObj = JSON.parse(referenceData);
+    } catch (e) {
+        console.error('Error parsing citation data:', e);
+        return 'Error loading references.';
+    }
+
+    const references = extractReferences(referencesContent);
     if (references.length === 0) {
         return 'No references available.';
     }
@@ -144,24 +164,21 @@ const formatReferences = (output) => {
             }
             seenReferences.add(normalizedRef);
 
-            const citation = findCitation(ref, citations);
+            // Since citations_obj is an array, find the citation by index
+            const refIndex = normalizedRef - 1; // Convert to 0-based index
+            if (refIndex < 0 || refIndex >= citationObj.length) {
+                return null;
+            }
+
+            const citation = citationObj[refIndex];
             if (!citation) {
                 return null;
             }
 
-            // Check if citationObj[citation] exists before accessing it
-            if (!citationObj[citation]) {
-                return null;
-            }
+            const citationToDisplay = `<strong>${ref} ${citation.title}</br>${citation.author_name}<br>${citation.journal}</strong>`;
 
-            const pmcid = citationObj[citation]["PMCID"];
-            const fullText = pmcid !== 'None';
-            const analysisText = getAnalysisText(fullText);
-
-            const [authors, title, journal] = parseCitation(citation);
-            const citationToDisplay = `<strong>${ref} ${title}</br>${authors}<br>${journal}</strong>`;
-
-            return `<a href="reference.html?ref=${ref}" target="_blank">${citationToDisplay}</a> - ${analysisText}`;
+            // Pass the array index instead of the reference number for proper mapping
+            return `<a href="reference.html?ref=${refIndex}" target="_blank">${citationToDisplay}</a>`;
         })
         .filter(Boolean)
         .join('<br><br>');
@@ -288,21 +305,10 @@ const generatePDF = () => {
         // Get the current answer and question
         const question = document.getElementById('question').value.trim();
         const rawOutput = localStorage.getItem("rawOutput");
-        const citationObj = localStorage.getItem('referenceObject');
         
         if (!rawOutput) {
             alert('No answer available to download. Please generate an answer first.');
             return;
-        }
-
-        // Parse citation object if it exists
-        let parsedCitationObj = {};
-        try {
-            if (citationObj) {
-                parsedCitationObj = JSON.parse(citationObj);
-            }
-        } catch (e) {
-            console.warn('Could not parse citation object:', e);
         }
 
         // Create PDF document
@@ -424,54 +430,7 @@ const generatePDF = () => {
         doc.setFont("helvetica", "normal");
         addFormattedText(rawOutput, margin);
 
-        // Add citation summaries if available
-        if (Object.keys(parsedCitationObj).length > 0) {
-            doc.addPage();
-            y = 20;
-            doc.setFontSize(16);
-            doc.setFont("helvetica", "bold");
-            doc.text("References", margin, y);
-            y += 20;
 
-            Object.entries(parsedCitationObj).forEach(([citation, data], index) => {
-                if (y > pageHeight - 40) {
-                    doc.addPage();
-                    y = 20;
-                }
-
-                doc.setFontSize(12);
-                doc.setFont("helvetica", "bold");
-                doc.text(`Reference ${index + 1}:`, margin, y);
-                y += 8;
-                
-                doc.setFont("helvetica", "normal");
-                doc.setFontSize(10);
-                
-                if (data.Summary) {
-                    const summaryLines = doc.splitTextToSize(data.Summary, maxWidth);
-                    summaryLines.forEach(line => {
-                        doc.text(line, margin, y);
-                        y += 6;
-                    });
-                    y += 5;
-                }
-                
-                if (data.PMID && data.PMID !== 'None') {
-                    doc.text(`PMID: ${data.PMID}`, margin, y);
-                    y += 6;
-                }
-                
-                if (data.URL && data.URL !== 'None') {
-                    const urlLines = doc.splitTextToSize(`URL: ${data.URL}`, maxWidth);
-                    urlLines.forEach(line => {
-                        doc.text(line, margin, y);
-                        y += 6;
-                    });
-                }
-                
-                y += 10;
-            });
-        }
 
         // Generate filename with date and time
         const timestamp = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -514,13 +473,12 @@ async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubme
             const sessionId = data.session_id;
 
             answerElement.innerText += `Got session_id: ${sessionId}\nAnalyzing the user question...\n`;
-
             const eventSource = new EventSource(`${baseURL}/sse?session_id=${sessionId}`);
             eventSource.onmessage = (event) => {
-                const data = JSON.parse(event.data);
+                const data = JSON.parse(event.data);                   
+                console.log("data: " + data);
                 if (data.update) {
                     answerElement.innerText += `${data.update}\n`;
-
                     if (data.update.end_output) {
                         console.log("Storing the generated answer...");
                         localStorage.setItem('generatedAnswer', JSON.stringify(data.update)); // Store answer
@@ -552,26 +510,86 @@ async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubme
  * @return {Promise<string>} The answer.
  */
 const getAnswer = async (question) => {
+    console.log("getting answer");
     // **Check if an answer was already generated and stored**
     const storedAnswer = localStorage.getItem('generatedAnswer');
     if (storedAnswer) {
         const parsedAnswer = JSON.parse(storedAnswer);
         let output = parsedAnswer.end_output;
-        output = output.replace(/(^|\n)(\d+)\.\s/g, '\n\n$2. ');
         
-        // Store the raw output for PDF generation
+        // Split the output at "References:" to separate main content from references
+        const referenceMarkers = [
+            "References:", 
+            "References", 
+            "Reference:", 
+            "### References", 
+            "### References:", 
+            "#### References", 
+            "#### References:", 
+            "**References:**", 
+            "**References**:", 
+            "**References**", 
+            "Reference"
+        ];
+        
+        let mainContent = output;
+        let referencesContent = '';
+        
+        // Find the first matching reference marker and split there
+        for (const marker of referenceMarkers) {
+            if (output.includes(marker)) {
+                const splitIndex = output.indexOf(marker);
+                mainContent = output.substring(0, splitIndex).trim();
+                referencesContent = output.substring(splitIndex).trim();
+                break;
+            }
+        }
+        
+        // Extract disclaimer from references content and add it back to main content
+        let disclaimer = '';
+        if (referencesContent) {
+            // Look for disclaimer patterns
+            const disclaimerPatterns = [
+                /\*\*Disclaimer:\*\*.*$/m,
+                /Disclaimer:.*$/m,
+                /\*\*Disclaimer\*\*.*$/m,
+                /Note:.*$/m
+            ];
+            
+            for (const pattern of disclaimerPatterns) {
+                const disclaimerMatch = referencesContent.match(pattern);
+                if (disclaimerMatch) {
+                    disclaimer = disclaimerMatch[0];
+                    // Remove disclaimer from references content
+                    referencesContent = referencesContent.replace(pattern, '').trim();
+                    break;
+                }
+            }
+        }
+        
+        // Apply formatting to main content
+        mainContent = mainContent.replace(/(^|\n)(\d+)\.\s/g, '\n\n$2. ');
+        
+        // Add disclaimer back to main content if found
+        if (disclaimer) {
+            mainContent += '\n\n' + disclaimer;
+        }
+        
+        // Store the raw output for PDF generation (full content)
         localStorage.setItem('rawOutput', output);
+        
+        // Store the references content separately
+        localStorage.setItem('referencesContent', referencesContent);
         
         // Store the citations and reference data
         const citations_obj = parsedAnswer.citations_obj;
-        const allArticles = parsedAnswer.relevant_articles;
-        let citations = parsedAnswer;
-        citations = JSON.stringify(citations.citations);
-
+        
+        // Since the structure only has end_output and citations_obj, we need to handle this properly
         localStorage.setItem('referenceObject', JSON.stringify(citations_obj));
-        localStorage.setItem('citations', citations);
-        localStorage.setItem('allArticles', JSON.stringify(allArticles));
-        return output;
+        localStorage.setItem('citations', JSON.stringify(citations_obj));
+        localStorage.setItem('allArticles', JSON.stringify(citations_obj));
+        
+        return mainContent;
     }
 
     return 'No stored answer found';
@@ -720,7 +738,7 @@ async function handleProcessQuery(question) {
             // **Update the UI with the answer**
             resultsElement.style.display = 'flex';
             const formattedAnswer = formatText(answer);
-            const formattedReferences = formatReferences(answer);
+            const formattedReferences = formatReferences();
             function decodeHTML(html) {
                 const txt = document.createElement("textarea");
                 txt.innerHTML = html;

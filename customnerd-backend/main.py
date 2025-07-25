@@ -36,7 +36,6 @@ from openai_prompts import *
 logging.basicConfig(level=logging.INFO)
 
 update_queues = defaultdict(asyncio.Queue)
-
 app = FastAPI()
 
 app.add_middleware(
@@ -178,7 +177,6 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         _, _, query_list = query_generation(input_text)
         print("Generated Article Database queries:", query_list)
         loop.run_until_complete(send_update(unique_id, "5 search queries generated. Collecting articles from Article Database..."))
-
         db_articles = collect_articles(query_list)
         if search_id and id_list:
             db_articles = [item for item in db_articles if item['MedlineCitation']['PMID'] not in id_list]
@@ -222,63 +220,37 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     else:
         loop.run_until_complete(send_update(unique_id, f"Classified relevant articles. "))
 
-    # Step 5: Process Relevant Articles
-    # start_processing_time = time.time()
-    # print("Processing relevant articles concurrently...")
-    # processed_summaries = concurrent_article_processing(relevant_items)
-    # end_processing_time = time.time()
-    # print(f"Processed {len(processed_summaries)} articles.")
-    
-    # print("Articles Processed:", processed_summaries)
-    # Save processed database articles to a file for debugging
-    # with open(f"processed_articles_{unique_id}.json", "w") as f:
-    #     json.dump(processed_summaries, f, indent=2)
 
     if search_doc and doc_articles:
         relevant_items.extend(doc_articles)
 
     # Step 6: Generate Final Response
     all_relevant_items = relevant_items
+    # Write all relevant items to a file for debugging/inspection
+    try:
+        with open(f"all_relevant_items_{unique_id}.json", "w", encoding="utf-8") as f:
+            import json
+            json.dump(all_relevant_items, f, indent=2, ensure_ascii=False)
+        print(f"Saved all relevant items to all_relevant_items_{unique_id}.json")
+    except Exception as e:
+        print(f"Error writing all relevant items to file: {str(e)}")
     print(f"Synthesizing final response for {len(all_relevant_items)} articles...")
     loop.run_until_complete(send_update(unique_id, f"Synthesizing final response..."))
     all_relevant_items = trim_relevant_articles_by_token_limit(all_relevant_items, input_text)
     final_result = generate_final_response(all_relevant_items, input_text)
     loop.run_until_complete(send_update(unique_id, "Generated final response..."))
-
-    # Step 7: Extract Citations
-    print("Extracting citations from final output...")
-    try:    
-        main_result, extracted_citations = split_end_output(final_result)
-        extracted_citations = [citation for citation in extracted_citations if citation.strip() and not citation.strip() == "**"]
-        print("Extracted citations:", extracted_citations)
-    except Exception as e:
-        print(f"Error during split_end_output: {str(e)}")
-        main_result, extracted_citations = final_result, []
-
-    # Step 8: Match Citations with Articles
-    try:
-        print("Matching citations with articles...")
-        matched_citations = match_citations_with_articles(extracted_citations, all_relevant_items)
-        print("Updated Citations:", matched_citations)
-    except Exception as e:
-        print(f"Error during match_citations_with_articles: {str(e)}")
-        matched_citations = extracted_citations
-
+    citation_generation = collect_referenced_articles(all_relevant_items, final_result)
     # Step 9: Validate Citations Output
     try:
         result_object = {
             "end_output": final_result,
-            "relevant_articles": replace_invalid_values(all_relevant_items),
-            "citations_obj": replace_invalid_values(matched_citations),
-            "citations": replace_invalid_values(extracted_citations),
+            "citations_obj": replace_invalid_values(citation_generation)
         }
     except Exception as e:
         print(f"Error in result_object creation: {str(e)}")
         result_object = {
             "end_output": final_result,
-            "relevant_articles": replace_invalid_values(all_relevant_items),
             "citations_obj": ["Not Found"],
-            "citations": ["Not Found"]
         }
 
     loop.run_until_complete(send_update(unique_id, result_object))
