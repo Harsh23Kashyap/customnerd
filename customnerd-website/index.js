@@ -116,7 +116,66 @@ function parseCitation(citation) {
     return [authors, title, journal];
 }
 
-
+/**
+ * Formats raw reference text by converting URLs to hyperlinks and improving formatting
+ *
+ * @param {string} rawText - The raw reference text to format
+ * @return {string} The formatted reference text with hyperlinks
+ */
+const formatRawReferences = (rawText) => {
+    if (!rawText || !rawText.trim()) {
+        return '';
+    }
+    
+    let formattedText = rawText.trim();
+    
+    // Convert URLs to hyperlinks - matches http/https URLs
+    formattedText = formattedText.replace(
+        /(https?:\/\/[^\s<>"]+)/gi,
+        '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
+    );
+    
+    // Format reference numbers [1], [2], etc. to be bold
+    formattedText = formattedText.replace(
+        /(\[\d+\])/g,
+        '<strong>$1</strong>'
+    );
+    
+    // Format numbered references like "1.", "2.", etc. to be bold
+    formattedText = formattedText.replace(
+        /^(\d+\.)\s/gm,
+        '<strong>$1</strong> '
+    );
+    
+    // Add proper line breaks between different references
+    // Split by newlines and process each line
+    const lines = formattedText.split(/\r?\n/);
+    const processedLines = lines.map(line => {
+        line = line.trim();
+        if (!line) return '';
+        
+        // If line starts with a reference number, add extra spacing
+        if (/^(\[\d+\]|\d+\.)/.test(line)) {
+            return line;
+        }
+        
+        return line;
+    }).filter(line => line !== '');
+    
+    // Join lines with proper spacing
+    formattedText = processedLines.join('<br><br>');
+    
+    // Format quoted titles to be italic
+    formattedText = formattedText.replace(
+        /"([^"]+)"/g,
+        '<em>"$1"</em>'
+    );
+    
+    // Clean up multiple spaces
+    formattedText = formattedText.replace(/\s+/g, ' ');
+    
+    return formattedText;
+};
 
 /**
  * Formats references from the stored references content as clickable links.
@@ -130,11 +189,27 @@ const formatReferences = () => {
         return 'No references available.';
     }
 
+    // Check if referencesContent is our fallback message
+    if (referencesContent === "No references to be shown.") {
+        return 'No references to be shown.';
+    }
+
     // Safely parse JSON with null checks
     const citationsData = localStorage.getItem('citations');
     const referenceData = localStorage.getItem('referenceObject');
     
     if (!citationsData || !referenceData) {
+        // Check if we have any content in referencesContent that we can display
+        if (referencesContent.trim()) {
+            // Remove reference headers and see if there's any meaningful content
+            const contentWithoutHeaders = referencesContent
+                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
+                .trim();
+            
+            if (contentWithoutHeaders) {
+                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
+            }
+        }
         return 'No references available.';
     }
 
@@ -144,12 +219,48 @@ const formatReferences = () => {
         citationObj = JSON.parse(referenceData);
     } catch (e) {
         console.error('Error parsing citation data:', e);
+        // Fallback: try to display raw referencesContent if it exists and has meaningful content
+        if (referencesContent && referencesContent.trim()) {
+            const contentWithoutHeaders = referencesContent
+                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
+                .trim();
+            
+            if (contentWithoutHeaders) {
+                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
+            }
+        }
         return 'Error loading references.';
     }
 
     const references = extractReferences(referencesContent);
     if (references.length === 0) {
+        // Check if referencesContent has any meaningful content to display
+        if (referencesContent && referencesContent.trim()) {
+            const contentWithoutHeaders = referencesContent
+                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
+                .trim();
+            
+            if (contentWithoutHeaders && contentWithoutHeaders.length > 5) {
+                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
+            }
+        }
         return 'No references available.';
+    }
+
+    // Ensure citationObj is an array
+    if (!Array.isArray(citationObj)) {
+        console.error('Citation object is not an array:', citationObj);
+        // Try to display raw references content if available
+        if (referencesContent && referencesContent.trim()) {
+            const contentWithoutHeaders = referencesContent
+                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
+                .trim();
+            
+            if (contentWithoutHeaders) {
+                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
+            }
+        }
+        return 'Error loading references.';
     }
 
     const seenReferences = new Set();
@@ -182,6 +293,20 @@ const formatReferences = () => {
         })
         .filter(Boolean)
         .join('<br><br>');
+
+    if (!referenceList || referenceList.trim() === '') {
+        // Final fallback: try to display the raw referencesContent
+        if (referencesContent && referencesContent.trim()) {
+            const contentWithoutHeaders = referencesContent
+                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
+                .trim();
+            
+            if (contentWithoutHeaders) {
+                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
+            }
+        }
+        return 'No references available.';
+    }
 
     return `<b>References:</b><br><br> ${referenceList}`;
 };
@@ -543,6 +668,36 @@ const getAnswer = async (question) => {
                 referencesContent = output.substring(splitIndex).trim();
                 break;
             }
+        }
+        
+        // Check if referencesContent actually contains meaningful references
+        let hasActualReferences = false;
+        if (referencesContent) {
+            // Extract references to see if there are any actual numbered references
+            const extractedRefs = extractReferences(referencesContent);
+            hasActualReferences = extractedRefs && extractedRefs.length > 0;
+            
+            // If no actual references found, check if we just have headers/text without numbers
+            if (!hasActualReferences) {
+                // Check if referencesContent has any substantial content beyond just headers
+                const contentWithoutHeaders = referencesContent
+                    .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
+                    .trim();
+                
+                // If there's meaningful content even without numbered references, keep it
+                if (contentWithoutHeaders && contentWithoutHeaders.length > 10) {
+                    hasActualReferences = true;
+                }
+            }
+        }
+        
+        // If no meaningful references found, set referencesContent to indicate no references
+        if (!hasActualReferences) {
+            if (referencesContent) {
+                // Log what we removed for debugging
+                console.log("Removed reference section (no actual references found):", referencesContent);
+            }
+            referencesContent = "No references to be shown.";
         }
         
         // Extract disclaimer from references content and add it back to main content

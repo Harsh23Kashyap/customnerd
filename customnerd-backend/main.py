@@ -232,7 +232,9 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     all_relevant_items = trim_relevant_articles_by_token_limit(all_relevant_items, input_text)
     final_result = generate_final_response(all_relevant_items, input_text)
     loop.run_until_complete(send_update(unique_id, "Generated final response..."))
-    citation_generation = collect_referenced_articles(all_relevant_items, final_result)
+    print("Passing all relevant items to collect_referenced_articles...")
+    citation_generation = print_referenced_articles(final_result, all_relevant_items)
+    print("Citation Generation:", citation_generation)
     # Step 9: Validate Citations Output
     try:
         result_object = {
