@@ -66,6 +66,8 @@ def health_check():
     return {"status": "healthy"}
 
 
+
+
 @app.get("/check_valid/{question:str}")
 async def check_valid(question:str):
    question_validity = determine_question_validity(question)
@@ -370,10 +372,26 @@ async def fetch_env_config():
 
         # Parse the content into a dictionary
         config = {}
+        optional_keys = []
+        
         for line in content:
-            if line.strip() and not line.startswith('#'):
-                key, value = line.strip().split('=', 1)
-                config[key] = value.strip().strip('"')
+            line = line.strip()
+            if line and not line.startswith('#'):
+                # Handle malformed lines by finding the first '=' sign
+                if '=' in line:
+                    parts = line.split('=', 1)
+                    if len(parts) == 2:
+                        key = parts[0].strip()
+                        value = parts[1].strip().strip('"')
+                        config[key] = value
+                        
+                        # Mark all API keys except OPENAI_API_KEY as optional
+                        if key != 'OPENAI_API_KEY':
+                            optional_keys.append(key)
+
+        # Add metadata about which keys are optional
+        config['_optional_keys'] = optional_keys
+        config['_required_keys'] = ['OPENAI_API_KEY']
 
         return config
 
@@ -385,35 +403,32 @@ async def fetch_env_config():
 @app.post("/update_env_config")
 async def update_env_config(config: dict):
     try:
-        # Read the current variables.env file
-        with open('variables.env', 'r', encoding='utf-8') as file:
-            content = file.readlines()
-
-        # Create a dictionary from the current content
-        current_config = {}
-        for line in content:
-            if line.strip() and not line.startswith('#'):
-                key, value = line.strip().split('=', 1)
-                current_config[key] = value.strip('"')
-
+        # Remove metadata keys from the input config
+        config = {k: v for k, v in config.items() if not k.startswith('_')}
+        
         # Trim all the keys of white space in the input config
-        current_config = {key.strip(): value for key, value in config.items()}
-        # Update the dictionary with new values from the input config
-        for key, value in config.items():
-            trimmed_key = key.strip()
-            if trimmed_key in current_config:
-                current_config[trimmed_key] = value.strip()
-
-        # Write the updated content back to the variables.env file
+        trimmed_config = {key.strip(): value for key, value in config.items()}
+        
+        # Write the updated content directly to the variables.env file
         with open('variables.env', 'w', encoding='utf-8') as file:
-            for key, value in current_config.items():
+            for key, value in trimmed_config.items():
                 file.write(f'{key}="{value}"\n')
-                print(f'{key}="{value}"')
+        
+        # Reload environment variables
+        try:
+            from dotenv import load_dotenv
+            load_dotenv('variables.env', override=True)
+            
+            # Reinitialize OpenAI client
+            from helper_functions import reinitialize_openai_client
+            reinitialize_openai_client()
+        except Exception as reload_error:
+            print(f"Warning: Could not reload environment variables: {reload_error}")
+        
         return {"status": "success", "message": "Environment configuration updated successfully"}
 
     except Exception as e:
         logging.error(f"Error updating environment config: {str(e)}")
-        print(f"Error updating environment config: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Could not update environment configuration: {str(e)}")
 
 

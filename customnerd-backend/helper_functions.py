@@ -59,8 +59,27 @@ import textwrap
 MAX_RETRIES = 3            # network / rate-limit retries
 BACKOFF_SECS = 2           # exponential back-off base
 
+# Initialize OpenAI client with API key from environment
+api_key = os.getenv('OPENAI_API_KEY')
+if not api_key:
+    print("Warning: OPENAI_API_KEY not found in environment variables")
+    client = None
+else:
+    client = OpenAI(api_key=api_key)
 
-client = OpenAI()
+def reinitialize_openai_client():
+    """
+    Reinitialize the OpenAI client with the current environment variables.
+    This is useful when the API key is updated through the web interface.
+    """
+    global client
+    api_key = os.getenv('OPENAI_API_KEY')
+    if not api_key:
+        print("Warning: OPENAI_API_KEY not found in environment variables")
+        client = None
+    else:
+        client = OpenAI(api_key=api_key)
+        print("OpenAI client reinitialized successfully")
 
 """# Step1. Evaluate Question Validity
 We do not answer questions related to meal-planning or recipe creation.
@@ -78,6 +97,9 @@ def determine_question_validity(query):
     Returns:
     - question_validity (str): "True", "False - Recipe", or "False - Animal".
     """
+    if not client:
+        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
+    
     valid_question_response = client.chat.completions.create(
         model="gpt-4-turbo",
         messages=[
@@ -111,6 +133,8 @@ def query_generation(query):
     - query_contention (str): A list of 4 queries to represent the top points of contention around the topic.
     - query_list (list): A list of all 5 queries generated.
     """
+    if not client:
+        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
 
     #### GENERAL QUERY
     general_query_response = client.chat.completions.create(
@@ -169,6 +193,10 @@ def _retryable_openai_call(*, messages, temperature=0.3, top_p=1.0,
     Wrapper that retries transient OpenAI errors (RateLimitError, APIError, Timeout).
     Always returns the raw `content` string; never raises upwards.
     """
+    if not client:
+        logging.error("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
+        return ""
+    
     for attempt in range(MAX_RETRIES):
         try:
             resp = client.chat.completions.create(
@@ -285,6 +313,10 @@ def _retryable_openai_call(
     response_format: Optional[Dict[str, str]] = None
 ) -> str:
     """OpenAI call with retries; never re-raises."""
+    if not client:
+        logging.error("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
+        return ""
+    
     for attempt in range(MAX_RETRIES):
         try:
             resp = client.chat.completions.create(
@@ -1105,6 +1137,8 @@ def generate_final_response(all_relevant_articles, query):
     Returns:
     - final_output (str): Final response to the user question.
     """
+    if not client:
+        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
 
     # Format the system prompt with examples
     # system_prompt_response = FINAL_RESPONSE_PROMPT.format(
@@ -1409,6 +1443,9 @@ def generate_code_from_content(article_content: str, type: str):
     Returns:
     - str: The generated summary of the article
     """
+    if not client:
+        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
+    
     try:
         response = client.chat.completions.create(
             model="gpt-4-turbo",
@@ -1454,6 +1491,9 @@ def generate_prompt_from_content(article_content: str, prompt_type: str):
     Returns:
     - str: The generated prompt based on the content and type
     """
+    if not client:
+        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
+    
     try:
         # Select the appropriate prompt and example based on type
         if prompt_type == "abstract":

@@ -1239,3 +1239,132 @@ body {
 #delete_state_container {
     transition: all 0.3s ease;
 }
+
+/* Optional and Required field indicators */
+.optional-indicator {
+    color: #6c757d !important;
+    font-size: 0.9em !important;
+    font-weight: normal !important;
+    font-style: italic;
+}
+
+.required-indicator {
+    color: #dc3545 !important;
+    font-size: 0.9em !important;
+    font-weight: normal !important;
+}
+
+/* Style for optional input fields */
+input[placeholder*="Optional"] {
+    border-left: 3px solid #6c757d;
+}
+
+/* Style for required input fields */
+input[placeholder*="Required"] {
+    border-left: 3px solid #dc3545;
+}
+
+/* Hover effects for optional fields */
+input[placeholder*="Optional"]:focus {
+    border-color: #6c757d;
+    box-shadow: 0 0 0 0.2rem rgba(108, 117, 125, 0.25);
+}
+
+/* Hover effects for required fields */
+input[placeholder*="Required"]:focus {
+    border-color: #dc3545;
+    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+}
+
+/* Predefined API key buttons */
+.predefined-key-btn {
+    transition: all 0.3s ease !important;
+    border: 1px solid !important;
+    cursor: pointer !important;
+    text-align: left !important;
+    padding: 8px 12px !important;
+    border-radius: 4px !important;
+    background-color: #f8f9fa !important;
+    color: #495057 !important;
+}
+
+.predefined-key-btn:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
+    border-color: #007bff !important;
+}
+
+.predefined-key-btn:active {
+    transform: translateY(0) !important;
+}
+
+/* Specific colors for different predefined keys */
+.predefined-key-btn[onclick*="NCBI_API_KEY"] {
+    background-color: #e3f2fd !important;
+    border-color: #bbdefb !important;
+}
+
+.predefined-key-btn[onclick*="NCBI_API_KEY"]:hover {
+    background-color: #bbdefb !important;
+    border-color: #1976d2 !important;
+}
+
+.predefined-key-btn[onclick*="ELSEVIER_API_KEY"] {
+    background-color: #e8f5e8 !important;
+    border-color: #c8e6c9 !important;
+}
+
+.predefined-key-btn[onclick*="ELSEVIER_API_KEY"]:hover {
+    background-color: #c8e6c9 !important;
+    border-color: #388e3c !important;
+}
+
+.predefined-key-btn[onclick*="SPRINGER_API_KEY"] {
+    background-color: #fff3e0 !important;
+    border-color: #ffcc80 !important;
+}
+
+.predefined-key-btn[onclick*="SPRINGER_API_KEY"]:hover {
+    background-color: #ffcc80 !important;
+    border-color: #f57c00 !important;
+}
+
+.predefined-key-btn[onclick*="WILEY_API_KEY"] {
+    background-color: #fce4ec !important;
+    border-color: #f8bbd9 !important;
+}
+
+.predefined-key-btn[onclick*="WILEY_API_KEY"]:hover {
+    background-color: #f8bbd9 !important;
+    border-color: #c2185b !important;
+}
+
+.predefined-key-btn[onclick*="OXFORD_API_KEY"] {
+    background-color: #f3e5f5 !important;
+    border-color: #e1bee7 !important;
+}
+
+.predefined-key-btn[onclick*="OXFORD_API_KEY"]:hover {
+    background-color: #e1bee7 !important;
+    border-color: #7b1fa2 !important;
+}
+
+.predefined-key-btn[onclick*="OXFORD_APP_HEADER"] {
+    background-color: #e0f2f1 !important;
+    border-color: #b2dfdb !important;
+}
+
+.predefined-key-btn[onclick*="OXFORD_APP_HEADER"]:hover {
+    background-color: #b2dfdb !important;
+    border-color: #00695c !important;
+}
+
+.predefined-key-btn[onclick*="ENTREZ_EMAIL"] {
+    background-color: #f0f8ff !important;
+    border-color: #87ceeb !important;
+}
+
+.predefined-key-btn[onclick*="ENTREZ_EMAIL"]:hover {
+    background-color: #87ceeb !important;
+    border-color: #4682b4 !important;
+}

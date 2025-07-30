@@ -390,6 +390,14 @@ async function loadEnvConfig() {
         // Clear custom API keys array
         customApiKeys = [];
         
+        // Extract metadata about optional and required keys
+        const optionalKeys = initialEnvConfig._optional_keys || [];
+        const requiredKeys = initialEnvConfig._required_keys || [];
+        
+        // Remove metadata from the config
+        delete initialEnvConfig._optional_keys;
+        delete initialEnvConfig._required_keys;
+        
         for (const key in initialEnvConfig) {
             if (initialEnvConfig.hasOwnProperty(key)) {
                 const trimmedKey = key.trim();
@@ -398,39 +406,88 @@ async function loadEnvConfig() {
                     delete initialEnvConfig[key];
                 }
                 
-                // Check if this is a custom API key (not one of the predefined ones)
+                // Check if this is a predefined API key (not OpenAI)
                 const predefinedKeys = [
-                    'NCBI_API_KEY', 'OPENAI_API_KEY', 'ELSEVIER_API_KEY', 
-                    'SPRINGER_API_KEY', 'WILEY_API_KEY', 'ENTREZ_EMAIL', 
-                    'OXFORD_API_KEY', 'OXFORD_APP_HEADER'
+                    'NCBI_API_KEY', 'ELSEVIER_API_KEY', 'SPRINGER_API_KEY', 
+                    'WILEY_API_KEY', 'OXFORD_API_KEY', 'OXFORD_APP_HEADER', 'ENTREZ_EMAIL'
                 ];
                 
-                if (!predefinedKeys.includes(trimmedKey)) {
+                if (predefinedKeys.includes(trimmedKey)) {
+                    // This is a predefined API key - add it to custom keys
+                    customApiKeys.push({
+                        name: trimmedKey,
+                        value: initialEnvConfig[trimmedKey],
+                        isPredefined: true
+                    });
+                } else if (trimmedKey !== 'OPENAI_API_KEY') {
                     // This is a custom API key
                     customApiKeys.push({
                         name: trimmedKey,
-                        value: initialEnvConfig[trimmedKey]
+                        value: initialEnvConfig[trimmedKey],
+                        isPredefined: false
                     });
                 }
             }
         }
         
-        // Set values for predefined keys
-        document.getElementById('NCBI_API_KEY').value = initialEnvConfig['NCBI_API_KEY'.trim()] || '';
+        // Set values for required keys only (only OpenAI now)
         document.getElementById('OPENAI_API_KEY').value = initialEnvConfig['OPENAI_API_KEY'.trim()] || '';
-        document.getElementById('ELSEVIER_API_KEY').value = initialEnvConfig['ELSEVIER_API_KEY'.trim()] || '';
-        document.getElementById('SPRINGER_API_KEY').value = initialEnvConfig['SPRINGER_API_KEY'.trim()] || '';
-        document.getElementById('WILEY_API_KEY').value = initialEnvConfig['WILEY_API_KEY'.trim()] || '';
-        document.getElementById('ENTREZ_EMAIL').value = initialEnvConfig['ENTREZ_EMAIL'.trim()] || '';
-        document.getElementById('OXFORD_API_KEY').value = initialEnvConfig['OXFORD_API_KEY'.trim()] || '';
-        document.getElementById('OXFORD_APP_HEADER').value = initialEnvConfig['OXFORD_APP_HEADER'.trim()] || '';
         
-        // Render custom API keys
+        // Render custom API keys (including predefined ones)
         renderCustomApiKeys();
     } catch (error) {
         console.error('Error loading environment config:', error);
         showNotification('error', 'Error loading environment configuration.');
     }
+}
+
+// Function to update UI indicators for optional fields
+function updateOptionalFieldIndicators(optionalKeys, requiredKeys) {
+    // Add optional indicator to optional API key fields
+    optionalKeys.forEach(key => {
+        const inputElement = document.getElementById(key);
+        if (inputElement) {
+            // Add optional indicator to the label
+            const labelElement = inputElement.previousElementSibling?.previousElementSibling;
+            if (labelElement && !labelElement.querySelector('.optional-indicator')) {
+                const optionalSpan = document.createElement('span');
+                optionalSpan.className = 'optional-indicator';
+                optionalSpan.textContent = ' (Optional)';
+                optionalSpan.style.color = '#6c757d';
+                optionalSpan.style.fontSize = '0.9em';
+                optionalSpan.style.fontWeight = 'normal';
+                labelElement.appendChild(optionalSpan);
+            }
+            
+            // Add placeholder text to indicate it's optional
+            if (!inputElement.placeholder) {
+                inputElement.placeholder = 'Optional - Leave empty if not needed';
+            }
+        }
+    });
+    
+    // Add required indicator to required fields
+    requiredKeys.forEach(key => {
+        const inputElement = document.getElementById(key);
+        if (inputElement) {
+            // Add required indicator to the label
+            const labelElement = inputElement.previousElementSibling?.previousElementSibling;
+            if (labelElement && !labelElement.querySelector('.required-indicator')) {
+                const requiredSpan = document.createElement('span');
+                requiredSpan.className = 'required-indicator';
+                requiredSpan.textContent = ' (Required)';
+                requiredSpan.style.color = '#dc3545';
+                requiredSpan.style.fontSize = '0.9em';
+                requiredSpan.style.fontWeight = 'normal';
+                labelElement.appendChild(requiredSpan);
+            }
+            
+            // Add placeholder text to indicate it's required
+            if (!inputElement.placeholder) {
+                inputElement.placeholder = 'Required - Please enter your API key';
+            }
+        }
+    });
 }
 
 // Function to render custom API keys in the container
@@ -439,32 +496,170 @@ function renderCustomApiKeys() {
     container.innerHTML = '';
     
     if (customApiKeys.length === 0) {
-        container.innerHTML = '<p style="color: #666; font-style: italic;">No custom API keys added yet.</p>';
+        container.innerHTML = '<p style="color: #666; font-style: italic;">No custom API keys added yet. Use the buttons above to add predefined keys or create your own.</p>';
         return;
     }
     
-    customApiKeys.forEach((key, index) => {
-        const keyElement = document.createElement('div');
-        keyElement.className = 'custom-api-key-item';
-        keyElement.style.display = 'flex';
-        keyElement.style.alignItems = 'center';
-        keyElement.style.marginBottom = '10px';
-        keyElement.style.padding = '10px';
-        keyElement.style.backgroundColor = '#f5f5f5';
-        keyElement.style.borderRadius = '4px';
+    // Separate predefined and custom keys
+    const predefinedKeys = customApiKeys.filter(key => key.isPredefined);
+    const customKeys = customApiKeys.filter(key => !key.isPredefined);
+    
+    // Render predefined keys first
+    if (predefinedKeys.length > 0) {
+        const predefinedSection = document.createElement('div');
+        predefinedSection.style.marginBottom = '20px';
+        predefinedSection.innerHTML = '<h6 style="margin-bottom: 10px; color: #495057; border-bottom: 1px solid #dee2e6; padding-bottom: 5px;">Predefined API Keys</h6>';
         
-        keyElement.innerHTML = `
-            <div style="flex: 8;">
-                <label style="font-weight: bold;">${key.name}</label>
-                <input type="text" id="custom_key_${index}" value="${key.value}" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px;">
+        predefinedKeys.forEach((key, index) => {
+            const keyElement = createApiKeyElement(key, index, true);
+            predefinedSection.appendChild(keyElement);
+        });
+        
+        container.appendChild(predefinedSection);
+    }
+    
+    // Render custom keys
+    if (customKeys.length > 0) {
+        const customSection = document.createElement('div');
+        customSection.innerHTML = '<h6 style="margin-bottom: 10px; color: #495057; border-bottom: 1px solid #dee2e6; padding-bottom: 5px;">Custom API Keys</h6>';
+        
+        customKeys.forEach((key, index) => {
+            const keyElement = createApiKeyElement(key, index, false);
+            customSection.appendChild(keyElement);
+        });
+        
+        container.appendChild(customSection);
+    }
+}
+
+// Function to create an API key element
+function createApiKeyElement(key, index, isPredefined) {
+    const keyElement = document.createElement('div');
+    keyElement.className = 'custom-api-key-item';
+    keyElement.style.display = 'flex';
+    keyElement.style.alignItems = 'center';
+    keyElement.style.marginBottom = '10px';
+    keyElement.style.padding = '10px';
+    keyElement.style.backgroundColor = isPredefined ? '#f8f9fa' : '#f5f5f5';
+    keyElement.style.borderRadius = '4px';
+    keyElement.style.border = isPredefined ? '1px solid #dee2e6' : '1px solid #ccc';
+    
+    const displayName = key.displayName || key.name;
+    const keyType = isPredefined ? 'predefined' : 'custom';
+    
+    // Define tooltips and links for predefined keys
+    const tooltipsAndLinks = {
+        'NCBI_API_KEY': {
+            tooltip: 'NCBI API Key for PubMed/NCBI services',
+            link: 'https://support.nlm.nih.gov/kbArticle/?pn=KA-05317',
+            linkText: 'Get API Key'
+        },
+        'ELSEVIER_API_KEY': {
+            tooltip: 'Elsevier API Key for Elsevier publications',
+            link: 'https://dev.elsevier.com/apikey/manage',
+            linkText: 'Get API Key'
+        },
+        'SPRINGER_API_KEY': {
+            tooltip: 'Springer API Key for Springer publications',
+            link: 'https://dev.springernature.com/docs/quick-start/api-access/',
+            linkText: 'Get API Key'
+        },
+        'WILEY_API_KEY': {
+            tooltip: 'Wiley API Key for Wiley publications',
+            link: 'https://onlinelibrary.wiley.com/library-info/resources/text-and-datamining',
+            linkText: 'Get API Key'
+        },
+        'OXFORD_API_KEY': {
+            tooltip: 'Oxford API Key for Oxford publications',
+            link: '',
+            linkText: ''
+        },
+        'OXFORD_APP_HEADER': {
+            tooltip: 'Oxford App Header for Oxford services',
+            link: '',
+            linkText: ''
+        },
+        'ENTREZ_EMAIL': {
+            tooltip: 'Just enter your email address - no need to register for PubMed searches',
+            link: '',
+            linkText: ''
+        }
+    };
+    
+    const tooltipInfo = tooltipsAndLinks[key.name] || { tooltip: '', link: '', linkText: '' };
+    
+    keyElement.innerHTML = `
+        <div style="flex: 8;">
+            <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                <label style="font-weight: bold; color: ${isPredefined ? '#495057' : '#212529'}; margin-right: 10px;">
+                    ${displayName}
+                    ${isPredefined ? '<span style="color: #6c757d; font-size: 0.8em; font-weight: normal;"> (Predefined)</span>' : ''}
+                </label>
+                ${tooltipInfo.link ? `<a href="${tooltipInfo.link}" target="_blank" style="font-family: Arial, sans-serif; color: blue; text-decoration: underline; margin-right: 10px;">${tooltipInfo.linkText}</a>` : ''}
+                ${tooltipInfo.tooltip ? `
+                    <span style="font-family: Arial, sans-serif; color: gray; position: relative;">
+                        <i class="fas fa-question-circle" style="cursor: pointer;" onmouseover="showTooltip(this, '${tooltipInfo.tooltip}')" onmouseout="hideTooltip(this)"></i>
+                    </span>
+                ` : ''}
             </div>
-            <button type="button" onclick="removeCustomApiKey(${index})" style="flex: 1; margin-left: 10px; background-color: #dc3545; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer;">
-                <i class="fas fa-trash"></i>
-            </button>
-        `;
-        
-        container.appendChild(keyElement);
-    });
+            <input type="text" id="custom_key_${index}" value="${key.value}" 
+                   placeholder="${isPredefined ? 'Enter your ' + displayName : 'Enter your API key'}" 
+                   style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        <button type="button" onclick="removeCustomApiKey(${index})" 
+                style="flex: 1; margin-left: 10px; background-color: #dc3545; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer;">
+            <i class="fas fa-trash"></i>
+        </button>
+    `;
+    
+    return keyElement;
+}
+
+// Function to show tooltip
+function showTooltip(element, text) {
+    // Remove any existing tooltip
+    const existingTooltip = document.querySelector('.custom-tooltip');
+    if (existingTooltip) {
+        existingTooltip.remove();
+    }
+    
+    const tooltip = document.createElement('div');
+    tooltip.className = 'custom-tooltip';
+    tooltip.textContent = text;
+    tooltip.style.cssText = `
+        position: absolute;
+        background-color: black;
+        color: white;
+        text-align: center;
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: 12px;
+        z-index: 1000;
+        max-width: 200px;
+        word-wrap: break-word;
+        opacity: 0;
+        transition: opacity 0.3s;
+    `;
+    
+    document.body.appendChild(tooltip);
+    
+    // Position the tooltip
+    const rect = element.getBoundingClientRect();
+    tooltip.style.left = rect.left + (rect.width / 2) - (tooltip.offsetWidth / 2) + 'px';
+    tooltip.style.top = rect.top - tooltip.offsetHeight - 5 + 'px';
+    
+    // Show the tooltip
+    setTimeout(() => {
+        tooltip.style.opacity = '1';
+    }, 10);
+}
+
+// Function to hide tooltip
+function hideTooltip(element) {
+    const tooltip = document.querySelector('.custom-tooltip');
+    if (tooltip) {
+        tooltip.remove();
+    }
 }
 
 // Function to add a new custom API key
@@ -514,16 +709,9 @@ function removeCustomApiKey(index) {
 }
 
 async function updateEnvConfig() {
-    // Create the base config object with predefined keys
+    // Create the base config object with only required keys
     const updatedEnvConfig = {
-        NCBI_API_KEY: document.getElementById('NCBI_API_KEY').value,
-        OPENAI_API_KEY: document.getElementById('OPENAI_API_KEY').value,
-        ELSEVIER_API_KEY: document.getElementById('ELSEVIER_API_KEY').value,
-        SPRINGER_API_KEY: document.getElementById('SPRINGER_API_KEY').value,
-        WILEY_API_KEY: document.getElementById('WILEY_API_KEY').value,
-        ENTREZ_EMAIL: document.getElementById('ENTREZ_EMAIL').value,
-        OXFORD_API_KEY: document.getElementById('OXFORD_API_KEY').value,
-        OXFORD_APP_HEADER: document.getElementById('OXFORD_APP_HEADER').value
+        OPENAI_API_KEY: document.getElementById('OPENAI_API_KEY').value
     };
     
     // Update custom API keys from the DOM
@@ -534,10 +722,19 @@ async function updateEnvConfig() {
         }
     });
     
-    // Add custom API keys to the config object
+    // Add all custom API keys (including predefined ones) to the config object
     customApiKeys.forEach(key => {
         updatedEnvConfig[key.name] = key.value;
     });
+
+    // Validate required fields
+    const requiredFields = ['OPENAI_API_KEY'];
+    const missingFields = requiredFields.filter(field => !updatedEnvConfig[field] || updatedEnvConfig[field].trim() === '');
+    
+    if (missingFields.length > 0) {
+        showNotification('error', `Required fields missing: ${missingFields.join(', ')}`);
+        return;
+    }
 
     try {
         const response = await fetch(`${baseURL}/update_env_config`, {
@@ -559,29 +756,24 @@ async function updateEnvConfig() {
 
 function resetAllEnv() {
     if (initialEnvConfig) {
-        // Reset predefined keys
-        document.getElementById('NCBI_API_KEY').value = initialEnvConfig.NCBI_API_KEY || '';
+        // Reset only required keys
         document.getElementById('OPENAI_API_KEY').value = initialEnvConfig.OPENAI_API_KEY || '';
-        document.getElementById('ELSEVIER_API_KEY').value = initialEnvConfig.ELSEVIER_API_KEY || '';
-        document.getElementById('SPRINGER_API_KEY').value = initialEnvConfig.SPRINGER_API_KEY || '';
-        document.getElementById('WILEY_API_KEY').value = initialEnvConfig.WILEY_API_KEY || '';
-        document.getElementById('ENTREZ_EMAIL').value = initialEnvConfig.ENTREZ_EMAIL || '';
-        document.getElementById('OXFORD_API_KEY').value = initialEnvConfig.OXFORD_API_KEY || '';
-        document.getElementById('OXFORD_APP_HEADER').value = initialEnvConfig.OXFORD_APP_HEADER || '';
         
-        // Reset custom API keys
+        // Reset custom API keys (including predefined ones)
         customApiKeys = [];
         const predefinedKeys = [
-            'NCBI_API_KEY', 'OPENAI_API_KEY', 'ELSEVIER_API_KEY', 
-            'SPRINGER_API_KEY', 'WILEY_API_KEY', 'ENTREZ_EMAIL', 
-            'OXFORD_API_KEY', 'OXFORD_APP_HEADER'
+            'NCBI_API_KEY', 'ELSEVIER_API_KEY', 'SPRINGER_API_KEY', 
+            'WILEY_API_KEY', 'OXFORD_API_KEY', 'OXFORD_APP_HEADER', 'ENTREZ_EMAIL'
         ];
         
         for (const key in initialEnvConfig) {
-            if (!predefinedKeys.includes(key) && initialEnvConfig.hasOwnProperty(key)) {
+            if (key !== 'OPENAI_API_KEY' && initialEnvConfig.hasOwnProperty(key)) {
+                const isPredefined = predefinedKeys.includes(key);
                 customApiKeys.push({
                     name: key,
-                    value: initialEnvConfig[key]
+                    value: initialEnvConfig[key],
+                    isPredefined: isPredefined,
+                    displayName: isPredefined ? key.replace('_', ' ').replace('API KEY', 'API Key').replace('APP HEADER', 'App Header') : key
                 });
             }
         }
@@ -593,6 +785,29 @@ function resetAllEnv() {
     } else {
         showNotification('error', 'Cannot reset: original environment configuration not loaded.');
     }
+}
+
+// Function to add a predefined API key
+function addPredefinedApiKey(keyName, displayName) {
+    // Check if this key already exists
+    const existingKey = customApiKeys.find(key => key.name === keyName);
+    if (existingKey) {
+        showNotification('info', `${displayName} is already added.`);
+        return;
+    }
+    
+    // Add the predefined key
+    customApiKeys.push({
+        name: keyName,
+        value: '',
+        isPredefined: true,
+        displayName: displayName
+    });
+    
+    // Re-render the custom API keys
+    renderCustomApiKeys();
+    
+    showNotification('success', `${displayName} added successfully.`);
 }
 
 // Function to show a pretty notification
@@ -1522,6 +1737,8 @@ function toggleDeleteSection() {
 document.addEventListener('DOMContentLoaded', () => {
     loadSavedStates();
 });
+
+
 
 async function generateAIPrompt(promptType) {
     const button = event.currentTarget;

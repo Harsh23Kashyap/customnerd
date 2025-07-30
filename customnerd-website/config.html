@@ -563,6 +563,40 @@
     <!-- Environment Configuration Tab -->
     <div id="env-tab" class="tab-content">
         <h3>Edit Environment Configuration</h3>
+        
+        <!-- Information section about required vs optional fields -->
+        <div style="background: linear-gradient(135deg, #e3f2fd, #f3e5f5); border: 1px solid #bbdefb; border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <i class="fas fa-info-circle" style="color: #1976d2; font-size: 18px;"></i>
+                <h4 style="margin: 0; color: #1976d2;">API Key Requirements</h4>
+            </div>
+            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <h5 style="margin: 0 0 5px 0; color: #dc3545;">
+                        <i class="fas fa-exclamation-circle"></i> Required Fields
+                    </h5>
+                    <ul style="margin: 0; padding-left: 20px; color: #495057;">
+                        <li><strong>OpenAI API Key:</strong> Required for AI-powered responses</li>
+                    </ul>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <h5 style="margin: 0 0 5px 0; color: #6c757d;">
+                        <i class="fas fa-info-circle"></i> Optional Fields
+                    </h5>
+                    <ul style="margin: 0; padding-left: 20px; color: #495057;">
+                        <li><strong>Publisher API Keys:</strong> NCBI, Elsevier, Springer, Wiley, Oxford</li>
+                        <li><strong>Entrez Email:</strong> For PubMed searches (just your email address)</li>
+                        <li><strong>Custom API Keys:</strong> Add your own API keys with custom names</li>
+                    </ul>
+                </div>
+            </div>
+            <p style="margin: 10px 0 0 0; font-size: 0.9em; color: #6c757d; font-style: italic;">
+                <i class="fas fa-lightbulb"></i> 
+                <strong>Tip:</strong> You only need to provide the API keys for the services you plan to use. 
+                Use the "Custom API Keys" section below to add publisher API keys or your own custom keys.
+            </p>
+        </div>
+        
         <form id="envConfigForm">
             <!-- <div style="display: flex; align-items: center;">
                 <label for="hf_token">Hugging Face Token</label>
@@ -575,18 +609,7 @@
             </div> -->
 
             <div style="display: flex; align-items: center;">
-                <label for="NCBI_API_KEY">NCBI API Key</label>
-                <a href="https://support.nlm.nih.gov/kbArticle/?pn=KA-05317" target="_blank" style="margin-left: 10px; font-family: Arial, sans-serif; color: blue; text-decoration: underline;">Get API Key</a>
-                <button type="button" class="undo-btn" data-target="NCBI_API_KEY" onclick="resetToDefault('NCBI_API_KEY')" title="Reset to default: NCBI API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="NCBI_API_KEY">
-            </div>
-
-            <div style="display: flex; align-items: center;">
-                <label for="OPENAI_API_KEY">OpenAI API Key</label>
+                <label for="OPENAI_API_KEY">OpenAI API Key <span style="color: #dc3545; font-size: 0.9em; font-weight: normal;">(Required)</span></label>
                 <a href="https://openai.com/index/openai-api/" target="_blank" style="margin-left: 10px; font-family: Arial, sans-serif; color: blue; text-decoration: underline;">Get API Key</a>
                 <span style="margin-left: 10px; font-family: Arial, sans-serif; color: gray; position: relative;">
                     <i class="fas fa-info-circle" style="cursor: pointer;"></i>
@@ -609,92 +632,50 @@
                 </button>
             </div>
             <div class="input-group">
-                <input type="text" id="OPENAI_API_KEY">
-            </div>
-
-            <div style="display: flex; align-items: center;">
-                <label for="ELSEVIER_API_KEY">Elsevier API Key</label>
-                <a href="https://dev.elsevier.com/apikey/manage" target="_blank" style="margin-left: 10px; font-family: Arial, sans-serif; color: blue; text-decoration: underline;">Get API Key</a>
-                <button type="button" class="undo-btn" data-target="ELSEVIER_API_KEY" onclick="resetToDefault('ELSEVIER_API_KEY')" title="Reset to default: Elsevier API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="ELSEVIER_API_KEY">
-            </div>
-
-            <div style="display: flex; align-items: center;">
-                <label for="SPRINGER_API_KEY">Springer API Key</label>
-                <a href="https://dev.springernature.com/docs/quick-start/api-access/" target="_blank" style="margin-left: 10px; font-family: Arial, sans-serif; color: blue; text-decoration: underline;">Get API Key</a>
-                <button type="button" class="undo-btn" data-target="SPRINGER_API_KEY" onclick="resetToDefault('SPRINGER_API_KEY')" title="Reset to default: Springer API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="SPRINGER_API_KEY">
-            </div>
-
-            <div style="display: flex; align-items: center;">
-                <label for="WILEY_API_KEY">Wiley API Key</label>
-                <a href="https://onlinelibrary.wiley.com/library-info/resources/text-and-datamining" target="_blank" style="margin-left: 10px; font-family: Arial, sans-serif; color: blue; text-decoration: underline;">Get API Key</a>
-                <button type="button" class="undo-btn" data-target="WILEY_API_KEY" onclick="resetToDefault('WILEY_API_KEY')" title="Reset to default: Wiley API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="WILEY_API_KEY">
-            </div>
-
-            <div style="display: flex; align-items: center;">
-                <label for="ENTREZ_EMAIL">Entrez Email</label>
-                <span style="margin-left: 10px; font-family: Arial, sans-serif; color: gray; position: relative;">
-                    <i class="fas fa-question-circle" style="cursor: pointer;"></i>
-                    <span style="visibility: hidden; width: 200px; background-color: black; color: #fff; text-align: center; border-radius: 6px; padding: 5px 0; position: absolute; z-index: 1; bottom: 125%; left: 50%; margin-left: -100px; opacity: 0; transition: opacity 0.3s;">
-                        Just enter your email address - no need to register.
-                    </span>
-                </span>
-                <script>
-                    document.querySelector('.fa-question-circle').addEventListener('mouseover', function() {
-                        this.nextElementSibling.style.visibility = 'visible';
-                        this.nextElementSibling.style.opacity = '1';
-                    });
-                    document.querySelector('.fa-question-circle').addEventListener('mouseout', function() {
-                        this.nextElementSibling.style.visibility = 'hidden';
-                        this.nextElementSibling.style.opacity = '0';
-                    });
-                </script>
-                <button type="button" class="undo-btn" data-target="ENTREZ_EMAIL" onclick="resetToDefault('ENTREZ_EMAIL')" title="Reset to default: Entrez Email" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="ENTREZ_EMAIL">
-            </div>
-
-            <div style="display: flex; align-items: center;">
-                <label for="OXFORD_API_KEY">Oxford API Key</label>
-                <button type="button" class="undo-btn" data-target="OXFORD_API_KEY" onclick="resetToDefault('OXFORD_API_KEY')" title="Reset to default: Oxford API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="OXFORD_API_KEY">
-            </div>
-
-            <div style="display: flex; align-items: center;">
-                <label for="OXFORD_APP_HEADER">Oxford App Header</label>
-                <button type="button" class="undo-btn" data-target="OXFORD_APP_HEADER" onclick="resetToDefault('OXFORD_APP_HEADER')" title="Reset to default: Oxford App Header" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="OXFORD_APP_HEADER">
+                <input type="text" id="OPENAI_API_KEY" placeholder="Required - Please enter your OpenAI API key">
             </div>
 
             <!-- Custom API Keys Section -->
             <div class="custom-api-keys-section" style="margin-top: 30px; border-top: 1px solid #ddd; padding-top: 20px;">
-                <h4>Custom API Keys</h4>
-                <p style="color: #666; margin-bottom: 15px;">Add your own API keys with custom names</p>
+                <h4>Custom API Keys (Optional)</h4>
+                <p style="color: #666; margin-bottom: 15px;">Add your own API keys with custom names. All API keys except OpenAI are optional.</p>
+                
+                <!-- Predefined API Keys Section -->
+                <div class="predefined-api-keys" style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h5 style="margin-top: 0; color: #495057;">Common Publisher API Keys</h5>
+                    <p style="color: #6c757d; font-size: 0.9em; margin-bottom: 15px;">Click "Add Predefined Key" to add these common API keys:</p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 15px;">
+                        <button type="button" onclick="addPredefinedApiKey('NCBI_API_KEY', 'NCBI API Key')" class="predefined-key-btn" style="background-color: #e3f2fd; border: 1px solid #bbdefb; padding: 8px 12px; border-radius: 4px; cursor: pointer; text-align: left; transition: all 0.2s;">
+                            <strong>NCBI API Key</strong><br>
+                            <small style="color: #1976d2;">PubMed/NCBI services</small>
+                        </button>
+                        <button type="button" onclick="addPredefinedApiKey('ELSEVIER_API_KEY', 'Elsevier API Key')" class="predefined-key-btn" style="background-color: #e8f5e8; border: 1px solid #c8e6c9; padding: 8px 12px; border-radius: 4px; cursor: pointer; text-align: left; transition: all 0.2s;">
+                            <strong>Elsevier API Key</strong><br>
+                            <small style="color: #388e3c;">Elsevier publications</small>
+                        </button>
+                        <button type="button" onclick="addPredefinedApiKey('SPRINGER_API_KEY', 'Springer API Key')" class="predefined-key-btn" style="background-color: #fff3e0; border: 1px solid #ffcc80; padding: 8px 12px; border-radius: 4px; cursor: pointer; text-align: left; transition: all 0.2s;">
+                            <strong>Springer API Key</strong><br>
+                            <small style="color: #f57c00;">Springer publications</small>
+                        </button>
+                        <button type="button" onclick="addPredefinedApiKey('WILEY_API_KEY', 'Wiley API Key')" class="predefined-key-btn" style="background-color: #fce4ec; border: 1px solid #f8bbd9; padding: 8px 12px; border-radius: 4px; cursor: pointer; text-align: left; transition: all 0.2s;">
+                            <strong>Wiley API Key</strong><br>
+                            <small style="color: #c2185b;">Wiley publications</small>
+                        </button>
+                        <button type="button" onclick="addPredefinedApiKey('OXFORD_API_KEY', 'Oxford API Key')" class="predefined-key-btn" style="background-color: #f3e5f5; border: 1px solid #e1bee7; padding: 8px 12px; border-radius: 4px; cursor: pointer; text-align: left; transition: all 0.2s;">
+                            <strong>Oxford API Key</strong><br>
+                            <small style="color: #7b1fa2;">Oxford publications</small>
+                        </button>
+                        <button type="button" onclick="addPredefinedApiKey('OXFORD_APP_HEADER', 'Oxford App Header')" class="predefined-key-btn" style="background-color: #e0f2f1; border: 1px solid #b2dfdb; padding: 8px 12px; border-radius: 4px; cursor: pointer; text-align: left; transition: all 0.2s;">
+                            <strong>Oxford App Header</strong><br>
+                            <small style="color: #00695c;">Oxford app header</small>
+                        </button>
+                        <button type="button" onclick="addPredefinedApiKey('ENTREZ_EMAIL', 'Entrez Email')" class="predefined-key-btn" style="background-color: #f0f8ff; border: 1px solid #87ceeb; padding: 8px 12px; border-radius: 4px; cursor: pointer; text-align: left; transition: all 0.2s;">
+                            <strong>Entrez Email</strong><br>
+                            <small style="color: #4682b4;">PubMed searches (just email)</small>
+                        </button>
+                    </div>
+                </div>
                 
                 <!-- Form to add new custom API key -->
                 <div class="add-custom-key-form" style="background-color: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
@@ -717,16 +698,6 @@
                     <!-- Custom API keys will be dynamically added here -->
                 </div>
             </div>
-
-            <!-- <div style="display: flex; align-items: center;">
-                <label for="IEEEXPLORE_API_KEY">IEEE Xplore API Key</label>
-                <button type="button" class="undo-btn" data-target="IEEEXPLORE_API_KEY" onclick="resetToDefault('IEEEXPLORE_API_KEY')" title="Reset to default: IEEE Xplore API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="IEEEXPLORE_API_KEY">
-            </div> -->
 
             <button type="button" onclick="updateEnvConfig()" class="primary-button">Update Environment Configuration</button>
             <button type="button" onclick="resetAllEnv()" class="secondary-button">Reset All Environment Settings</button>
