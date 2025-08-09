@@ -206,8 +206,11 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     doc_articles = []
     if search_doc:
         doc_articles = process_pdf_articles_parallel(file_metadata_list, unique_id)
-    print("Document Articles Processed:", doc_articles)
+        print("Document Articles Processed:", doc_articles)
 
+    # Step 3.5: Process Reference Articles
+    db_articles = process_articles_by_url(db_articles)
+    
 
     # Step 4: Relevance Classification
     start_relevance_time = time.time()

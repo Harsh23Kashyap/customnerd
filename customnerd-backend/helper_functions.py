@@ -31,6 +31,7 @@ import json
 import itertools
 import fitz
 import re
+import subprocess 
 import html
 
 # Information Retrieval
@@ -470,10 +471,10 @@ def organize_database_articles(article: Any, user_query: str) -> Dict[str, Any]:
     article_data["summary"] = _retryable_openai_call(
         messages=[
             {"role": "system", "content": summary_prompt},
-            {"role": "user",   "content": article_data['abstract'][:4000]},
+            {"role": "user",   "content": article_data['abstract']},
         ],
         temperature=0.5,
-    )[:2000]
+    )
 
     # 4.7  fallback title / author extraction -------------------------------- #
     if not article_data["title"]:
@@ -531,6 +532,94 @@ def concurrent_organize_database_articles(articles, user_query):
                 print(f"Error processing article: {str(e)}")
 
     return all_articles
+
+# Step 3.5: Process Reference Articles
+def process_articles_by_url(articles):
+    ref_articles = []
+    for article in articles:
+        if article['url'] is None:
+            ref_articles.append(article)
+        else:
+            new_summary = url_to_summary(article['url'])
+            new_summary = generate_summary(new_summary)
+            ref_article = {
+                'title': article.get('title', ''),
+                'publication_type': article.get('publication_type', ''),
+                'url': article.get('url', ''),
+                'abstract': article.get('abstract', ''),
+                'citations': article.get('citations', ''),
+                'author_name': article.get('author_name', ''),
+                'summary': new_summary,
+                'is_relevant': article.get('is_relevant', ''),
+                'id': article.get('id', ''),
+                'doi': article.get('doi', ''),
+                'date': article.get('date', ''),
+                'journal': article.get('journal', ''),
+            }
+            ref_articles.append(ref_article)
+    return ref_articles
+
+def url_to_summary(url: str):
+    result = subprocess.run(
+        f'curl -sL "{url}" | lynx -stdin -dump',
+        shell=True, capture_output=True, text=True, errors="replace"
+    )
+    text = result.stdout or ""
+    if not text:
+        return ""
+    # Cut at common end sections
+    lines = text.splitlines()
+    for idx, line in enumerate(lines):
+        if re.match(r"^\s*(references?|external links?|see also|gallery|media|further reading|notes)\s*:?\s*$", line, re.I):
+            lines = lines[:idx]
+            break
+    text = "\n".join(lines)
+    # Remove URLs, reference markers, carets, tags, and images
+    text = re.sub(r"https?://\S+|\bwww\.\S+", "", text, flags=re.I)
+    text = re.sub(r"\[\s*\d+\s*\]", "", text)
+    text = re.sub(r"\^\[[^\]]+\]|\^{1,}", "", text)
+    text = re.sub(r"\[(?:edit|[a-z]{2})\]", "", text, flags=re.I)
+    text = re.sub(r"\[(?:citation needed|when\?|update)\]", "", text, flags=re.I)
+    text = re.sub(r"\[[^\]]+\.(?:jpg|jpeg|png|svg|gif)\]", "", text, flags=re.I)
+    # Remove lines with iframe/button, nav, or clutter
+    filtered = []
+    for line in text.splitlines():
+        s = line.strip()
+        if (re.search(r"\b(iframe|button)\b", s, re.I) or
+            re.match(r"^\s*\[\s*\d+\s*\]\s+\S+", s) or
+            s.lower() in {"[edit]", "edit", "top view", "side view"} or
+            s.upper().startswith("CAPTION:") or
+            re.match(r"^(main article|see also):", s, re.I) or
+            re.match(r"^[*\-]\s+\S+", s)):
+            continue
+        filtered.append(line)
+    text = "\n".join(filtered)
+    # Normalize whitespace and remove replacement chars
+    text = text.replace("\uFFFD", "").replace("�", "")
+    text = re.sub(r"[\t ]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+def generate_summary(text: str):
+    summary_prompt = (
+        "You are to write a comprehensive and highly descriptive review of the following text, "
+        "which was fetched from a web page using curl and may contain some HTML tags or unnecessary words. "
+        "Please ignore any HTML tags, formatting artifacts, or irrelevant words that may appear in the text. "
+        "Focus on providing a thorough and insightful review: "
+        "if the text is a study, discuss the study design, methodology, results, and implications in detail; "
+        "if it is a review, elaborate on the main themes, arguments, and perspectives. "
+        "Include relevant background, context, and your interpretation, ensuring the review is rich in detail and clarity.\n\n"
+        # f"Text: {text}"
+    )
+    summary = _retryable_openai_call(
+        messages=[
+            {"role": "system", "content": summary_prompt},
+            {"role": "user",   "content": text},
+        ],
+        temperature=0.5,
+    )
+
+    return summary
 
 def relevance_classifier(article: Dict[str, Any], user_query: str) -> tuple[str, bool, Dict[str, Any]]:
     """
