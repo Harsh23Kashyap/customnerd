@@ -441,46 +441,6 @@ Required API Keys:
 - Wiley API Key
 - Oxford API Key
 
-## Development
-
-### Setting Up Development Environment
-
-1. Clone the repository:
-```bash
-git clone https://github.com/yourusername/customnerd.git
-cd customnerd
-```
-
-2. Create and activate a virtual environment:
-```bash
-# Using venv
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Or using conda
-conda create -n customnerd python=3.8
-conda activate customnerd
-```
-
-3. Install development dependencies:
-```bash
-pip install -r requirements-dev.txt
-```
-
-### Running Tests
-
-```bash
-pytest tests/
-```
-
-### Code Style
-
-This project follows PEP 8 style guidelines. To check your code:
-
-```bash
-flake8 customnerd-backend/
-black customnerd-backend/
-```
 
 ## Contributing
 
@@ -514,13 +474,7 @@ Please ensure your code:
    - Ensure API rate limits aren't exceeded
    - Review API documentation for changes
 
-3. **Database Connection Problems**
-   - Verify MySQL service is running
-   - Check database credentials
-   - Ensure database schema is properly initialized
-   - Review connection string format
-
-4. **Frontend Loading Issues**
+3. **Frontend Loading Issues**
    - Clear browser cache
    - Check browser console for errors
    - Verify all static files are present
