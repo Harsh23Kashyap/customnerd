@@ -42,4 +42,27 @@ echo "⏳ Starting server... This may take a few moments."
 echo "✨ Wait for the message: 'INFO:     Application startup complete'"
 echo ""
 
+# Open website in default browser
+WEBSITE_FILE="../customnerd-website/index.html"
+if [[ -f "$WEBSITE_FILE" ]]; then
+    echo "🌐 Opening website in default browser..."
+    if [[ "$PLATFORM" == "Mac" ]]; then
+        open "$WEBSITE_FILE" >/dev/null 2>&1 &
+    elif [[ "$PLATFORM" == "Linux" ]]; then
+        if command -v xdg-open >/dev/null 2>&1; then
+            xdg-open "$WEBSITE_FILE" >/dev/null 2>&1 &
+        elif command -v sensible-browser >/dev/null 2>&1; then
+            sensible-browser "$WEBSITE_FILE" >/dev/null 2>&1 &
+        elif command -v gnome-open >/dev/null 2>&1; then
+            gnome-open "$WEBSITE_FILE" >/dev/null 2>&1 &
+        else
+            echo "⚠️  No suitable browser opener found on Linux"
+        fi
+    elif [[ "$PLATFORM" == "Windows" ]]; then
+        powershell.exe -NoProfile -Command "Start-Process '$WEBSITE_FILE'" >/dev/null 2>&1 &
+    fi
+else
+    echo "⚠️  Website file not found at $WEBSITE_FILE"
+fi
+
 python3 -m uvicorn main:app --reload
