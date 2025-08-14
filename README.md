@@ -160,9 +160,9 @@ If this happens, follow these steps:
    ./run_uvicorn.sh
    ```
 
-## Step 6: Start the Backend Server
+## Step 6: Start the Backend Server and Open the Frontend
 
-Run the following command to start the backend server:
+Run the following command to start the backend server and opens the frontend in your default browser:
 
 ```sh
 ./run_uvicorn.sh
@@ -175,8 +175,9 @@ INFO:     Application startup complete
 ```
 
 This indicates that the backend is fully initialized and ready.
+You will notice that a new window in your default browseer has opened with the index.html frontend.
 
-## Step 7: Open the Frontend
+## Step 7 (Optional): Open the Frontend (if you don't see it opened automatically)
 
 Once the backend is running, open the frontend in your browser:
 
