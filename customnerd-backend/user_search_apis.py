@@ -3,14 +3,13 @@ from helper_functions import *
 from Bio import Entrez
 from Bio.Entrez import efetch
 
-def collect_articles(query_list, article_counter=10):
+def collect_articles(query_list):
     """
     Fetches and aggregates PubMed articles based on provided queries.
     Returns up to 10 most relevant articles per query, deduplicated by PMID.
 
     Parameters:
     - query_list (list): List of PubMed queries
-    - article_counter (int): Maximum number of articles to return
 
     Returns:
     - articles_collected (list): List of article dictionaries
@@ -24,7 +23,7 @@ def collect_articles(query_list, article_counter=10):
             search_results = exponential_backoff(Entrez.esearch, 
                                               db="pubmed", 
                                               term=query, 
-                                              retmax=article_counter, 
+                                              retmax=10, 
                                               sort="relevance")
             retrieved_ids = Entrez.read(search_results)["IdList"]
             if not retrieved_ids:
@@ -44,4 +43,4 @@ def collect_articles(query_list, article_counter=10):
         except Exception as e:
             print(f"Error collecting articles for query '{query}': {str(e)}")
             continue
-    return articles_collected[:article_counter]
+    return articles_collected

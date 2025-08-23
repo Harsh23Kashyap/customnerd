@@ -510,8 +510,10 @@ function renderCustomApiKeys() {
         predefinedSection.style.marginBottom = '20px';
         predefinedSection.innerHTML = '<h6 style="margin-bottom: 10px; color: #495057; border-bottom: 1px solid #dee2e6; padding-bottom: 5px;">Predefined API Keys</h6>';
         
-        predefinedKeys.forEach((key, index) => {
-            const keyElement = createApiKeyElement(key, index, true);
+        predefinedKeys.forEach((key) => {
+            // Find the actual index in the customApiKeys array
+            const actualIndex = customApiKeys.findIndex(k => k.name === key.name);
+            const keyElement = createApiKeyElement(key, actualIndex, true);
             predefinedSection.appendChild(keyElement);
         });
         
@@ -523,8 +525,10 @@ function renderCustomApiKeys() {
         const customSection = document.createElement('div');
         customSection.innerHTML = '<h6 style="margin-bottom: 10px; color: #495057; border-bottom: 1px solid #dee2e6; padding-bottom: 5px;">Custom API Keys</h6>';
         
-        customKeys.forEach((key, index) => {
-            const keyElement = createApiKeyElement(key, index, false);
+        customKeys.forEach((key) => {
+            // Find the actual index in the customApiKeys array
+            const actualIndex = customApiKeys.findIndex(k => k.name === key.name);
+            const keyElement = createApiKeyElement(key, actualIndex, false);
             customSection.appendChild(keyElement);
         });
         
@@ -825,6 +829,14 @@ function showNotification(type, message) {
     
     notification.style.top = `${topPosition}px`;
     
+    // Check if this is the refresh message and add refresh button
+    const isRefreshMessage = message.includes('refresh the page manually');
+    const refreshButton = isRefreshMessage ? `
+        <button class="notification-refresh-btn" onclick="location.reload()">
+            <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+    ` : '';
+    
     notification.innerHTML = `
         <div class="notification-content">
             <div class="notification-icon">
@@ -832,7 +844,10 @@ function showNotification(type, message) {
                   type === 'error' ? '<i class="fas fa-exclamation-circle"></i>' : 
                   '<i class="fas fa-info-circle"></i>'}
             </div>
-            <div class="notification-message">${message}</div>
+            <div class="notification-text">
+                <div class="notification-message">${message}</div>
+                ${refreshButton}
+            </div>
         </div>
     `;
     

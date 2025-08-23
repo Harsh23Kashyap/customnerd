@@ -567,21 +567,90 @@ def url_to_summary(url: str):
     text = result.stdout or ""
     if not text:
         return ""
-    # Cut at common end sections
+    return clean_text(text)
+
+# Helper function to clean text
+def clean_text(raw) -> str:
+    """
+    Cleans raw HTML/text with escape sequences into readable plain text.
+    Handles:
+      - HTML tags (convert <br>, <p>, <li>, headings, etc.)
+      - Escape sequences (\n, \t, \\uXXXX, etc.)
+      - Removes URLs, reference markers, image tags
+      - Cuts off common trailing sections (References, External Links, etc.)
+      - Normalizes whitespace
+    """
+    # Handle non-string inputs by converting to string
+    if not isinstance(raw, str):
+        if isinstance(raw, (list, dict)):
+            # For lists and dicts, convert to JSON string
+            try:
+                raw = json.dumps(raw, ensure_ascii=False)
+            except (TypeError, ValueError):
+                raw = str(raw)
+        else:
+            raw = str(raw)
+    
+    # Handle empty or None input
+    if not raw:
+        return ""
+    
+    # --- 1. Decode escape sequences ---
+    try:
+        raw = raw.encode("utf-8").decode("unicode_escape", errors="ignore")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        # If encoding/decoding fails, use the original string
+        pass
+
+    # --- 2. Convert HTML entities (like &amp;) ---
+    text = html.unescape(raw)
+
+    # --- 3. Replace key HTML tags with formatting ---
+    replacements = {
+        r"<br\s*/?>": "\n",
+        r"</p>": "\n\n",
+        r"<p[^>]*>": "",
+        r"<li[^>]*>": "- ",
+        r"</li>": "\n",
+        r"<h[1-6][^>]*>": "\n# ",   # headings
+        r"</h[1-6]>": "\n",
+        r"<div[^>]*>": "\n",
+        r"</div>": "\n",
+        r"<tr[^>]*>": "\n",
+        r"</tr>": "\n",
+        r"<td[^>]*>": " ",
+        r"</td>": " ",
+        r"<th[^>]*>": " ",
+        r"</th>": " ",
+        r"<ul[^>]*>|</ul>|<ol[^>]*>|</ol>": "\n",
+        r"<blockquote[^>]*>": "\n> ",
+        r"</blockquote>": "\n",
+        r"<pre[^>]*>|</pre>": "\n",
+        r"<code[^>]*>|</code>": "",
+    }
+    for pat, repl in replacements.items():
+        text = re.sub(pat, repl, text, flags=re.I)
+
+    # --- 4. Remove all remaining HTML tags ---
+    text = re.sub(r"<[^>]+>", "", text)
+
+    # --- 5. Cut at common end sections ---
     lines = text.splitlines()
     for idx, line in enumerate(lines):
         if re.match(r"^\s*(references?|external links?|see also|gallery|media|further reading|notes)\s*:?\s*$", line, re.I):
             lines = lines[:idx]
             break
     text = "\n".join(lines)
-    # Remove URLs, reference markers, carets, tags, and images
+
+    # --- 6. Remove URLs, ref markers, images, edit links, etc. ---
     text = re.sub(r"https?://\S+|\bwww\.\S+", "", text, flags=re.I)
-    text = re.sub(r"\[\s*\d+\s*\]", "", text)
-    text = re.sub(r"\^\[[^\]]+\]|\^{1,}", "", text)
+    text = re.sub(r"\[\s*\d+\s*\]", "", text)  # [1], [2]
+    text = re.sub(r"\^\[[^\]]+\]|\^{1,}", "", text)  # ^[note]
     text = re.sub(r"\[(?:edit|[a-z]{2})\]", "", text, flags=re.I)
     text = re.sub(r"\[(?:citation needed|when\?|update)\]", "", text, flags=re.I)
     text = re.sub(r"\[[^\]]+\.(?:jpg|jpeg|png|svg|gif)\]", "", text, flags=re.I)
-    # Remove lines with iframe/button, nav, or clutter
+
+    # --- 7. Remove lines with iframe/button/nav junk ---
     filtered = []
     for line in text.splitlines():
         s = line.strip()
@@ -594,10 +663,12 @@ def url_to_summary(url: str):
             continue
         filtered.append(line)
     text = "\n".join(filtered)
-    # Normalize whitespace and remove replacement chars
+
+    # --- 8. Normalize whitespace ---
     text = text.replace("\uFFFD", "").replace("�", "")
     text = re.sub(r"[\t ]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
+
     return text.strip()
 
 def generate_summary(text: str):

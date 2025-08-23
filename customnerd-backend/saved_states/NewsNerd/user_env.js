@@ -42,7 +42,7 @@ window.env = {
             }
         ],
         "reference_section": {
-            "visible": false
+            "visible": true
         }
     }
 };
