@@ -5,7 +5,9 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.68.0-green.svg)](https://fastapi.tiangolo.com/)
 [![OpenAI](https://img.shields.io/badge/OpenAI-GPT-blueviolet.svg)](https://openai.com/)
 
-![Custom-Nerd Logo](customnerd-website/assets/customnerd_logo.png)
+![Custom-Nerd Logo](customnerd-website/assets/custom_nerd_default_logo.png)
+
+Custom-Nerd is a modular, configuration-driven research assistant engine that connects domain-specific data sources with an LLM-powered processing pipeline to collect, filter, and synthesize evidence-based answers (with citations) in real time. It adapts to new domains via configuration—not code changes—using pluggable search integrations, prompt sets, and environment keys.
 
 ## TL;DR
 
@@ -522,6 +524,57 @@ Please ensure your code:
    - Check browser console for errors
    - Verify all static files are present
    - Check network requests in browser dev tools
+
+4. **SSE/Live Updates Not Appearing**
+   - Ensure the backend shows "Application startup complete"
+   - Check browser console/network tab for `/sse` connection errors
+   - Verify no ad-blockers/extensions are blocking EventSource
+   - Reload the page after restarting the backend
+
+5. **Missing or Invalid API Keys**
+   - Open Configuration → Environment Configuration and re-enter keys
+   - Ensure `ENTREZ_EMAIL` is set for PubMed (required by NCBI)
+   - For NewsNerd, confirm `GNEWS_API_KEY` and/or `NEWS_API_KEY` and `GUARDIAN_API_KEY`
+   - Restart the backend after updating keys
+
+6. **Rate Limit / 429 Errors**
+   - Reduce query frequency; wait 60–120 seconds and retry
+   - Verify your plan/quotas with the provider
+   - For NewsNerd, the system de-duplicates and sleeps briefly; avoid rapid repeated queries
+
+7. **CORS or Mixed Content Errors**
+   - Use the same scheme (http vs https) for frontend and backend during local dev
+   - If using a different host/port, enable appropriate CORS in the backend
+
+8. **Dependency/Build Problems**
+   - Re-run `./setup_and_run.sh` to recreate the venv
+   - Manually install failing packages listed during setup
+   - If conflicts persist, upgrade pip: `python -m pip install --upgrade pip`
+
+9. **Virtual Environment Activation Issues**
+   - macOS/Linux: `source customnerd-backend/venv/bin/activate`
+   - Windows: `customnerd-backend\venv\Scripts\activate`
+   - Verify `which python` points inside the venv
+
+10. **Port Already in Use (8000)**
+    - macOS/Linux: `lsof -i :8000 | grep LISTEN` then kill the PID
+    - Windows: `netstat -ano | findstr :8000` then `taskkill /PID <pid> /F`
+    - Restart `./run_uvicorn.sh`
+
+11. **News API Provider Errors**
+    - GNews: verify `GNEWS_API_KEY` and check daily quota
+    - NewsAPI: check plan limits; some endpoints may be restricted
+    - Guardian: ensure `GUARDIAN_API_KEY` and watch for 401/429 in logs
+
+12. **PubMed/Entrez Errors**
+    - Ensure `ENTREZ_EMAIL` is set and valid
+    - Add `NCBI_API_KEY` to increase throughput (3 req/sec)
+    - Retry after a short delay to avoid temporary outages
+
+13. **Config Not Applying**
+    - Click Save in each configuration tab (Frontend/Backend/Env/User Flow)
+    - Use Load/Save State to persist and restore known-good configs
+    - Hard Reset only if necessary; re-enter keys afterward
 
 ## FAQ
 
