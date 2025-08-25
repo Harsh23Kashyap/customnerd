@@ -48,7 +48,7 @@
 | References Section | ❌ Hidden | Simplified interface |
 
 #### **Backend Integration**
-- **Primary API**: NewsAPI
+- **Primary APIs**: GNews API, NewsAPI, The Guardian Open Platform
 - **Data Focus**: Current news articles and reports
 - **Search Strategy**: News relevance optimization
 - **Validation**: News topic relevance filtering
@@ -93,7 +93,7 @@
   },
   "references": "simplified_or_hidden",
   "validation": "topic_relevance",
-  "data_sources": ["news_apis", "current_events"],
+  "data_sources": ["gnews", "newsapi", "guardian"],
   "disclaimer": "educational_awareness"
 }
 ```
@@ -105,28 +105,28 @@
 ## Key Differentiation Points
 
 ### Data Source Strategy
-| Aspect | DietNerd | NewsNerd |
-|--------|----------|----------|
-| **Primary Source** | PubMed Medical Database | NewsAPI Current Events |
-| **Content Type** | Peer-reviewed studies | News articles & reports |
-| **Time Sensitivity** | Research validity | Current relevance |
-| **Quality Metric** | Scientific rigor | Factual accuracy |
+| Aspect | DietNerd | NewsNerd | SpaceNerd |
+|--------|----------|----------|-----------|
+| **Primary Source** | PubMed Medical Database | GNews/NewsAPI/Guardian | arXiv/ADS (configurable) |
+| **Content Type** | Peer-reviewed studies | News articles & reports | Preprints + peer-reviewed |
+| **Time Sensitivity** | Research validity | Current relevance | Recency + publication status |
+| **Quality Metric** | Scientific rigor | Factual accuracy | Scientific rigor |
 
 ### User Interface Philosophy
-| Aspect | DietNerd | NewsNerd |
-|--------|----------|----------|
-| **Complexity** | Full feature set | Simplified interface |
-| **Target User** | Health professionals | General public |
-| **Evidence Display** | Comprehensive references | Streamlined presentation |
-| **Input Methods** | Multiple search strategies | Single search focus |
+| Aspect | DietNerd | NewsNerd | SpaceNerd |
+|--------|----------|----------|-----------|
+| **Complexity** | Full feature set | Simplified interface | Full feature set |
+| **Target User** | Health professionals | General public | Researchers/enthusiasts |
+| **Evidence Display** | Comprehensive references | Streamlined presentation | References with DOI/arXiv IDs |
+| **Input Methods** | Multiple search strategies | Single search focus | Multiple search strategies |
 
 ### Processing Approach
-| Aspect | DietNerd | NewsNerd |
-|--------|----------|----------|
-| **Query Optimization** | Medical terminology | News keywords |
-| **Content Processing** | Abstract + full-text | Article summaries |
-| **Citation Style** | Academic format | Simplified references |
-| **Validation Focus** | Medical appropriateness | News relevance |
+| Aspect | DietNerd | NewsNerd | SpaceNerd |
+|--------|----------|----------|-----------|
+| **Query Optimization** | Medical terminology | News keywords | Astronomy categories + keywords |
+| **Content Processing** | Abstract + full-text | Article summaries | Abstract/full-text when available |
+| **Citation Style** | Academic format | Simplified references | DOI/arXiv linked academic format |
+| **Validation Focus** | Medical appropriateness | News relevance | Astronomy topic relevance |
 
 ---
 
@@ -166,6 +166,7 @@
 ### 1. Choose Base Pattern
 - **Academic Research**: Use DietNerd as template
 - **Current Events**: Use NewsNerd as template
+- **Space Research**: Use SpaceNerd pattern as template (arXiv/ADS)
 - **Custom Hybrid**: Mix and match features
 
 ### 2. Customize Configuration

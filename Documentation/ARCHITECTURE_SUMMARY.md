@@ -80,12 +80,21 @@ Citation Extraction → Formatted Output
 
 ### 🔗 **Integration Architecture**
 
-#### **Academic Database APIs**
-- **PubMed**: Primary source via Bio.Entrez
+#### **Academic Database APIs (DietNerd)**
+- **PubMed**: Primary source via Bio.Entrez (current DietNerd `user_search_apis.py`)
 - **Elsevier**: Full-text retrieval for open access
 - **Springer**: Article metadata and content
 - **Wiley**: PDF full-text access
 - **Oxford Academic**: Supplementary content
+
+#### **News APIs (NewsNerd)**
+- **GNews API**: News search and aggregation
+- **NewsAPI**: Broad news source coverage
+- **The Guardian Open Platform**: First‑party Guardian articles
+
+#### **Space/Astronomy APIs (SpaceNerd)**
+- **arXiv API**: Preprints in astrophysics and related categories
+- **NASA ADS**: Peer-reviewed astronomy literature (token-based)
 
 #### **LLM Integration (OpenAI)**
 - **GPT-4-turbo**: Primary model for all AI operations

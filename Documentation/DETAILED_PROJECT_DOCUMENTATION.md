@@ -422,9 +422,9 @@ saved_states/
 
 ## API Integration Details
 
-### Academic Database Integrations
+### Academic & Domain-Specific Integrations
 
-#### **1. PubMed Integration (Primary)**
+#### **1. PubMed Integration (DietNerd)**
 - **Library**: Bio.Entrez (Biopython)
 - **Capabilities**:
   - Article search by query terms
@@ -458,6 +458,21 @@ saved_states/
 - **Authentication**: Client token required
 
 #### **5. Oxford Academic Integration**
+#### **6. News Integrations (NewsNerd)**
+- **APIs**: GNews API, NewsAPI, The Guardian Open Platform
+- **Capabilities**:
+  - News search and aggregation
+  - Deduplication by title
+  - Timeliness prioritization (publishedAt)
+- **Authentication**: API keys required for each provider
+
+#### **7. Space/Astronomy Integrations (SpaceNerd)**
+- **APIs**: arXiv API, NASA ADS (token-based)
+- **Capabilities**:
+  - Category-filtered astronomy searches (e.g., astro-ph.*)
+  - Preprint metadata and links (arXiv)
+  - Peer-reviewed metadata and citations (ADS)
+- **Authentication**: arXiv (open), ADS token required
 - **API**: Oxford Academic API
 - **Capabilities**:
   - Article metadata retrieval
@@ -632,6 +647,10 @@ pdfFiles.forEach((file) => formData.append('files', file));
 6. **ENTREZ_EMAIL**: Required for Bio.Entrez
 7. **OXFORD_API_KEY**: Oxford Academic access
 8. **OXFORD_APP_HEADER**: Oxford API authentication
+9. **GNEWS_API_KEY**: GNews API access (NewsNerd)
+10. **NEWS_API_KEY**: NewsAPI access (NewsNerd)
+11. **GUARDIAN_API_KEY**: The Guardian Open Platform (NewsNerd)
+12. **ADS_API_TOKEN**: NASA ADS API token (SpaceNerd, if used)
 
 #### **Development vs Production**
 - **Development**: Local server (127.0.0.1:8000)

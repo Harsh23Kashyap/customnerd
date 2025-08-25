@@ -7,6 +7,18 @@
 
 ![Custom-Nerd Logo](customnerd-website/assets/customnerd_logo.png)
 
+## TL;DR
+
+- What: Modular, configuration-driven research assistant engine (FastAPI + JS + OpenAI) that searches external sources and synthesizes evidence-backed answers.
+- Domains: DietNerd (PubMed), NewsNerd (GNews/NewsAPI/Guardian), SpaceNerd pattern (arXiv/ADS configurable).
+- Run it:
+  1) `chmod +x setup_and_run.sh run_uvicorn.sh`
+  2) `./setup_and_run.sh`
+  3) `./run_uvicorn.sh`
+  4) Open the Configuration page → add API keys → save.
+- Keys: OPENAI_API_KEY, NCBI_API_KEY, ENTREZ_EMAIL. Optional per domain: GNEWS_API_KEY, NEWS_API_KEY, GUARDIAN_API_KEY, ELSEVIER_API_KEY, SPRINGER_API_KEY, WILEY_API_KEY, OXFORD_API_KEY, OXFORD_APP_HEADER, ADS_API_TOKEN.
+- Configure: Frontend, Backend Prompts, Environment, User Flow, Save/Load State.
+
 ## Table of Contents
 - [Overview](#overview)
 - [Features](#features)
@@ -22,7 +34,31 @@
 - [License](#license)
 - [Disclaimer](#disclaimer)
 
-## Documentation
+## Overview (Detailed)
+
+Custom-Nerd is a modular, configuration-driven research assistant engine. It consists of:
+- Backend: FastAPI service implementing a 9-stage processing pipeline (validation → query generation → collection → relevance → processing → synthesis → citations → delivery), SSE updates, and prompt-driven LLM integration.
+- Frontend: Lightweight HTML/JS UI with configurable branding, user flow, and state management.
+- Configuration Layer: Frontend UI config, user flow strategies, backend prompts, and environment variables. Full save/load state support per domain template.
+
+### Supported Domains
+- DietNerd: PubMed-based academic research (via Bio.Entrez). Comprehensive citations and references.
+- NewsNerd: Multi-source news aggregation (GNews, NewsAPI, The Guardian) with deduplication and recency.
+- SpaceNerd (pattern): Space/astronomy research using arXiv/ADS (configurable; provide tokens/keys as needed).
+
+### Key Capabilities
+- Evidence-based answers with citations
+- Multi-source collection per domain
+- Real-time progress via SSE
+- PDF upload (domain-dependent)
+- Prompt-managed LLM calls with retry/backoff
+- State save/restore (Diet/News/Space patterns)
+
+### Essential Keys
+- Required: OPENAI_API_KEY, NCBI_API_KEY, ENTREZ_EMAIL
+- Optional by domain: ELSEVIER_API_KEY, SPRINGER_API_KEY, WILEY_API_KEY, OXFORD_API_KEY, OXFORD_APP_HEADER, GNEWS_API_KEY, NEWS_API_KEY, GUARDIAN_API_KEY, ADS_API_TOKEN
+
+### Docs
 
 Comprehensive documentation for Custom-Nerd is available in the following files:
 
@@ -33,7 +69,10 @@ Comprehensive documentation for Custom-Nerd is available in the following files:
 - [Detailed Project Documentation](Documentation/DETAILED_PROJECT_DOCUMENTATION.md) - Comprehensive project documentation
 - [Installation Case Studies](Documentation/INSTALLATION_CASE_STUDIES.md) - Installation guides and troubleshooting case studies
 
-Custom-Nerd is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from academic papers sourced from multiple academic databases including PubMed, IEEE Xplore, Springer, Wiley, and Oxford Academic. Users can ask questions on various topics within their chosen domain and receive detailed, evidence-based responses based on the latest research. It utilizes a unique article search strategy and is built with multiple safety-motivated touchpoints, including a safety analysis that evaluates the pros, cons, and risks of the topics in question.
+Custom-Nerd is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from multiple sources. Current implementations include:
+- **DietNerd**: PubMed-centric medical/nutrition research
+- **NewsNerd**: Multi-source news aggregation (GNews, NewsAPI, The Guardian)
+- **SpaceNerd (pattern)**: Astronomy research via arXiv/ADS configuration
 
 The tool is designed to provide reliable and up-to-date information for individuals, professionals, and researchers alike. Our mission is to enrich domain knowledge and equip users with evidence-based information from academic literature.
 
@@ -73,7 +112,7 @@ The tool is designed to provide reliable and up-to-date information for individu
 - `customnerd-backend/`: Backend application files
   - `main.py`: Main FastAPI application file
   - `helper_functions.py`: Helper functions for the backend
-  - `openai_functions.py`: OpenAI prompts for the backend for user to configure
+  - `openai_prompts.py`: OpenAI prompts for the backend for user to configure
   - API endpoints
   - Database connections
   - LLM integration
@@ -272,6 +311,10 @@ This tab allows you to update all your API keys and environment variables:
 - **ENTREZ_EMAIL**: Update your Entrez email here.
 - **OXFORD_API_KEY**: Update your Oxford API key here.
 - **OXFORD_APP_HEADER**: Update your Oxford app header here.
+ - **GNEWS_API_KEY**: Update your GNews API key here.
+ - **NEWS_API_KEY**: Update your NewsAPI key here.
+ - **GUARDIAN_API_KEY**: Update your Guardian Open Platform key here.
+ - **ADS_API_TOKEN**: Update your NASA ADS token here (if SpaceNerd enabled).
 In addition to the predefined fields, you can also add custom API keys and values as needed. Use the "Add API Key" option to input a new key-value pair, which will be appended to your environment variable list. This feature allows you to integrate additional services or credentials without modifying the codebase.
 
 After making changes, click "Save" to apply your configurations or "Reset to Default" to revert to original settings.
