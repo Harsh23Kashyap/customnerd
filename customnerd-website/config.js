@@ -606,9 +606,14 @@ function createApiKeyElement(key, index, isPredefined) {
                     </span>
                 ` : ''}
             </div>
-            <input type="text" id="custom_key_${index}" value="${key.value}" 
-                   placeholder="${isPredefined ? 'Enter your ' + displayName : 'Enter your API key'}" 
-                   style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+            <div class="password-input-wrapper">
+                <input type="password" id="custom_key_${index}" value="${key.value}"
+                       placeholder="${isPredefined ? 'Enter your ' + displayName : 'Enter your API key'}"
+                       style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                <button type="button" class="visibility-toggle" onclick="toggleVisibilityById('custom_key_${index}', this)" aria-label="Show API key">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
         </div>
         <button type="button" onclick="removeCustomApiKey(${index})" 
                 style="flex: 1; margin-left: 10px; background-color: #dc3545; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer;">
@@ -1568,6 +1573,25 @@ initRichTextEditor();  // Initialize rich text editor
 addAIButtonStyles();  // Add AI button styles
 initAITooltips();  // Initialize AI tooltips
 initEmojiHandling();  // Initialize emoji handling
+
+// Toggle password visibility for a given input id
+function toggleVisibilityById(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    if (input.type === 'password') {
+        input.type = 'text';
+        if (btn && btn.querySelector('i')) {
+            btn.querySelector('i').classList.remove('fa-eye');
+            btn.querySelector('i').classList.add('fa-eye-slash');
+        }
+    } else {
+        input.type = 'password';
+        if (btn && btn.querySelector('i')) {
+            btn.querySelector('i').classList.remove('fa-eye-slash');
+            btn.querySelector('i').classList.add('fa-eye');
+        }
+    }
+}
 
 async function saveState() {
     const stateName = document.getElementById('state_name').value.trim();
