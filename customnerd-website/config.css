@@ -53,22 +53,26 @@ input[type="text"], input[type="password"], textarea {
     right: 10px;
     top: 50%;
     transform: translateY(-50%);
-    background: transparent;
-    border: none;
+    background: transparent !important;
+    border: none !important;
     cursor: pointer;
     color: #6c757d;
-    padding: 0;
-    margin: 0;
-    width: 28px;
-    height: 28px;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 28px !important;
+    height: 28px !important;
     display: flex;
     align-items: center;
     justify-content: center;
     outline: none;
+    box-shadow: none !important;
 }
 
-.visibility-toggle:hover {
-    color: #343a40;
+.visibility-toggle:hover,
+.visibility-toggle:active {
+    color: #6c757d !important;
+    background: transparent !important;
+    box-shadow: none !important;
 }
 
 .visibility-toggle i {
@@ -79,7 +83,8 @@ input[type="text"], input[type="password"], textarea {
 .visibility-toggle:focus,
 .visibility-toggle:active {
     outline: none;
-    box-shadow: none;
+    box-shadow: none !important;
+    background: transparent !important;
 }
 
 button {
