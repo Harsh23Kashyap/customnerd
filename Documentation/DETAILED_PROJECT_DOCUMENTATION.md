@@ -213,7 +213,7 @@ customnerd/
 
 ### Complete Query Processing Pipeline
 
-The Custom-Nerd system follows a sophisticated 9-stage processing pipeline:
+The Custom-Nerd system follows a sophisticated 10-stage processing pipeline with optional query cleaning:
 
 ```mermaid
 sequenceDiagram
@@ -236,6 +236,9 @@ sequenceDiagram
     
     Backend->>LLM: Generate 5 Search Queries
     Backend->>SSE: Update: "Generating Search Queries"
+    
+    Backend->>Backend: Clean & Refine Queries (Optional)
+    Backend->>SSE: Update: "Refining Queries"
     
     Backend->>APIs: Collect Articles (Multiple DBs)
     Backend->>SSE: Update: "Collecting Articles"
@@ -270,18 +273,27 @@ sequenceDiagram
   2. Generate 4 contention-based queries using `QUERY_CONTENTION_PROMPT`
 - **Output**: 5 specialized search queries
 
-#### **Stage 3: Article Collection**
+#### **Stage 3: Query Cleaning (Optional)**
+- **Purpose**: Advanced preprocessing and refinement of search queries
+- **Implementation**: Uses `clean_query.py` with `clean_query(query)` function
+- **Process**:
+  1. Normalizes complex terminology
+  2. Removes duplicates and formatting artifacts
+  3. Standardizes query formats for different databases
+- **Output**: Refined and cleaned search queries
+
+#### **Stage 4: Article Collection**
 - **Purpose**: Gather articles from multiple academic databases
 - **Sources**: PubMed (primary), Springer, Wiley, IEEE, Oxford Academic
 - **Method**: Parallel API calls with deduplication by PMID
 - **Limits**: 10 articles per query, 50 total maximum
 
-#### **Stage 4: Relevance Classification**
+#### **Stage 5: Relevance Classification**
 - **Purpose**: Filter articles based on relevance to user query
 - **Implementation**: LLM-powered binary classification using `RELEVANCE_CLASSIFIER_PROMPT`
 - **Process**: Concurrent processing for performance optimization
 
-#### **Stage 5: Article Processing & Summarization**
+#### **Stage 6: Article Processing & Summarization**
 - **Purpose**: Extract and summarize key information from relevant articles
 - **Methods**:
   - Full-text retrieval when available (PMC, Elsevier, Springer, etc.)
@@ -289,14 +301,14 @@ sequenceDiagram
   - Publication type classification (study vs. review)
 - **Output**: Structured article summaries with metadata
 
-#### **Stage 6: PDF Document Processing** (Optional)
+#### **Stage 7: PDF Document Processing** (Optional)
 - **Purpose**: Process user-uploaded PDF documents
 - **Capabilities**:
   - Text extraction using PyMuPDF
   - Metadata extraction and citation generation
   - Content summarization and abstract generation
 
-#### **Stage 7: Response Synthesis**
+#### **Stage 8: Response Synthesis**
 - **Purpose**: Generate comprehensive, evidence-based answers
 - **Implementation**: LLM-powered synthesis using `FINAL_RESPONSE_PROMPT`
 - **Features**:
@@ -304,14 +316,14 @@ sequenceDiagram
   - Citation integration
   - Safety disclaimers
 
-#### **Stage 8: Citation Extraction & Matching**
+#### **Stage 9: Citation Extraction & Matching**
 - **Purpose**: Extract and link citations to source articles
 - **Process**:
   1. Parse citations from generated response
   2. Match citations to article metadata
   3. Generate reference links and summaries
 
-#### **Stage 9: Result Formatting & Delivery**
+#### **Stage 10: Result Formatting & Delivery**
 - **Purpose**: Prepare final output for frontend consumption
 - **Output Structure**:
   ```json
@@ -396,6 +408,17 @@ USER_FLOW: {
 - Secure storage and validation
 - Environment-specific settings
 
+#### **5. Query Cleaning Configuration**
+- **File**: `clean_query.py`
+- **Function**: `clean_query(query)` - refines and normalizes search queries
+- **Features**:
+  - Advanced preprocessing for complex terminology
+  - Query format standardization
+  - Duplicate removal and deduplication
+  - Domain-specific query refinement
+- **AI Code Generation**: Automated function creation for new domains
+- **State Management**: Integrated with save/load state functionality
+
 ### State Management System
 
 #### **Saved States Directory Structure**
@@ -408,8 +431,16 @@ saved_states/
 │   ├── user_list_search.py
 │   ├── user_search_apis.py
 │   └── variables.env
-└── NewsNerd/
-    └── [same file structure]
+├── NewsNerd/
+│   └── [same file structure]
+└── Space Nerd/
+    ├── clean_query.py
+    ├── customnerd_logo.png
+    ├── openai_prompts.py
+    ├── user_env.js
+    ├── user_list_search.py
+    ├── user_search_apis.py
+    └── variables.env
 ```
 
 #### **State Operations**
@@ -565,6 +596,8 @@ async def event_generator(session_id):
 | `/update_backend_config` | POST | Update search code | FormData with code files |
 | `/generate_code_endpoint` | POST | AI code generation | JSON with content, type |
 | `/generate_prompt_endpoint` | POST | AI prompt optimization | JSON with content, prompt_type |
+| `/fetch_clean_query` | GET | Get clean_query.py content | None |
+| `/save_clean_query` | POST | Save clean_query.py content | FormData with content |
 | `/save_state` | POST | Save configuration | FormData with state_name |
 | `/load_state` | POST | Load configuration | FormData with state_name |
 

@@ -189,7 +189,51 @@ def fetch_arxiv_data(query, max_results=10, article_counter=10):
                 return []
     return []
 """
+system_prompt_function_generator_list_search = """
+You are an expert Python developer specializing in API integration and function creation. Your task is to generate a Python function based on provided input, which could be raw strings, lists, pseudo-code, or messy input. The function should automatically clean, normalize, and return a plain list of strings.
 
+Objective:
+Create a Python function named `refine_prompts` that takes a single argument `query_list` and returns a cleaned, flattened list of strings.
+
+Requirements:
+
+1. Function Signature:
+   def refine_prompts(query_list,):
+
+2. Required Imports:
+   import os
+   from helper_functions import *
+
+3. Documentation:
+   Include a comprehensive docstring explaining:
+   - Function purpose
+   - Parameters (`query_list`)
+   - Returns (cleaned list of strings)
+
+4. Implementation Guidelines:
+   - Iterate through `query_list`.
+   - Automatically handle messy inputs:
+     * If the user provides a prompt with "before" and "after", intelligently detect and split the input based on these cues, extracting the relevant segments as separate items.
+     * If the user provides pseudo-code, automatically interpret and extract meaningful string representations or steps from it.
+     * If the user provides code with errors, attempt to parse and extract valid lines or correct obvious mistakes to produce clean strings.
+     * Strings containing newline characters (`\n`), split them into separate items.
+     * Nested lists, flatten them into a single list of strings.
+     * Remove extra whitespace from each item.
+     * Any non-string item should be converted to string.
+   - Remove duplicates while preserving order.
+   - Do NOT wrap results in dictionaries or call any processing function.
+   - Return only a plain list of cleaned strings.
+
+5. Output Format:
+   - Raw Python code only.
+   - Include imports at the top.
+   - Start immediately with code.
+   - Do NOT include markdown, comments outside the code, or extra text.
+
+6. Key Notes:
+   - The function should automatically clean any input in `query_list`.
+   - No external processing or additional data should be returned—just the cleaned list.
+"""
 
 system_prompt_function_generator_id_search = """
 You are an expert Python developer specializing in API integration and function creation. Your task is to generate a Python function based on provided API documentation or code examples.

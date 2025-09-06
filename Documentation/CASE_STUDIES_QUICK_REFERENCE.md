@@ -1,6 +1,6 @@
 # Custom-Nerd Case Studies: Quick Reference Guide
 
-## DietNerd vs NewsNerd Configuration Comparison
+## DietNerd vs NewsNerd vs SpaceNerd Configuration Comparison
 
 ### 🏥 DietNerd (Medical Research Domain)
 
@@ -28,6 +28,37 @@
 - "What are the health benefits of intermittent fasting?"
 - "Is resveratrol effective in humans?"
 - "Effects of omega-3 fatty acids on cardiovascular health?"
+
+---
+
+### 🌌 SpaceNerd (Space Research Domain)
+
+#### **Visual Identity**
+- **Theme**: Space Neutral (#f5f4f4)
+- **Icon**: ⋆⁺₊⋆ ☾⋆⁺₊⋆ (Stars)
+- **Tagline**: "We answer your space related questions based on Nasa"
+- **Disclaimer**: Educational purposes disclaimer
+
+#### **Search Capabilities**
+| Feature | Status | Purpose |
+|---------|--------|---------|
+| PDF Upload | ❌ Disabled | Not relevant for space research |
+| PMID Search | ❌ Disabled | Not applicable to space literature |
+| Database Search | ✅ Enabled (Default) | Space literature search |
+| Query Cleaning | ✅ Enabled | Advanced query preprocessing |
+| References Section | ✅ Visible | Academic citations with DOI/arXiv IDs |
+
+#### **Backend Integration**
+- **Primary APIs**: arXiv API, NASA ADS
+- **Data Focus**: Preprints and peer-reviewed space literature
+- **Search Strategy**: Astronomy category optimization
+- **Validation**: Space science topic relevance
+- **Query Cleaning**: Advanced preprocessing for complex terminology
+
+#### **Question Examples**
+- "What are the latest findings on exoplanet atmospheric composition?"
+- "How do black hole mergers affect gravitational wave detection?"
+- "What is the current understanding of dark matter distribution in galaxies?"
 
 ---
 
@@ -72,6 +103,7 @@
     "pmid-search": true, 
     "database-search": true
   },
+  "query_cleaning": false,
   "references": "full_academic",
   "validation": "domain_specific_filtering",
   "data_sources": ["pubmed", "academic_databases"],
@@ -91,6 +123,7 @@
     "pmid-search": false,
     "database-search": true
   },
+  "query_cleaning": false,
   "references": "simplified_or_hidden",
   "validation": "topic_relevance",
   "data_sources": ["gnews", "newsapi", "guardian"],
@@ -99,6 +132,26 @@
 ```
 
 **Best for**: News, Politics, Market Analysis, Social Trends
+
+### 🌌 Space Research Pattern (SpaceNerd Model)
+```javascript
+{
+  "domain": "space_research",
+  "theme": "space_neutral",
+  "search_strategies": {
+    "upload-articles": false,
+    "pmid-search": false,
+    "database-search": true
+  },
+  "query_cleaning": true,
+  "references": "full_academic_with_identifiers",
+  "validation": "domain_specific_filtering",
+  "data_sources": ["arxiv", "nasa_ads"],
+  "disclaimer": "educational_purposes"
+}
+```
+
+**Best for**: Astronomy, Space Science, Astrophysics, Planetary Science
 
 ---
 
@@ -111,6 +164,7 @@
 | **Content Type** | Peer-reviewed studies | News articles & reports | Preprints + peer-reviewed |
 | **Time Sensitivity** | Research validity | Current relevance | Recency + publication status |
 | **Quality Metric** | Scientific rigor | Factual accuracy | Scientific rigor |
+| **Query Cleaning** | Not enabled | Not enabled | Advanced preprocessing |
 
 ### User Interface Philosophy
 | Aspect | DietNerd | NewsNerd | SpaceNerd |
@@ -119,6 +173,7 @@
 | **Target User** | Health professionals | General public | Researchers/enthusiasts |
 | **Evidence Display** | Comprehensive references | Streamlined presentation | References with DOI/arXiv IDs |
 | **Input Methods** | Multiple search strategies | Single search focus | Multiple search strategies |
+| **Query Processing** | Standard | Standard | Advanced cleaning |
 
 ### Processing Approach
 | Aspect | DietNerd | NewsNerd | SpaceNerd |
@@ -127,6 +182,7 @@
 | **Content Processing** | Abstract + full-text | Article summaries | Abstract/full-text when available |
 | **Citation Style** | Academic format | Simplified references | DOI/arXiv linked academic format |
 | **Validation Focus** | Medical appropriateness | News relevance | Astronomy topic relevance |
+| **Query Preprocessing** | None | None | Advanced cleaning & normalization |
 
 ---
 
@@ -150,6 +206,15 @@
 - [ ] Optimize for general audience
 - [ ] Include appropriate disclaimers
 
+### For Space Research Domains (SpaceNerd Pattern)
+- [ ] Configure arXiv and NASA ADS APIs
+- [ ] Enable query cleaning functionality
+- [ ] Implement advanced query preprocessing
+- [ ] Set up astronomy category filters
+- [ ] Configure DOI/arXiv reference system
+- [ ] Optimize for complex terminology
+- [ ] Include space science disclaimers
+
 ### For Hybrid Domains
 - [ ] Assess which features are relevant
 - [ ] Configure multiple data sources
@@ -166,13 +231,14 @@
 ### 1. Choose Base Pattern
 - **Academic Research**: Use DietNerd as template
 - **Current Events**: Use NewsNerd as template
-- **Space Research**: Use SpaceNerd pattern as template (arXiv/ADS)
+- **Space Research**: Use SpaceNerd as template (arXiv/ADS with query cleaning)
 - **Custom Hybrid**: Mix and match features
 
 ### 2. Customize Configuration
 - Update `user_env.js` for visual identity
 - Modify `user_search_apis.py` for data sources
 - Adapt `openai_prompts.py` for domain validation
+- Configure `clean_query.py` for advanced preprocessing (if needed)
 - Configure `variables.env` with API keys
 
 ### 3. Test Implementation
@@ -203,4 +269,10 @@
 - **Accessibility**: General audience comprehension
 - **Accuracy**: Fact-checking and verification
 
-This quick reference guide provides immediate guidance for implementing new domain-specific configurations using the proven DietNerd and NewsNerd patterns as foundations. 
+### Space Research Domains
+- **Terminology**: Complex astronomy term handling
+- **Preprocessing**: Advanced query cleaning and normalization
+- **Content Mix**: Preprints and peer-reviewed balance
+- **References**: DOI/arXiv identifier accuracy
+
+This quick reference guide provides immediate guidance for implementing new domain-specific configurations using the proven DietNerd, NewsNerd, and SpaceNerd patterns as foundations. 

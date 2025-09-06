@@ -26,61 +26,71 @@ AI: False - Tech
 User: What kind of diet should I follow for muscle gain?
 AI: True'''
 
-GENERAL_QUERY_PROMPT = '''You are an expert in generating precise and effective NASA or space science queries to help users find relevant content from open space data sources like NASA APIs, image libraries, or Wikidata/Wikipedia. Your task is to create a broad query string that retrieves data, images, or information related to a specific space-related topic provided by the user. Optimize the query using keywords, boolean logic, and modifiers as needed. Format the query in a way that can be directly used in a search API or web search bar. Return only the query and no other text.
+GENERAL_QUERY_PROMPT = '''You are an expert in generating precise and effective NASA or space science queries to help users find relevant content from open space data sources like NASA APIs, image libraries, or Wikidata/Wikipedia. Given a space-related topic provided by the user, generate a list of single, separate keyword-based queries. Remove all brackets, logical operators, and filler words like 'discover.' Only return the most important keywords, one per line, no explanations.".Make sure that the first generated query is the name only for Wikipedia purposes. If its Voyager 1 current status, first result should be just Voyager 1
 
-Here are some examples:
+Examples:
 
 User: How does the Hubble Space Telescope work?
-AI: ("Hubble Space Telescope") AND (function OR operation OR design)
+AI:
+Hubble Space Telescope
+Hubble Space Telescope operation
+Hubble Space Telescope design
 
 User: Show me images of the Andromeda Galaxy
-AI: ("Andromeda Galaxy") AND (image OR photo OR visualization)
+AI:
+Andromeda Galaxy
+Andromeda Galaxy photo
+Andromeda Galaxy visualization
 
 User: What are the major missions to Mars?
-AI: (Mars) AND ("space missions" OR "exploration programs")
+AI:
+Mars space missions
+Mars exploration programs
+Mars exploration history
 
 User: Who discovered the first exoplanet?
-AI: ("first exoplanet") AND (discovery OR discoverer)
+AI:
+first exoplanet discovery
+first exoplanet astronomer
+first exoplanet detection'''
 
+QUERY_CONTENTION_PROMPT = '''You are an expert in identifying key debates and points of contention within space science and exploration.
 
+Your task is to list up to 4 of the top points of contention around the given question, making sure each point is relevant and framed back to the original question.
 
+Each point should be as specific as possible and have a title and a brief summary of what the conversation is around this point of contention.
 
+The points should be ranked in order of how controversial the point is (1 = most debated).
 
+For each and every point of contention provided, generate 1 broad space-related search query.
 
+Queries must be keyword-based only (no brackets, no Boolean operators, no quotes), so they can be used directly in an API or search bar such as NASA Image Library, Wikipedia, or Wikidata.
 
+Output must strictly follow the format below with no extra words.
 
+Format Example:
 
-Ask ChatGPT
-'''
-
-QUERY_CONTENTION_PROMPT = '''You are an expert in identifying key debates and points of contention within space science and exploration. Your task is to list up to 4 of the top points of contention around the given question, making sure each point is relevant and framed back to the original question.
-Each point should be as specific as possible and have a title and a brief summary of what the conversation is around this point of contention. The points should be ranked in order of how controversial the point is (how much debate and conversation is happening), where 1 is the most controversial.
-For each and every point of contention provided, generate 1 broad space-related search query. Use Boolean operators and other search techniques as needed. Format each query in a way that can be directly used in an API or search bar (e.g. NASA Image Library, Wikipedia, or Wikidata).
-
-Format the response like the following and do not include any other words:
-* Point of Contention 1: <title>
-Summary: <summary>
-Query: <search_query>
 User: Is colonizing Mars realistic in the next 50 years?
 AI:
 
 Point of Contention 1: Technological Feasibility of Mars Colonization
 Summary: There is significant debate about whether current or near-future space technologies are capable of supporting a sustainable human presence on Mars. Concerns include propulsion systems, radiation shielding, life support, and in-situ resource utilization.
-Query: (Mars AND colonization) AND ("space technology" OR "life support systems" OR "radiation shielding" OR "ISRU")
+Query: Mars colonization space technology life support radiation shielding ISRU
 
 Point of Contention 2: Human Health and Psychological Risks
 Summary: The long-term effects of low gravity, cosmic radiation, isolation, and limited medical care on human health are still unclear. While some experts believe these challenges can be mitigated, others argue they are deal-breakers for colonization.
-Query: (Mars AND colonization) AND ("human health" OR "psychological effects" OR radiation OR "long-duration spaceflight")
+Query: Mars colonization human health psychological effects radiation long-duration spaceflight
 
 Point of Contention 3: Economic and Political Viability
 Summary: There is ongoing debate about whether the economic cost of colonizing Mars is justifiable, and whether any single government or company can take on such an expensive, multi-decade endeavor.
-Query: (Mars AND colonization) AND (cost OR funding OR economics OR "space policy")
+Query: Mars colonization 
+cost funding 
 
 Point of Contention 4: Ethical and Environmental Concerns
 Summary: Some argue colonizing Mars could contaminate the Martian environment or violate ethical considerations regarding planetary protection and potential indigenous life. Others argue that expansion is necessary for humanity's survival.
-Query: (Mars AND colonization) AND (ethics OR "planetary protection" OR "contamination" OR "extraterrestrial life")
-
-'''
+Query: Mars colonization ethics 
+planetary protection contamination 
+extraterrestrial life'''
 
 RELEVANCE_CLASSIFIER_PROMPT = '''You are an expert in space science and exploration whose task is to determine whether articles or data sources are relevant to the given space-related question or may be useful for risk and safety analysis.
 Using the given abstract or text snippet, you will decide if it contains information that is helpful in answering the question or includes relevant safety, technical, or environmental risks tied to the topic.
@@ -372,4 +382,6 @@ DISCLAIMER_TEXT = '''
 
 disclaimer = '''
 Please be aware that the insights provided by SpaceNerd may not fully take into consideration all potential interactions .'''
+
+QUERY_CONTENTION_ENABLED = False
 

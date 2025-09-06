@@ -32,15 +32,15 @@ Custom-Nerd operates as a **generic research assistant engine** that can be rapi
 
 ## Case Study Overview
 
-We examine two distinct implementations that demonstrate the engine's versatility:
+We examine three distinct implementations that demonstrate the engine's versatility:
 
-| Aspect | DietNerd | NewsNerd |
-|--------|----------|----------|
-| **Domain** | Nutrition & Health Research | Current Events & News Analysis |
-| **Data Sources** | PubMed, Medical Journals | NewsAPI, Current Events |
-| **Target Audience** | Health Professionals, Patients | Journalists, Researchers, General Public |
-| **Question Types** | Medical/Nutritional Queries | Current Events, Policy Analysis |
-| **Evidence Level** | Peer-reviewed Scientific Studies | News Articles, Reports |
+| Aspect | DietNerd | NewsNerd | SpaceNerd |
+|--------|----------|----------|----------|
+| **Domain** | Nutrition & Health Research | Current Events & News Analysis | Space & Astronomy Research |
+| **Data Sources** | PubMed, Medical Journals | NewsAPI, Current Events | arXiv, NASA ADS |
+| **Target Audience** | Health Professionals, Patients | Journalists, Researchers, General Public | Astronomers, Researchers, Enthusiasts |
+| **Question Types** | Medical/Nutritional Queries | Current Events, Policy Analysis | Astronomy, Space Science Queries |
+| **Query Cleaning** | Not enabled | Not enabled | Advanced preprocessing enabled |
 
 ---
 
@@ -252,19 +252,129 @@ Use OR to include synonyms or variations, and AND to connect distinct concepts. 
 
 ---
 
+## SpaceNerd Case Study
+
+### Overview
+SpaceNerd specializes in space and astronomy research, providing evidence-based answers backed by preprints and peer-reviewed literature with advanced query cleaning capabilities.
+
+### Frontend Configuration Analysis
+
+#### **Brand Identity & Theme**
+```javascript
+"FRONTEND_FLOW": {
+  "SITE_NAME": "Space Nerd",
+  "SITE_ICON": "⋆⁺₊⋆ ☾⋆⁺₊⋆",
+  "SITE_TAGLINE": "We answer your space related questions based on Nasa",
+  "STYLES": {
+    "BACKGROUND_COLOR": "#f5f4f4",  // Space-themed neutral
+    "FONT_FAMILY": "'Open Sans', sans-serif",
+    "SUBMIT_BUTTON_BG": "#007bff"
+  }
+}
+```
+
+#### **Search Strategy Configuration**
+```javascript
+"searchStrategies": [
+  {
+    "id": "upload-articles",
+    "visible": false,           // PDF upload disabled for space focus
+    "defaultChecked": false
+  },
+  {
+    "id": "insert-pmids", 
+    "visible": false,           // PMID search disabled (not applicable)
+    "defaultChecked": false
+  },
+  {
+    "id": "search-pubmed",
+    "label": "Search using NASA, Wikipedia and other Articles",
+    "visible": true,           // Primary search method
+    "defaultChecked": true
+  }
+],
+"query_cleaning": {
+  "visible": true             // Advanced query preprocessing enabled
+},
+"reference_section": {
+  "visible": true             // Shows academic references
+}
+```
+
+### Backend Integration Analysis
+
+#### **Space Research Database Integration**
+```python
+# SpaceNerd uses arXiv and NASA ADS for space research
+import arxiv
+import ads
+
+def collect_articles(query_list):
+    """
+    Fetches space and astronomy articles from arXiv and NASA ADS
+    Optimized for astronomy and space science research
+    """
+    # Implementation focuses on space literature
+    # Uses arXiv categories (astro-ph.*)
+    # Integrates NASA ADS for peer-reviewed content
+    # Advanced query preprocessing for complex terminology
+```
+
+#### **Domain-Specific Prompt Engineering**
+```python
+DETERMINE_QUESTION_VALIDITY_PROMPT = '''
+You are an expert in identifying space and astronomy research questions.
+Determine if the question requires space science research and analysis.
+If the question is appropriate for space research, return "True".
+'''
+
+GENERAL_QUERY_PROMPT = '''
+You are an expert in generating search queries for space and astronomy databases.
+Create queries optimized for arXiv and NASA ADS platforms.
+Use astronomy terminology and category filters where appropriate.
+'''
+```
+
+### User Experience Features
+
+#### **Space Research Disclaimer**
+```
+"Everything on this website is for educational purposes only"
+```
+
+#### **Question Examples**
+- "What are the latest findings on exoplanet atmospheric composition?"
+- "How do black hole mergers affect gravitational wave detection?"
+- "What is the current understanding of dark matter distribution in galaxies?"
+
+#### **Advanced Query Cleaning**
+- Preprocesses complex astronomy terminology
+- Normalizes query formats for different databases
+- Handles nested query structures
+- Removes duplicates and cleans formatting
+
+#### **Evidence Quality Focus**
+- Prioritizes both preprints and peer-reviewed studies
+- Includes arXiv identifiers and DOI references
+- Provides links to full papers when available
+- Balances recency with scientific rigor
+
+---
+
 ## Comparative Analysis
 
 ### Configuration Differences Matrix
 
-| Configuration Aspect | DietNerd | NewsNerd | Purpose |
-|----------------------|----------|----------|---------|
-| **Site Theme** | Medical Blue (#EFF8FF) | Neutral Gray (#e9e2e2) | Visual domain identity |
-| **PDF Upload** | Enabled | Disabled | Research vs news focus |
-| **PMID Search** | Enabled | Disabled | Academic vs current events |
-| **References** | Visible | Hidden | Academic rigor vs simplicity |
-| **Data Source** | PubMed API | NewsAPI | Domain-appropriate content |
-| **Question Validation** | Medical/Recipe focus | News relevance focus | Domain-specific filtering |
-| **Search Optimization** | Boolean PubMed queries | News keyword optimization | Platform-optimized searching |
+| Configuration Aspect | DietNerd | NewsNerd | SpaceNerd | Purpose |
+|----------------------|----------|----------|----------|---------|
+| **Site Theme** | Medical Blue (#EFF8FF) | Neutral Gray (#e9e2e2) | Space Neutral (#f5f4f4) | Visual domain identity |
+| **PDF Upload** | Enabled | Disabled | Disabled | Research vs news vs space focus |
+| **PMID Search** | Enabled | Disabled | Disabled | Academic vs current events vs space |
+| **References** | Visible | Hidden | Visible | Academic rigor vs simplicity |
+| **Query Cleaning** | Not enabled | Not enabled | Advanced preprocessing | Complex terminology handling |
+| **Data Source** | PubMed API | NewsAPI | arXiv/ADS | Domain-appropriate content |
+| **Question Validation** | Medical/Recipe focus | News relevance focus | Space science focus | Domain-specific filtering |
+| **Search Optimization** | Boolean PubMed queries | News keyword optimization | Astronomy category filters | Platform-optimized searching |
 
 ### Technical Implementation Patterns
 
@@ -281,6 +391,12 @@ def collect_articles(query_list, article_counter=10):
     # Uses NewsAPI for current events
     # Returns news article metadata
     # Prioritizes recency and relevance
+
+# SpaceNerd: Space research focus with query cleaning
+def collect_articles(query_list):
+    # Uses arXiv and NASA ADS for space research
+    # Advanced query preprocessing via clean_query.py
+    # Returns space literature with DOI/arXiv identifiers
 ```
 
 #### **2. Prompt Engineering Specialization**
@@ -290,6 +406,9 @@ def collect_articles(query_list, article_counter=10):
 
 # NewsNerd: News domain validation
 "determine whether a user's question is about news-related topics and would benefit from a research-backed answer"
+
+# SpaceNerd: Space domain validation
+"determine whether a user's question requires space science research and analysis"
 ```
 
 #### **3. User Interface Adaptation**
@@ -303,6 +422,12 @@ def collect_articles(query_list, article_counter=10):
 "upload-articles": { "visible": false },
 "insert-pmids": { "visible": false }, 
 "reference_section": { "visible": false }
+
+// SpaceNerd: Space research interface with query cleaning
+"upload-articles": { "visible": false },
+"insert-pmids": { "visible": false },
+"query_cleaning": { "visible": true },
+"reference_section": { "visible": true }
 ```
 
 ---
@@ -335,6 +460,12 @@ def collect_articles(query_list, article_counter=10):
 - **Rate Limits**: Provider-specific constraints
 - **Feature Flags**: Domain-specific capability toggles
 
+#### **5. Query Cleaning Configuration (clean_query.py)**
+- **Advanced Preprocessing**: Complex terminology normalization
+- **Query Refinement**: Format standardization and deduplication
+- **Domain-Specific Logic**: Customized for complex domains like astronomy
+- **AI Code Generation**: Automated function creation for new domains
+
 ### Adaptation Process
 
 #### **Phase 1: Domain Analysis**
@@ -347,13 +478,15 @@ def collect_articles(query_list, article_counter=10):
 1. **Frontend Specification**: Visual identity, user flow, feature requirements
 2. **Backend Architecture**: Data sources, processing pipeline, integration points
 3. **Prompt Engineering**: Domain-specific LLM optimization
-4. **Environment Setup**: API credentials, service configurations
+4. **Query Cleaning Design**: Advanced preprocessing requirements for complex domains
+5. **Environment Setup**: API credentials, service configurations
 
 #### **Phase 3: Implementation**
 1. **Create Configuration Files**: Domain-specific settings
 2. **Implement Search APIs**: Data source integration
 3. **Customize Prompts**: LLM prompt optimization
-4. **Configure Environment**: API keys and service setup
+4. **Implement Query Cleaning**: Advanced preprocessing functions (if needed)
+5. **Configure Environment**: API keys and service setup
 
 #### **Phase 4: Testing & Optimization**
 1. **Functional Testing**: Feature validation and integration testing
@@ -427,7 +560,39 @@ def collect_articles(query_list, article_counter=10):
 - Social Media Monitoring
 - Trend Analysis
 
-### Pattern 3: Hybrid Research Domains
+### Pattern 3: Space Research Domains (SpaceNerd Model)
+
+#### **Characteristics**
+- Complex terminology requiring preprocessing
+- Mix of preprints and peer-reviewed content
+- Advanced query cleaning capabilities
+- Full academic reference system
+- Specialized database integration
+
+#### **Configuration Template**
+```javascript
+{
+  "searchStrategies": {
+    "upload-articles": { "visible": false },
+    "insert-pmids": { "visible": false },
+    "search-database": { "visible": true, "defaultChecked": true }
+  },
+  "query_cleaning": { "visible": true },
+  "reference_section": { "visible": true },
+  "validation_focus": "domain_specific_filtering",
+  "data_sources": ["arxiv", "nasa_ads"],
+  "evidence_level": "preprints_and_peer_reviewed"
+}
+```
+
+#### **Suitable Domains**
+- Astronomy Research
+- Space Science
+- Astrophysics
+- Planetary Science
+- Cosmology
+
+### Pattern 4: Hybrid Research Domains
 
 #### **Characteristics**
 - Multiple evidence types

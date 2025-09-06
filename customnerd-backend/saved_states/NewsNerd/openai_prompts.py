@@ -276,3 +276,4 @@ Please be aware that the insights provided by WirelessNerd may not fully take in
 
 '''
 
+QUERY_CONTENTION_ENABLED = False

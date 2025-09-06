@@ -139,6 +139,11 @@ async function loadPromptsConfig() {
         document.getElementById('FINAL_RESPONSE_PROMPT').value = initialBackendConfig.FINAL_RESPONSE_PROMPT;
         document.getElementById('DISCLAIMER_TEXT').value = initialBackendConfig.DISCLAIMER_TEXT;
         document.getElementById('backend_disclaimer').value = initialBackendConfig.disclaimer;
+        
+        // Handle query contention toggle
+        const queryContentionEnabled = initialBackendConfig.QUERY_CONTENTION_ENABLED !== undefined ? initialBackendConfig.QUERY_CONTENTION_ENABLED : true;
+        document.getElementById('query_contention_enabled').checked = queryContentionEnabled;
+        toggleQueryContentionFields(queryContentionEnabled);
     } catch (error) {
         console.error('Error loading backend config:', error);
         showNotification('error', 'Error loading backend configuration.');
@@ -158,7 +163,8 @@ async function updateBackendConfig() {
         RELEVANT_SECTIONS_PROMPT: document.getElementById('RELEVANT_SECTIONS_PROMPT').value,
         FINAL_RESPONSE_PROMPT: document.getElementById('FINAL_RESPONSE_PROMPT').value,
         DISCLAIMER_TEXT: document.getElementById('DISCLAIMER_TEXT').value,
-        disclaimer: document.getElementById('backend_disclaimer').value
+        disclaimer: document.getElementById('backend_disclaimer').value,
+        QUERY_CONTENTION_ENABLED: document.getElementById('query_contention_enabled').checked
     };
 
     try {
@@ -194,6 +200,11 @@ function resetBackendToDefault() {
         document.getElementById('DISCLAIMER_TEXT').value = initialBackendConfig.DISCLAIMER_TEXT;
         document.getElementById('backend_disclaimer').value = initialBackendConfig.disclaimer;
         
+        // Reset query contention toggle
+        const queryContentionEnabled = initialBackendConfig.QUERY_CONTENTION_ENABLED !== undefined ? initialBackendConfig.QUERY_CONTENTION_ENABLED : true;
+        document.getElementById('query_contention_enabled').checked = queryContentionEnabled;
+        toggleQueryContentionFields(queryContentionEnabled);
+        
         showNotification('info', 'Reset to original backend configuration.');
     } else {
         showNotification('error', 'Cannot reset: original backend configuration not loaded.');
@@ -220,6 +231,15 @@ async function loadBackendFilesConfig() {
         document.getElementById('id_specific_search_text').value = initialConfig.USER_FLOW.searchStrategies[1].label ?? '';
         document.getElementById('edit_id_specific_search').checked = initialConfig.USER_FLOW.searchStrategies[1].visible;
 
+        // Query Cleaning Section
+        document.getElementById('query_cleaning').value = initialBackendFilesConfig.query_cleaning || '';
+        document.getElementById('edit_query_cleaning').checked = initialConfig.USER_FLOW.query_cleaning?.visible ?? false;
+        
+        // Load clean_query.py content
+        loadCleanQueryContent();
+        
+        // No auto-save for query_cleaning - it will be saved when Update User Flow is clicked
+
         // Local Document Search Section
         document.getElementById('local_document_search_hint_text_area').value = initialConfig.USER_FLOW.searchStrategies[0].tooltip ?? '';
         document.getElementById('local_document_search_text').value = initialConfig.USER_FLOW.searchStrategies[0].label ?? '';
@@ -230,8 +250,10 @@ async function loadBackendFilesConfig() {
         // Update line numbers for code editors
         updateLineNumbers('normal_search');
         updateLineNumbers('id_specific_search');
+        updateLineNumbers('query_cleaning');
         toggleEdit('normal_search', 'edit_normal_search');
         toggleEdit('id_specific_search', 'edit_id_specific_search');
+        toggleEdit('query_cleaning', 'edit_query_cleaning');
         toggleEdit('local_document_search', 'edit_local_document_search');
         toggleEdit('reference_section_visible', 'edit_reference_section_visible');
         // showNotification('success', 'Backend files configuration loaded successfully.');
@@ -250,7 +272,8 @@ async function updateBackendFilesConfig() {
     // Create the backend config object
     const updatedBackendFilesConfig = {
         normal_search: document.getElementById('normal_search').value,
-        id_specific_search: document.getElementById('id_specific_search').value
+        id_specific_search: document.getElementById('id_specific_search').value,
+        query_cleaning: document.getElementById('query_cleaning').value
     };
 
     // Get current frontend config
@@ -270,6 +293,12 @@ async function updateBackendFilesConfig() {
     userFlow.searchStrategies[2].label = document.getElementById('normal_search_text').value;
     userFlow.searchStrategies[2].tooltip = document.getElementById('normal_search_hint_text_area').value;
     userFlow.searchStrategies[2].visible = document.getElementById('edit_normal_search').checked;
+
+    // Query Cleaning Section
+    if (!userFlow.query_cleaning) {
+        userFlow.query_cleaning = {};
+    }
+    userFlow.query_cleaning.visible = document.getElementById('edit_query_cleaning').checked;
 
     userFlow.reference_section.visible = document.getElementById('edit_reference_section_visible').checked;
 
@@ -311,6 +340,7 @@ function resetAllBackendFiles() {
     if (initialBackendFilesConfig) {
         document.getElementById('normal_search').value = initialBackendFilesConfig.normal_search;
         document.getElementById('id_specific_search').value = initialBackendFilesConfig.id_specific_search;
+        document.getElementById('query_cleaning').value = initialBackendFilesConfig.query_cleaning;
         
         showNotification('info', 'Reset to original backend files configuration.');
     } else {
@@ -1593,6 +1623,171 @@ function toggleVisibilityById(inputId, btn) {
     }
 }
 
+// Toggle Normal Search section
+function toggleNormalSearchSection() {
+    const content = document.getElementById('normal_search_content');
+    const chevron = document.getElementById('normal_search_chevron');
+    
+    if (content.style.display === 'none') {
+        content.style.display = 'block';
+        chevron.style.transform = 'rotate(180deg)';
+    } else {
+        content.style.display = 'none';
+        chevron.style.transform = 'rotate(0deg)';
+    }
+}
+
+// Toggle ID Specific Search section
+function toggleIdSpecificSearchSection() {
+    const content = document.getElementById('id_specific_search_content');
+    const chevron = document.getElementById('id_specific_search_chevron');
+    
+    if (content.style.display === 'none') {
+        content.style.display = 'block';
+        chevron.style.transform = 'rotate(180deg)';
+    } else {
+        content.style.display = 'none';
+        chevron.style.transform = 'rotate(0deg)';
+    }
+}
+
+// Toggle Local Document Search section
+function toggleLocalDocumentSearchSection() {
+    const content = document.getElementById('local_document_search_content');
+    const chevron = document.getElementById('local_document_search_chevron');
+    
+    if (content.style.display === 'none') {
+        content.style.display = 'block';
+        chevron.style.transform = 'rotate(180deg)';
+    } else {
+        content.style.display = 'none';
+        chevron.style.transform = 'rotate(0deg)';
+    }
+}
+
+// Toggle Query Cleaning section
+function toggleQueryCleaningSection() {
+    const content = document.getElementById('query_cleaning_content');
+    const chevron = document.getElementById('query_cleaning_chevron');
+    
+    if (content.style.display === 'none') {
+        content.style.display = 'block';
+        chevron.style.transform = 'rotate(180deg)';
+    } else {
+        content.style.display = 'none';
+        chevron.style.transform = 'rotate(0deg)';
+    }
+}
+
+// Toggle Show References section
+function toggleShowReferencesSection() {
+    const content = document.getElementById('show_references_content');
+    const chevron = document.getElementById('show_references_chevron');
+    
+    if (content.style.display === 'none') {
+        content.style.display = 'block';
+        chevron.style.transform = 'rotate(180deg)';
+    } else {
+        content.style.display = 'none';
+        chevron.style.transform = 'rotate(0deg)';
+    }
+}
+
+// Load clean_query.py content
+async function loadCleanQueryContent() {
+    try {
+        const response = await fetch(`${baseURL}/fetch_clean_query`);
+        if (response.ok) {
+            const content = await response.text();
+            document.getElementById('query_cleaning').value = content;
+        } else {
+            // If file doesn't exist, show instructions
+            const instructions = `def clean_query(query):
+    """
+    Cleans and refines a query based on user needs.
+    
+    Parameters:
+    - query (str): The query to clean and refine
+    
+    Returns:
+    - str: The cleaned and refined query
+    """
+    if not query or not isinstance(query, str):
+        return query
+    
+    # Basic cleaning - remove extra whitespace and normalize
+    cleaned_query = query.strip()
+    
+    # Remove common query artifacts
+    cleaned_query = cleaned_query.replace('"', '"').replace('"', '"')
+    cleaned_query = cleaned_query.replace(''', "'").replace(''', "'")
+    
+    # Remove excessive punctuation
+    import re
+    cleaned_query = re.sub(r'[^\\w\\s\\-\\(\\)\\[\\]\\/\\:\\.\\,\\?]', ' ', cleaned_query)
+    cleaned_query = re.sub(r'\\s+', ' ', cleaned_query)
+    
+    return cleaned_query.strip()`;
+            
+            document.getElementById('query_cleaning').value = instructions;
+        }
+    } catch (error) {
+        console.error('Error loading clean_query.py:', error);
+        // Show instructions if there's an error
+        const instructions = `def clean_query(query):
+    """
+    Cleans and refines a query based on user needs.
+    
+    Parameters:
+    - query (str): The query to clean and refine
+    
+    Returns:
+    - str: The cleaned and refined query
+    """
+    if not query or not isinstance(query, str):
+        return query
+    
+    # Basic cleaning - remove extra whitespace and normalize
+    cleaned_query = query.strip()
+    
+    # Remove common query artifacts
+    cleaned_query = cleaned_query.replace('"', '"').replace('"', '"')
+    cleaned_query = cleaned_query.replace(''', "'").replace(''', "'")
+    
+    # Remove excessive punctuation
+    import re
+    cleaned_query = re.sub(r'[^\\w\\s\\-\\(\\)\\[\\]\\/\\:\\.\\,\\?]', ' ', cleaned_query)
+    cleaned_query = re.sub(r'\\s+', ' ', cleaned_query)
+    
+    return cleaned_query.strip()`;
+        
+        document.getElementById('query_cleaning').value = instructions;
+    }
+}
+
+// Save clean_query.py content
+async function saveCleanQueryContent() {
+    try {
+        const content = document.getElementById('query_cleaning').value;
+        const formData = new FormData();
+        formData.append('content', content);
+        
+        const response = await fetch(`${baseURL}/save_clean_query`, {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        if (result.status === 'success') {
+            console.log('clean_query.py saved successfully');
+        } else {
+            console.error('Error saving clean_query.py:', result.message);
+        }
+    } catch (error) {
+        console.error('Error saving clean_query.py:', error);
+    }
+}
+
 async function saveState() {
     const stateName = document.getElementById('state_name').value.trim();
     
@@ -1677,6 +1872,8 @@ async function loadState() {
 
                 if (response.ok) {
                     showNotification('success', result.message);
+                    // Reload clean_query.py content after state load
+                    loadCleanQueryContent();
                     // Show a second notification about manual refresh with longer duration
                     setTimeout(() => {
                         showNotification('info', 'If you don\'t see the changes, please refresh the page manually.');
@@ -1770,6 +1967,60 @@ function toggleDeleteSection() {
             this.style.boxShadow = '0 2px 8px rgba(108, 117, 125, 0.2)';
         };
     }
+}
+
+// Function to toggle query contention fields visibility and state
+function toggleQueryContentionFields(enabled) {
+    const queryContentionTextarea = document.getElementById('QUERY_CONTENTION_PROMPT');
+    const queryContentionLabel = document.querySelector('label[for="QUERY_CONTENTION_PROMPT"]');
+    const queryContentionResetBtn = document.querySelector('button[data-target="QUERY_CONTENTION_PROMPT"]');
+    const checkbox = document.getElementById('query_contention_enabled');
+    const checkboxLabel = document.querySelector('label[for="query_contention_enabled"]');
+    const checkmark = checkboxLabel.querySelector('span');
+    
+    if (queryContentionTextarea && queryContentionLabel && queryContentionResetBtn) {
+        if (enabled) {
+            // Enable the field
+            queryContentionTextarea.disabled = false;
+            queryContentionTextarea.style.opacity = '1';
+            queryContentionTextarea.style.backgroundColor = '';
+            queryContentionLabel.style.opacity = '1';
+            queryContentionResetBtn.disabled = false;
+            queryContentionResetBtn.style.opacity = '1';
+            
+            // Show checkmark
+            if (checkmark) {
+                checkmark.style.opacity = '1';
+            }
+            if (checkboxLabel) {
+                checkboxLabel.style.backgroundColor = '#007bff';
+                checkboxLabel.style.borderColor = '#007bff';
+            }
+        } else {
+            // Disable and grey out the field
+            queryContentionTextarea.disabled = true;
+            queryContentionTextarea.style.opacity = '0.5';
+            queryContentionTextarea.style.backgroundColor = '#f5f5f5';
+            queryContentionLabel.style.opacity = '0.5';
+            queryContentionResetBtn.disabled = true;
+            queryContentionResetBtn.style.opacity = '0.5';
+            
+            // Hide checkmark
+            if (checkmark) {
+                checkmark.style.opacity = '0';
+            }
+            if (checkboxLabel) {
+                checkboxLabel.style.backgroundColor = '#fff';
+                checkboxLabel.style.borderColor = '#ced4da';
+            }
+        }
+    }
+}
+
+// Function to handle query contention toggle change
+function onQueryContentionToggle() {
+    const isEnabled = document.getElementById('query_contention_enabled').checked;
+    toggleQueryContentionFields(isEnabled);
 }
 
 // Load saved states when the page loads

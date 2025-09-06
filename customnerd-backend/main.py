@@ -1,6 +1,6 @@
 from helper_functions import *
 from fastapi import FastAPI, BackgroundTasks, HTTPException, UploadFile, Query, Form, File
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, Response
 from starlette.responses import JSONResponse
 
 import asyncio
@@ -56,6 +56,39 @@ asyncio.set_event_loop(loop)
 def run_in_executor(func, *args):
     return loop.run_in_executor(executor, func, *args)
 
+def refine_prompts(query_list):
+    """
+    Refines and cleans a list of queries based on user needs.
+    
+    Parameters:
+    - query_list (list): List of queries to refine
+    
+    Returns:
+    - refined_prompt_list (list): List of refined queries
+    """
+    try:
+        # Check if clean_query.py exists and has clean_query function
+        import clean_query
+        if hasattr(clean_query, 'clean_query'):
+            refined_queries = []
+            for query in query_list:
+                try:
+                    refined_query = clean_query.clean_query(query)
+                    refined_queries.append(refined_query)
+                except Exception as e:
+                    print(f"Error refining query '{query}': {str(e)}")
+                    refined_queries.append(query)  # Use original query if refinement fails
+            return refined_queries
+        else:
+            print("clean_query function not found in clean_query.py")
+            return query_list
+    except ImportError:
+        print("clean_query.py not found, returning original queries")
+        return query_list
+    except Exception as e:
+        print(f"Error in refine_prompts: {str(e)}")
+        return query_list
+
 @app.get("/")
 async def root():
     logging.info("Root route accessed")
@@ -64,6 +97,36 @@ async def root():
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
+
+@app.get("/fetch_clean_query")
+async def fetch_clean_query():
+    """Fetch the content of clean_query.py file"""
+    try:
+        import os
+        clean_query_path = os.path.join(os.path.dirname(__file__), "clean_query.py")
+        
+        if os.path.exists(clean_query_path):
+            with open(clean_query_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+            return Response(content=content, media_type="text/plain")
+        else:
+            return Response(status_code=404, content="File not found")
+    except Exception as e:
+        return Response(status_code=500, content=f"Error reading file: {str(e)}")
+
+@app.post("/save_clean_query")
+async def save_clean_query(content: str = Form(...)):
+    """Save content to clean_query.py file"""
+    try:
+        import os
+        clean_query_path = os.path.join(os.path.dirname(__file__), "clean_query.py")
+        
+        with open(clean_query_path, 'w', encoding='utf-8') as f:
+            f.write(content)
+        
+        return {"status": "success", "message": "clean_query.py updated successfully"}
+    except Exception as e:
+        return {"status": "error", "message": f"Error saving file: {str(e)}"}
 
 
 
@@ -178,6 +241,12 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         loop.run_until_complete(send_update(unique_id, "Generating Search Queries..."))
         _, _, query_list = query_generation(input_text)
         print("Generated Article Database queries:", query_list)
+        
+        # Refine queries using the refine_prompts function
+        print("Refining queries...")
+        query_list = refine_prompts(query_list)
+        print("Refined queries:", query_list)
+        
         loop.run_until_complete(send_update(unique_id, "5 search queries generated. Collecting articles from Article Database..."))
         db_articles = collect_articles(query_list)
         if search_id and id_list:
@@ -200,9 +269,10 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     if db_articles:
         db_articles = concurrent_organize_database_articles(db_articles, input_text)
         print("Database Articles Processed:", db_articles)
+        loop.run_until_complete(send_update(unique_id, "Looking into the articles in depth..."))
 
 
-    # Step 3: Process Documents (if enabled)
+    # Step 3: Process Documents (if enabled)¸
     doc_articles = []
     if search_doc:
         doc_articles = process_pdf_articles_parallel(file_metadata_list, unique_id)
@@ -556,7 +626,8 @@ async def fetch_prompts_config():
             RELEVANT_SECTIONS_PROMPT,
             FINAL_RESPONSE_PROMPT,
             DISCLAIMER_TEXT,
-            disclaimer
+            disclaimer,
+            QUERY_CONTENTION_ENABLED
         )
         
         # Create a JSON object with all the prompts
@@ -572,7 +643,8 @@ async def fetch_prompts_config():
             "RELEVANT_SECTIONS_PROMPT": RELEVANT_SECTIONS_PROMPT,
             "FINAL_RESPONSE_PROMPT": FINAL_RESPONSE_PROMPT,
             "DISCLAIMER_TEXT": DISCLAIMER_TEXT,
-            "disclaimer": disclaimer
+            "disclaimer": disclaimer,
+            "QUERY_CONTENTION_ENABLED": QUERY_CONTENTION_ENABLED
         }
         
         return config
@@ -615,8 +687,12 @@ async def update_backend_config(config_data: dict):
         if "id_specific_search" in config_data:
             with open("user_list_search.py", "w", encoding="utf-8") as file:
                 file.write(config_data["id_specific_search"])
-                
         
+        # Update clean_query.py (Query Cleaning)
+        if "query_cleaning" in config_data:
+            with open("clean_query.py", "w", encoding="utf-8") as file:
+                file.write(config_data["query_cleaning"])
+                
         print(f"Backend configuration updated successfully")
         return {"status": "success", "message": "Backend configuration updated successfully"}
 
@@ -642,6 +718,9 @@ async def update_prompts_config(config_data: dict):
                 if isinstance(value, str):
                     # Format string values with proper escaping and triple quotes
                     f.write(f"{key} = '''{value}'''\n\n")
+                elif isinstance(value, bool):
+                    # Format boolean values
+                    f.write(f"{key} = {value}\n\n")
         
         print(f"Prompts configuration updated successfully")
         return {"status": "success", "message": "Prompts configuration updated successfully"}
@@ -731,6 +810,7 @@ async def save_state(state_name: str = Form(...)):
             "user_env.js",
             "user_list_search.py",
             "user_search_apis.py",
+            "clean_query.py",
             "variables.env"
         ]
         
@@ -774,6 +854,7 @@ async def load_state(state_name: str = Form(...)):
             "user_env.js",
             "user_list_search.py",
             "user_search_apis.py",
+            "clean_query.py",
             "variables.env"
         ]
         

@@ -25,7 +25,7 @@ Custom-Nerd is a modular, configurable academic research assistant that demonstr
 ### 🔄 **Processing Workflow Overview**
 
 ```
-User Question → Validation → Query Generation → Article Collection → 
+User Question → Validation → Query Generation → Query Cleaning → Article Collection → 
 Relevance Classification → Content Processing → Response Synthesis → 
 Citation Extraction → Formatted Output
 ```
@@ -33,6 +33,7 @@ Citation Extraction → Formatted Output
 **Key Stages:**
 - **Question Validation**: LLM-powered filtering for domain appropriateness
 - **Query Generation**: Creates 5 specialized academic search queries
+- **Query Cleaning**: Advanced preprocessing and refinement of search queries (optional)
 - **Multi-Database Collection**: Parallel searches across PubMed, Springer, Wiley, etc.
 - **AI-Powered Relevance Filtering**: Eliminates irrelevant content
 - **Evidence Synthesis**: Generates comprehensive, cited responses
@@ -51,6 +52,7 @@ Citation Extraction → Formatted Output
 - Configurable search implementations (`user_search_apis.py`)
 - AI-assisted code generation for new database integrations
 - Plugin-like architecture for different research domains
+- **Query Cleaning System**: Advanced query preprocessing and refinement (`clean_query.py`)
 
 #### **Performance Optimization**
 - Multi-threaded article collection and processing
@@ -95,6 +97,7 @@ Citation Extraction → Formatted Output
 #### **Space/Astronomy APIs (SpaceNerd)**
 - **arXiv API**: Preprints in astrophysics and related categories
 - **NASA ADS**: Peer-reviewed astronomy literature (token-based)
+- **Query Cleaning**: Advanced query preprocessing for complex astronomy terminology
 
 #### **LLM Integration (OpenAI)**
 - **GPT-4-turbo**: Primary model for all AI operations
@@ -144,8 +147,9 @@ Dynamic UI Application (user_based.js)
 ### 🎯 **Use Case Adaptability**
 
 The architecture supports rapid adaptation to new domains:
-- **Diet & Nutrition**: Current implementation with PubMed focus
-- **News & Current Events**: Alternative configuration with news APIs
+- **Diet & Nutrition (DietNerd)**: PubMed-focused medical research with full academic features
+- **News & Current Events (NewsNerd)**: Multi-source news aggregation with simplified interface
+- **Space & Astronomy (SpaceNerd)**: arXiv/ADS research with advanced query cleaning
 - **Medical Research**: Enhanced with medical database integrations
 - **Technology Research**: Adapted for IEEE and ACM databases
 - **Legal Research**: Configurable for legal databases and case law

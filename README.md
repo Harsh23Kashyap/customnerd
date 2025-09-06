@@ -44,9 +44,9 @@ Custom-Nerd is a modular, configuration-driven research assistant engine. It con
 - Configuration Layer: Frontend UI config, user flow strategies, backend prompts, and environment variables. Full save/load state support per domain template.
 
 ### Supported Domains
-- DietNerd: PubMed-based academic research (via Bio.Entrez). Comprehensive citations and references.
-- NewsNerd: Multi-source news aggregation (GNews, NewsAPI, The Guardian) with deduplication and recency.
-- SpaceNerd (pattern): Space/astronomy research using arXiv/ADS (configurable; provide tokens/keys as needed).
+- **DietNerd**: PubMed-based medical/nutrition research (via Bio.Entrez). Comprehensive citations and references with full academic features.
+- **NewsNerd**: Multi-source news aggregation (GNews, NewsAPI, The Guardian) with deduplication and recency. Simplified interface for current events.
+- **SpaceNerd**: Space/astronomy research using arXiv/ADS with advanced query cleaning capabilities. Full feature set with specialized query processing.
 
 ### Key Capabilities
 - Evidence-based answers with citations
@@ -54,7 +54,8 @@ Custom-Nerd is a modular, configuration-driven research assistant engine. It con
 - Real-time progress via SSE
 - PDF upload (domain-dependent)
 - Prompt-managed LLM calls with retry/backoff
-- State save/restore (Diet/News/Space patterns)
+- **Query Cleaning**: Advanced query preprocessing and refinement
+- State save/restore (DietNerd/NewsNerd/SpaceNerd patterns)
 
 ### Essential Keys
 - Required: OPENAI_API_KEY, NCBI_API_KEY, ENTREZ_EMAIL
@@ -72,9 +73,9 @@ Comprehensive documentation for Custom-Nerd is available in the following files:
 - [Installation Case Studies](Documentation/INSTALLATION_CASE_STUDIES.md) - Installation guides and troubleshooting case studies
 
 Custom-Nerd is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from multiple sources. Current implementations include:
-- **DietNerd**: PubMed-centric medical/nutrition research
-- **NewsNerd**: Multi-source news aggregation (GNews, NewsAPI, The Guardian)
-- **SpaceNerd (pattern)**: Astronomy research via arXiv/ADS configuration
+- **DietNerd**: PubMed-centric medical/nutrition research with full academic features
+- **NewsNerd**: Multi-source news aggregation (GNews, NewsAPI, The Guardian) with simplified interface
+- **SpaceNerd**: Astronomy research via arXiv/ADS with advanced query cleaning capabilities
 
 The tool is designed to provide reliable and up-to-date information for individuals, professionals, and researchers alike. Our mission is to enrich domain knowledge and equip users with evidence-based information from academic literature.
 
@@ -350,7 +351,16 @@ The User Flow section provides a comprehensive interface for customizing how sea
 - **Search Input**: Customize the local document search interface
 - **Hint Text**: Add helpful hints for local document searches
 
-#### 4. Reference Display Configuration
+#### 4. Query Cleaning Configuration
+- **Toggle Switch**: Enable/disable advanced query preprocessing
+- **AI Code Generator**: Automatically generate query cleaning functions
+- **Code Editor**: View and edit the Python implementation for query refinement
+  - File: `clean_query.py`
+  - Language: Python
+  - Function: `clean_query(query)` - refines and normalizes search queries
+- **Note**: Available in SpaceNerd configuration, can be enabled for other domains
+
+#### 5. Reference Display Configuration
 - **Toggle Switch**: Enable/disable reference section visibility
 - **Note**: Reference display depends on proper Nerd Engine configuration
 

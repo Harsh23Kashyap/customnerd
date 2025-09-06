@@ -149,24 +149,32 @@ def query_generation(query):
     )
 
     general_query = general_query_response.choices[0].message.content
+    
+    # Check if query contention is enabled
+    from openai_prompts import QUERY_CONTENTION_ENABLED
+    
+    if QUERY_CONTENTION_ENABLED:
+        #### POINTS OF CONTENTION QUERIES
+        poc_response = client.chat.completions.create(
+            model="gpt-4-turbo",
+            messages=[
+                {"role": "system", "content": QUERY_CONTENTION_PROMPT},
+                {"role": "user", "content": query},
+            ],
+            temperature=0.6,
+            top_p=1,
+        )
 
-    #### POINTS OF CONTENTION QUERIES
-    poc_response = client.chat.completions.create(
-        model="gpt-4-turbo",
-        messages=[
-            {"role": "system", "content": QUERY_CONTENTION_PROMPT},
-            {"role": "user", "content": query},
-        ],
-        temperature=0.6,
-        top_p=1,
-    )
+        query_contention = poc_response.choices[0].message.content
 
-    query_contention = poc_response.choices[0].message.content
-
-    #### AGGREGATE ALL 5 QUERIES
-    pattern = r"Query: (.*)"
-    matches = re.findall(pattern, query_contention)
-    query_list = matches + [general_query]
+        #### AGGREGATE ALL 5 QUERIES
+        pattern = r"Query: (.*)"
+        matches = re.findall(pattern, query_contention)
+        query_list = matches + [general_query]
+    else:
+        # Skip contention queries when disabled
+        query_contention = "Query contention disabled"
+        query_list = [general_query]
 
     return general_query, query_contention, query_list
 
@@ -1607,12 +1615,21 @@ def generate_code_from_content(article_content: str, type: str):
         raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
     
     try:
+        # Select the appropriate system prompt based on type
+        if type == "list_search":
+            system_prompt = system_prompt_function_generator_list_search
+        elif type == "id_search":
+            system_prompt = system_prompt_function_generator_id_search
+        else:
+            # Default to list_search for unknown types
+            system_prompt = system_prompt_function_generator_list_search
+        
         response = client.chat.completions.create(
             model="gpt-4-turbo",
             messages=[
                 {
                     "role": "system",
-                    "content": system_prompt_function_generator_list_search if type == "list_search" else system_prompt_function_generator_id_search
+                    "content": system_prompt
                 },
                 {
                     "role": "user",

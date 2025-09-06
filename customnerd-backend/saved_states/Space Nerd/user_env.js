@@ -34,13 +34,16 @@ window.env = {
             },
             {
                 "id": "search-pubmed",
-                "label": "Search using NASA Articles",
-                "tooltip": "Automatically search PubMed for relevant articles",
+                "label": "Search using NASA, Wikipedia and other Articles",
+                "tooltip": "Automatically search for relevant articles",
                 "type": "checkbox",
                 "visible": true,
                 "defaultChecked": true
             }
         ],
+        "query_cleaning": {
+            "visible": true
+        },
         "reference_section": {
             "visible": true
         }

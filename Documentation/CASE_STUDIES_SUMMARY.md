@@ -2,7 +2,7 @@
 
 ## Executive Overview
 
-Custom-Nerd successfully demonstrates its capabilities as a **generic research assistant engine** through multiple domain implementations: **DietNerd** (medical/nutrition research), **NewsNerd** (current events analysis), and a configurable pattern for **SpaceNerd** (astronomy/space research). These case studies prove that a single, well-architected codebase can serve different research domains through configuration-driven customization.
+Custom-Nerd successfully demonstrates its capabilities as a **generic research assistant engine** through multiple domain implementations: **DietNerd** (medical/nutrition research), **NewsNerd** (current events analysis), and **SpaceNerd** (astronomy/space research with advanced query cleaning). These case studies prove that a single, well-architected codebase can serve different research domains through configuration-driven customization.
 
 ---
 
@@ -15,9 +15,9 @@ Custom-Nerd successfully demonstrates its capabilities as a **generic research a
 - **Consistent Quality**: Proven 9-stage processing pipeline across all implementations
 
 ### 🔄 **Proven Adaptation Patterns**
-1. **Academic Research Pattern** (DietNerd): Full-featured, peer-reviewed focus
-2. **Current Events Pattern** (NewsNerd): Streamlined, real-time information focus
-3. **Space Research Pattern** (SpaceNerd): Preprint + peer-reviewed astronomy focus
+1. **Academic Research Pattern** (DietNerd): Full-featured, peer-reviewed focus with comprehensive citations
+2. **Current Events Pattern** (NewsNerd): Streamlined, real-time information focus with simplified interface
+3. **Space Research Pattern** (SpaceNerd): Preprint + peer-reviewed astronomy focus with advanced query cleaning
 4. **Hybrid Pattern**: Mix-and-match capabilities for complex domains
 
 ### 📊 **Measurable Differences**
@@ -27,6 +27,7 @@ Custom-Nerd successfully demonstrates its capabilities as a **generic research a
 | **Frontend Features** | Full (PDF, PMID, DB) | Simplified (DB only) | Full (PDF, ID, DB) | User experience optimization |
 | **Data Sources** | PubMed academic | GNews/NewsAPI/Guardian | arXiv/ADS (configurable) | Domain-appropriate content |
 | **Reference System** | Full academic citations | Hidden/simplified | Academic citations with DOI/arXiv IDs | Audience-appropriate complexity |
+| **Query Cleaning** | Not enabled | Not enabled | Advanced preprocessing | Complex terminology handling |
 | **Validation Logic** | Medical/recipe filtering | News relevance | Astronomy topic relevance | Domain-specific quality control |
 
 ---
@@ -89,10 +90,11 @@ Domain Layer (Customizable)
 - **Search Breadth**: Multi-source news aggregation
 - **Information Currency**: Current events focus and timeliness
 
-### 🌌 **SpaceNerd Readiness**
+### 🌌 **SpaceNerd Performance**
 - **Content Mix**: Preprints (arXiv) and peer-reviewed (ADS)
-- **Query Targeting**: Astronomy categories and keywords
+- **Query Targeting**: Astronomy categories and keywords with advanced preprocessing
 - **Evidence Standards**: Citations with DOI/arXiv identifiers
+- **Query Cleaning**: Advanced query refinement for complex astronomy terminology
 
 ---
 
@@ -121,7 +123,7 @@ The proven framework enables rapid expansion into numerous verticals:
 
 ## Conclusion
 
-The DietNerd and NewsNerd case studies conclusively demonstrate Custom-Nerd's success as a generic research assistant engine. The ability to serve fundamentally different domains (medical research vs. current events) through configuration alone validates the architectural approach and business strategy.
+The DietNerd, NewsNerd, and SpaceNerd case studies conclusively demonstrate Custom-Nerd's success as a generic research assistant engine. The ability to serve fundamentally different domains (medical research, current events, and astronomy) through configuration alone validates the architectural approach and business strategy.
 
 ### Key Success Factors:
 1. **Modular Architecture**: Clean separation enabling domain customization
