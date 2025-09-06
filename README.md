@@ -401,17 +401,6 @@ The Load and Save State section provides functionality to manage and persist you
 - **Load Button**: Restore a selected configuration
 - **Preview**: View configuration details before loading
 
-#### 3. Configuration Management
-- **Export**: Download configuration as JSON file
-- **Import**: Upload previously exported configuration
-- **Delete**: Remove unused configurations
-- **Duplicate**: Create a copy of existing configuration
-
-#### 4. Version Control
-- **Version History**: Track changes to configurations
-- **Rollback**: Restore previous versions
-- **Compare**: View differences between versions
-- **Auto-backup**: Enable automatic version backups
 
 #### Best Practices
 1. **Regular Backups**
@@ -485,7 +474,6 @@ Before you begin, ensure you have the following installed:
 - pip (Python package manager)
 - Git
 - A modern web browser (Chrome, Firefox, Safari, or Edge)
-- MySQL Server (if using local database)
 - Virtual environment tool (venv or conda)
 
 Required API Keys:
