@@ -3,13 +3,13 @@ window.env = {
         "SITE_NAME": "News Nerds",
         "SITE_LOGO": "assets/customnerd_logo.png",
         "LOGO_NAME": "",
-        "SITE_ICON": "🥗",
+        "SITE_ICON": "📰",
         "SITE_TAGLINE": "We answer your news related questions",
         "DISCLAIMER": "Everything on this website is for educational purposes only.<u><b> Always watch news</b></u>",
         "QUESTION_PLACEHOLDER": "Enter your news-related question here....",
         "STYLES": {
             "BACKGROUND_COLOR": "#e9e2e2",
-            "FONT_FAMILY": "'Roboto', sans-serif",
+            "FONT_FAMILY": "'Nunito', sans-serif",
             "SUBMIT_BUTTON_BG": "#007bff"
         },
         "API_URL": "http://127.0.0.1:8000"
