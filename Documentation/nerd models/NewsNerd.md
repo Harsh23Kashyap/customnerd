@@ -1,5 +1,7 @@
 ## NewsNerd
 
+![NewsNerd Logo](https://raw.githubusercontent.com/Harsh23Kashyap/customnerd/main/customnerd-backend/saved_states/NewsNerd/customnerd_logo.png)
+
 NewsNerd is the current‑events configuration of Custom‑Nerd. It aggregates multiple reputable news APIs to provide concise, research‑backed digests with links to sources, prioritizing recency and deduplication.
 
 ### What NewsNerd Does

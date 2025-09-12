@@ -79,6 +79,12 @@ Comprehensive documentation for Custom-Nerd is available in the following files:
 - [SpaceNerd](Documentation/nerd models/SpaceNerd.md)
 - [SciNer (QASPER-based)](Documentation/nerd models/SciNer.md)
 
+GitHub links to the four guides:
+- [DietNerd (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/DietNerd.md)
+- [NewsNerd (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/NewsNerd.md)
+- [SpaceNerd (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/SpaceNerd.md)
+- [SciNer (QASPER-based) (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/SciNer.md)
+
 ### Saved State Templates
 
 Preconfigured domain templates live in `customnerd-backend/saved_states/` and can be loaded from the Configuration UI (Load/Save State) or applied manually by copying files into the backend/website locations.
