@@ -163,7 +163,7 @@ h2 {
     border-radius: 8px;
     background-color: #fff;
     height: 380px; /* Same height for both */
-    font: 'Open Sans', sans-serif; /* Corrected font declaration */
+    font-family: inherit; /* Inherit from body so config updates apply */
     text-align: left;
     margin-bottom: 13px;
     box-sizing: border-box; /* Include padding and border in the height calculation */

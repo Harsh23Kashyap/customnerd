@@ -12,7 +12,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine that co
 ## TL;DR
 
 - What: Modular, configuration-driven research assistant engine (FastAPI + JS + OpenAI) that searches external sources and synthesizes evidence-backed answers.
-- Domains: DietNerd (PubMed), NewsNerd (GNews/NewsAPI/Guardian), SpaceNerd pattern (arXiv/ADS configurable).
+- Domains: DietNerd (PubMed), NewsNerd (GNews/NewsAPI/Guardian), SpaceNerd pattern (arXiv/ADS configurable), SciNer (QASPER dataset-based).
 - Run it:
   1) `chmod +x setup_and_run.sh run_uvicorn.sh`
   2) `./setup_and_run.sh`
@@ -47,6 +47,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine. It con
 - **DietNerd**: PubMed-based medical/nutrition research (via Bio.Entrez). Comprehensive citations and references with full academic features.
 - **NewsNerd**: Multi-source news aggregation (GNews, NewsAPI, The Guardian) with deduplication and recency. Simplified interface for current events.
 - **SpaceNerd**: Space/astronomy research using arXiv/ADS with advanced query cleaning capabilities. Full feature set with specialized query processing.
+- **SciNer**: Scientific paper QA based on the QASPER dataset (questions, evidence, and annotations-driven).
 
 ### Key Capabilities
 - Evidence-based answers with citations
@@ -71,6 +72,34 @@ Comprehensive documentation for Custom-Nerd is available in the following files:
 - [Case Studies Summary](Documentation/CASE_STUDIES_SUMMARY.md) - Summary of key case studies and findings
 - [Detailed Project Documentation](Documentation/DETAILED_PROJECT_DOCUMENTATION.md) - Comprehensive project documentation
 - [Installation Case Studies](Documentation/INSTALLATION_CASE_STUDIES.md) - Installation guides and troubleshooting case studies
+
+### Nerd Model Guides
+- [DietNerd](Documentation/nerd models/DietNerd.md)
+- [NewsNerd](Documentation/nerd models/NewsNerd.md)
+- [SpaceNerd](Documentation/nerd models/SpaceNerd.md)
+- [SciNer (QASPER-based)](Documentation/nerd models/SciNer.md)
+
+### Saved State Templates
+
+Preconfigured domain templates live in `customnerd-backend/saved_states/` and can be loaded from the Configuration UI (Load/Save State) or applied manually by copying files into the backend/website locations.
+
+- DietNerd: PubMed-focused medical/nutrition research
+- NewsNerd: Multi-source news aggregation (GNews, NewsAPI, Guardian)
+- Space Nerd: Space/astronomy with arXiv, NASA Images, optional NASA ADS; includes `clean_query.py`
+- SciNer: QASPER-based scientific paper QA workflow
+
+Each template contains:
+- `openai_prompts.py`: prompt set for the backend pipeline
+- `user_env.js`: frontend branding and UI configuration
+- `user_search_apis.py`, `user_list_search.py`: search implementations
+- `variables.env`: environment vars needed by that domain
+- Optional domain files like `clean_query.py`
+
+Load a template:
+1) Open Configuration → Load and Save State → select a saved state → Load
+2) Or copy the template files from `saved_states/<TemplateName>/` into the running environment and restart the server
+
+Security note: never commit real API keys. Replace any placeholders in `variables.env` with your own keys locally and keep them out of version control.
 
 Custom-Nerd is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from multiple sources. Current implementations include:
 - **DietNerd**: PubMed-centric medical/nutrition research with full academic features

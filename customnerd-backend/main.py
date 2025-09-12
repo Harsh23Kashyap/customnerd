@@ -368,7 +368,7 @@ def process_pdf_articles_parallel(files_info, session_id, max_threads=5):
                 print(f"Error processing file {filename}: {str(e)}")
 
     # Update the session to indicate completion of parallel processing
-    loop.run_until_complete(send_update(session_id, f"Processed {len(pdf_articles)} PDF article(s)..."))
+    loop.run_until_complete(send_update(session_id, f"Processed {len(pdf_articles)+1} PDF article(s)..."))
     print("PDF Articles:", pdf_articles)
     return pdf_articles
 

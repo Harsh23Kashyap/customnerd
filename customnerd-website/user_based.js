@@ -40,7 +40,25 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Apply Global Styles
     document.body.style.backgroundColor = window.env.FRONTEND_FLOW.STYLES.BACKGROUND_COLOR;
-    document.body.style.fontFamily = window.env.FRONTEND_FLOW.STYLES.FONT_FAMILY;
+    // Load and apply selected font family
+    (function applyConfiguredFont() {
+        const configuredFont = window.env.FRONTEND_FLOW.STYLES.FONT_FAMILY || "'Lato', sans-serif";
+        // Attempt to extract primary font name within quotes for Google Fonts
+        const fontMatch = configuredFont.match(/'([^']+)'|"([^"]+)"/);
+        const primaryFontName = fontMatch ? (fontMatch[1] || fontMatch[2]) : null;
+        if (primaryFontName) {
+            const existing = document.getElementById('dynamic-google-font');
+            if (!existing) {
+                const link = document.createElement('link');
+                link.id = 'dynamic-google-font';
+                link.rel = 'stylesheet';
+                const googleHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(primaryFontName.replace(/\s+/g, '+'))}:wght@300;400;500;600;700&display=swap`;
+                link.href = googleHref;
+                document.head.appendChild(link);
+            }
+        }
+        document.body.style.fontFamily = configuredFont;
+    })();
     // Apply background color to container
     let container = document.getElementById("container");
     if (container) {

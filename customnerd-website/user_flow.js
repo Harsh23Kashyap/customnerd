@@ -41,17 +41,37 @@ function generateSearchStrategyHTML(question) {
         <div id="${strategy.id}-area" style="display: none; margin-bottom: 20px;">
           <p style="font-size: 14px; margin-bottom: 10px;">(Only PDF files allowed)</p>
           <input type="file" id="${strategy.id}-file-input" accept="${strategy.accept}" style="display: none;" ${strategy.multiple ? 'multiple' : ''}>
-          <div style="display: flex; justify-content: center; align-items: flex-start;">
+          <div style="display: flex; justify-content: center; align-items: flex-start; gap: 24px; margin-top: 16px;">
             <div id="${strategy.id}-drop-area" 
-                style="margin-top: 5px; width: 250px; height: 150px; border: 2px solid #007bff; border-radius: 10px;
-                display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box;">
-                <label for="${strategy.id}-file-input" class="button-style" style="margin-top: 20px; width: 100px;">Browse</label>
-                <p style="margin-top: 10px; color: #888;">or</p>
-                <p style="margin-top: 0px; color: #888;">drop files here</p>
+                style="width: 280px; height: 180px; border: 2px dashed #007bff; border-radius: 16px;
+                display: flex; flex-direction: column; align-items: center; justify-content: center; 
+                box-sizing: border-box; background-color: #f8fafc;
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; position: relative;
+                overflow: hidden;">
+                <div style="width: 48px; height: 48px; background-color: #007bff;
+                    border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;
+                    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="color: white;">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <polyline points="14,2 14,8 20,8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <line x1="16" y1="13" x2="8" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <line x1="16" y1="17" x2="8" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <polyline points="10,9 9,9 8,9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <button type="button" onclick="document.getElementById('${strategy.id}-file-input').click()" 
+                    style="background-color: #007bff; color: white; 
+                    border: none; border-radius: 12px; padding: 12px 24px; font-size: 14px; font-weight: 600;
+                    cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+                    margin-bottom: 8px; letter-spacing: 0.5px;">
+                    Choose Files
+                </button>
+                <p style="margin: 0; color: #888; font-size: 13px; font-weight: 500;">or drag & drop here</p>
             </div>
             <div id="${strategy.id}-file-list" 
                 style="display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; 
-                margin-left: 20px; max-width: 350px; max-height: 150px; overflow-y: auto;"></div>
+                gap: 12px; max-width: 400px; max-height: 180px; overflow-y: auto; padding: 8px;
+                background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;"></div>
           </div>
         </div>
       `;

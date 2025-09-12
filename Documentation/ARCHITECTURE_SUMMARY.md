@@ -62,9 +62,19 @@ Citation Extraction → Formatted Output
 
 #### **Configuration Management**
 - Complete system state persistence
-- Domain-specific configurations (Diet, News, etc.)
+- Domain-specific configurations (DietNerd, NewsNerd, Space Nerd, SciNer)
 - Hot-swappable UI themes and search strategies
 - AI-powered prompt optimization
+
+##### Saved State Templates
+
+Prebuilt templates live in `customnerd-backend/saved_states/`:
+- `DietNerd/`: PubMed nutrition research (prompts, UI, search, env)
+- `NewsNerd/`: News aggregation via GNews, NewsAPI, Guardian
+- `Space Nerd/`: Space research via arXiv, NASA Images, optional NASA ADS; includes `clean_query.py`
+- `SciNer/`: QASPER-based scientific QA setup
+
+Templates include `openai_prompts.py`, `user_env.js`, `user_search_apis.py`, `user_list_search.py`, and `variables.env` (plus domain extras). Load via Configuration UI (Load/Save State) or copy files into place and restart.
 
 #### **Real-Time User Experience**
 - Live progress tracking via Server-Sent Events

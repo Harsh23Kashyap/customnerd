@@ -1437,151 +1437,140 @@ def normalize_title(title):
 
 def print_referenced_articles(final_output, json_data):
     """
-    Extracts references from final_output and returns corresponding JSON objects in order
-    
+    Extracts references from final_output and returns corresponding JSON objects in order.
+    Robust to heading style differences and supports DOI-first matching. Falls back to top articles when no matches.
+
     Args:
         final_output (str): The formatted output containing references
         json_data (list): List of article JSON objects
-        
+
     Returns:
         list: List of matched articles with specified fields
     """
-    
-    # Extract references section from final_output
-    references_section = ""
-    if "References:" in final_output:
-        references_section = final_output.split("References:")[1].split("**Disclaimer:**")[0].strip()
-    
-    # Parse individual references
+
+    # 1) Find references block (support 'References', 'References:', '### References') and stop at disclaimer
+    try:
+        header_match = re.search(r"(?im)^(#+\s*)?references\s*:?[\t ]*$", final_output)
+        if header_match:
+            tail = final_output[header_match.end():]
+        else:
+            tail = final_output.split("References:", 1)[1] if "References:" in final_output else final_output
+        end_match = re.search(r"(?is)\n\s*\*\*Disclaimer:\*\*", tail)
+        references_section = tail[: end_match.start()] if end_match else tail
+    except Exception:
+        references_section = final_output
+
+    # 2) Collect numbered reference lines
     reference_lines = []
     for line in references_section.split('\n'):
-        line = line.strip()
-        if line and line.startswith('[') and ']' in line:
-            reference_lines.append(line)
-    
+        s = line.strip()
+        if re.match(r"^\[\d+\]", s):
+            reference_lines.append(s)
+
+    if not reference_lines:
+        for line in final_output.split('\n'):
+            s = line.strip()
+            if re.match(r"^\[\d+\]", s):
+                reference_lines.append(s)
+
     matched_articles = []
-    
+
+    # Pre-normalize article fields
+    pool = [{
+        "article": a,
+        "title_norm": normalize_title(a.get("title", "")),
+        "doi_norm": (a.get("doi", "") or "").lower().strip(),
+    } for a in json_data]
+
+    def extract_title_and_doi(ref: str):
+        doi_match = re.search(r"\b10\.\d{4,9}/\S+\b", ref, flags=re.I)
+        doi_found = (doi_match.group(0).rstrip('.,);').lower() if doi_match else "")
+        q = re.search(r'"([^"]+)"', ref)
+        if q:
+            return q.group(1).strip(), doi_found
+        tmp = re.sub(r"^\[\d+\]\s*", "", ref).strip()
+        parts = [p.strip() for p in re.split(r"\.(?:\s+|$)", tmp) if p.strip()]
+        title_guess = parts[1] if len(parts) >= 2 else (parts[0] if parts else "")
+        title_guess = re.sub(r"\bdoi\s*:\s*\S+", "", title_guess, flags=re.I).strip()
+        return title_guess, doi_found
+
     for ref_line in reference_lines:
         print(f"Processing reference: {ref_line}")
-        
-        # Extract title from reference - handle both quoted format and academic citation format
-        reference_title = ""
-        
-        # Method 1: Try to extract title from quotes (original format)
-        title_match = re.search(r'"([^"]+)"', ref_line)
-        if title_match:
-            reference_title = title_match.group(1).strip()
-            print(f"Extracted title from quotes: {reference_title}")
+        ref_title, ref_doi = extract_title_and_doi(ref_line)
+        norm_ref_title = normalize_title(ref_title)
+
+        found = None
+        best = 0.0
+
+        # Prefer DOI match
+        if ref_doi:
+            for item in pool:
+                if item["doi_norm"] and item["doi_norm"] == ref_doi:
+                    found = item["article"]
+                    best = 100.0
+                    print("✅ DOI MATCH FOUND!")
+                    break
+
+        # Title-based matching
+        if not found and norm_ref_title:
+            for item in pool:
+                t = item["title_norm"]
+                if not t:
+                    continue
+                if norm_ref_title.lower() == t.lower():
+                    found = item["article"]
+                    best = 100.0
+                    print("✅ EXACT TITLE MATCH")
+                    break
+                if (norm_ref_title.lower() in t.lower() or t.lower() in norm_ref_title.lower()):
+                    score = min(len(norm_ref_title), len(t)) / max(len(norm_ref_title), len(t)) * 90.0
+                    if score > best:
+                        best = score
+                        found = item["article"]
+                rw = set(norm_ref_title.lower().split())
+                aw = set(t.lower().split())
+                stop = {'a','an','the','and','or','but','in','on','at','to','for','of','with','by','is','are','was','were','be','been','being'}
+                rw -= stop; aw -= stop
+                if rw and aw:
+                    inter = len(rw & aw)
+                    union = len(rw | aw)
+                    j = (inter / union) if union else 0.0
+                    if inter >= 2 or j >= 0.3:
+                        score = j * 80.0
+                        if score > best:
+                            best = score
+                            found = item["article"]
+
+        if found and best > 20.0:
+            matched_articles.append({
+                "title": found.get('title', ''),
+                "url": found.get('url', ''),
+                "abstract": found.get('abstract', ''),
+                "author_name": found.get('author_name', ''),
+                "summary": found.get('summary', ''),
+                "id": found.get('id', ''),
+                "doi": found.get('doi', ''),
+                "date": found.get('date', ''),
+                "journal": found.get('journal', ''),
+            })
         else:
-            # Method 2: Try to extract from academic citation format: [num] Author. Title. Journal.
-            # Pattern: [number] AuthorName. Title. Journal. Year...
-            academic_match = re.search(r'\[\d+\]\s*([^.]+\.)\s*([^.]+\.)\s*([^.]+\.)', ref_line)
-            if academic_match:
-                author_part = academic_match.group(1).strip()
-                title_part = academic_match.group(2).strip()
-                journal_part = academic_match.group(3).strip()
-                
-                # The title is the second part, remove trailing period
-                reference_title = title_part.rstrip('.')
-                print(f"Extracted title from academic format:")
-                print(f"  Author: {author_part}")
-                print(f"  Title: {reference_title}")
-                print(f"  Journal: {journal_part}")
-            else:
-                print(f"Could not parse title from: {ref_line}\n")
-                continue
-        
-        if not reference_title:
-            print(f"No title extracted from: {ref_line}\n")
-            continue
-        
-        # Find matching JSON object by title
-        found_article = None
-        best_match_score = 0
-        
-        for article in json_data:
-            article_title = article.get('title', '').strip()
-            if not article_title:
-                continue
-                
-            # Normalize titles for comparison - remove quotes and trailing punctuation
-            normalized_reference = normalize_title(reference_title)
-            normalized_article = normalize_title(article_title)
-            
-            print(f"Comparing normalized titles:")
-            print(f"  Reference: '{normalized_reference}'")
-            print(f"  Article: '{normalized_article}'")
-                
-            # Calculate similarity between titles with multiple methods
-            similarity_score = 0
-            match_type = ""
-            
-            # Method 1: Exact match (case insensitive) - highest score
-            if normalized_reference.lower() == normalized_article.lower():
-                similarity_score = 100
-                match_type = "EXACT MATCH"
-                found_article = article
-                print(f"✅ {match_type} FOUND!")
-                break
-            
-            # Method 2: Full substring match - high score
-            elif (normalized_reference.lower() in normalized_article.lower() or 
-                  normalized_article.lower() in normalized_reference.lower()):
-                # Calculate similarity based on length ratio
-                similarity_score = min(len(normalized_reference), len(normalized_article)) / max(len(normalized_reference), len(normalized_article)) * 90
-                match_type = "FULL SUBSTRING"
-                
-            # Method 3: Word-by-word comparison for partial matches
-            else:
-                ref_words = set(normalized_reference.lower().split())
-                article_words = set(normalized_article.lower().split())
-                
-                # Remove common stop words that don't help with matching
-                stop_words = {'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'is', 'are', 'was', 'were', 'be', 'been', 'being'}
-                ref_words = ref_words - stop_words
-                article_words = article_words - stop_words
-                
-                if ref_words and article_words:
-                    # Calculate Jaccard similarity (intersection over union)
-                    intersection = len(ref_words.intersection(article_words))
-                    union = len(ref_words.union(article_words))
-                    jaccard_score = intersection / union if union > 0 else 0
-                    
-                    # Boost score if significant words match
-                    if intersection >= 2 or jaccard_score >= 0.3:
-                        similarity_score = jaccard_score * 80  # Max 80 for word matches
-                        match_type = f"WORD MATCH ({intersection}/{len(ref_words)} words)"
-            
-            # Update best match if this one is better
-            if similarity_score > best_match_score:
-                best_match_score = similarity_score
-                found_article = article
-                print(f"📍 {match_type}: score={similarity_score:.2f}")
-        
-        # Lower threshold to accept more matches, especially word-based matches
-        if found_article and best_match_score > 20:  # Lowered from 0.3 (30) to 20
-            print(f"✅ MATCHED: {found_article.get('title', 'N/A')[:50]}...")
-            
-            # Create cleaned article object with only specified fields
-            cleaned_article = {
-                "title": found_article.get('title', ''),
-                "url": found_article.get('url', ''),
-                "abstract": found_article.get('abstract', ''),
-                "author_name": found_article.get('author_name', ''),
-                "summary": found_article.get('summary', ''),
-                "id": found_article.get('id', ''),
-                "doi": found_article.get('doi', ''),
-                "date": found_article.get('date', ''),
-                "journal": found_article.get('journal', '')
-            }
-            matched_articles.append(cleaned_article)
-        else:
-            print(f"❌ NO MATCH FOUND for title: {reference_title}")
-            if found_article:
-                print(f"Best candidate: {found_article.get('title', 'N/A')} (Score: {best_match_score:.2f})")
-        
-        print()
-    
+            print(f"❌ NO RELIABLE MATCH for: {ref_line}")
+
+    # Fallback to first few articles if none matched, to avoid empty citations_obj
+    if not matched_articles and json_data:
+        for art in json_data[:min(8, len(json_data))]:
+            matched_articles.append({
+                "title": art.get('title', ''),
+                "url": art.get('url', ''),
+                "abstract": art.get('abstract', ''),
+                "author_name": art.get('author_name', ''),
+                "summary": art.get('summary', ''),
+                "id": art.get('id', ''),
+                "doi": art.get('doi', ''),
+                "date": art.get('date', ''),
+                "journal": art.get('journal', ''),
+            })
+
     return matched_articles
 
 # Function to recursively replace the invalid values with "Not Available"

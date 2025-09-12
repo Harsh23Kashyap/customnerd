@@ -419,6 +419,25 @@ USER_FLOW: {
 - **AI Code Generation**: Automated function creation for new domains
 - **State Management**: Integrated with save/load state functionality
 
+#### Saved State Templates (Domain Presets)
+
+Preconfigured domain presets are provided under `customnerd-backend/saved_states/` to accelerate setup:
+
+- DietNerd: PubMed-focused nutrition research (prompts, UI config, PubMed search code, env)
+- NewsNerd: News aggregation via GNews, NewsAPI, and The Guardian with deduplication
+- Space Nerd: Space/astronomy via arXiv, NASA Images, optional NASA ADS; includes `clean_query.py` for query refinement
+- SciNer: QASPER-based scientific question answering configuration
+
+Each preset folder typically includes:
+- `openai_prompts.py`, `user_env.js`, `user_search_apis.py`, `user_list_search.py`, and `variables.env`
+- Optional domain extras (e.g., `clean_query.py` for Space Nerd)
+
+How to load a preset:
+1. Open the Configuration UI → Load and Save State → choose a preset → Load; or
+2. Copy the files from `saved_states/<Preset>/` into the running environment (backend/frontend as appropriate) and restart the server.
+
+Security reminder: `variables.env` in presets may contain placeholders. Replace with your own keys locally and avoid committing real secrets.
+
 ### State Management System
 
 #### **Saved States Directory Structure**
