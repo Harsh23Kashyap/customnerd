@@ -1,6 +1,6 @@
 ## DietNerd
 
-![DietNerd Logo](https://raw.githubusercontent.com/Harsh23Kashyap/customnerd/main/customnerd-backend/saved_states/DietNerd/customnerd_logo.png)
+![DietNerd Logo](https://github.com/Harsh23Kashyap/customnerd/blob/main/customnerd-backend/saved_states/DietNerd/customnerd_logo.png)
 
 DietNerd is the medical/nutrition research configuration of Custom‑Nerd. It focuses on PubMed as the primary source of peer‑reviewed literature and produces evidence‑based, citation‑rich answers that a lay reader can understand without compromising scientific rigor.
 

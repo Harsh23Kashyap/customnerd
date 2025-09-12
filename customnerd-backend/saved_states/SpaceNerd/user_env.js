@@ -1,7 +1,7 @@
 window.env = {
     "FRONTEND_FLOW": {
         "SITE_NAME": "Space Nerd",
-        "SITE_LOGO": "assets/customnerd_logo.avif",
+        "SITE_LOGO": "assets/customnerd_logo.png",
         "LOGO_NAME": "",
         "SITE_ICON": "⋆⁺₊⋆ ☾⋆⁺₊⋆",
         "SITE_TAGLINE": "We answer your space related questions based on Nasa",
