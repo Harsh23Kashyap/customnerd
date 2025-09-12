@@ -12,7 +12,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine that co
 ## TL;DR
 
 - What: Modular, configuration-driven research assistant engine (FastAPI + JS + OpenAI) that searches external sources and synthesizes evidence-backed answers.
-- Domains: DietNerd (PubMed), NewsNerd (GNews/NewsAPI/Guardian), SpaceNerd pattern (arXiv/ADS configurable), SciNer (QASPER dataset-based).
+- Domains: DietNerd (PubMed), NewsNerd (GNews/NewsAPI/Guardian), SpaceNerd (arXiv/NASA/ADS), SciNer (QASPER dataset-based), CloudNerd (Stack Overflow).
 - Run it:
   1) `chmod +x setup_and_run.sh run_uvicorn.sh`
   2) `./setup_and_run.sh`
@@ -48,6 +48,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine. It con
 - **NewsNerd**: Multi-source news aggregation (GNews, NewsAPI, The Guardian) with deduplication and recency. Simplified interface for current events.
 - **SpaceNerd**: Space/astronomy research using arXiv/ADS with advanced query cleaning capabilities. Full feature set with specialized query processing.
 - **SciNer**: Scientific paper QA based on the QASPER dataset (questions, evidence, and annotations-driven).
+- **CloudNerd**: Cloud technology research using Stack Overflow discussions. Technical solutions with security focus and best practices.
 
 ### Key Capabilities
 - Evidence-based answers with citations
@@ -78,12 +79,14 @@ Comprehensive documentation for Custom-Nerd is available in the following files:
 - [NewsNerd](Documentation/nerd models/NewsNerd.md)
 - [SpaceNerd](Documentation/nerd models/SpaceNerd.md)
 - [SciNer (QASPER-based)](Documentation/nerd models/SciNer.md)
+- [CloudNerd](Documentation/nerd models/CloudNerd.md)
 
-GitHub links to the four guides:
+GitHub links to the five guides:
 - [DietNerd (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/DietNerd.md)
 - [NewsNerd (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/NewsNerd.md)
 - [SpaceNerd (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/SpaceNerd.md)
 - [SciNer (QASPER-based) (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/SciNer.md)
+- [CloudNerd (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/CloudNerd.md)
 
 ### Saved State Templates
 
