@@ -1,6 +1,6 @@
 ## SpaceNerd
 
-![SpaceNerd Logo](https://raw.githubusercontent.com/Harsh23Kashyap/customnerd/main/customnerd-backend/saved_states/SpaceNerd/customnerd_logo.png)
+![SpaceNerd Logo](https://github.com/Harsh23Kashyap/customnerd/blob/main/customnerd-backend/saved_states/SpaceNerd/customnerd_logo.png)
 
 SpaceNerd is the astronomy/space research configuration of Custom‑Nerd. It collects from arXiv, NASA Images, and optionally NASA ADS, and enriches with astronomy knowledge sources (Wikipedia, SIMBAD, VizieR, MPC) for broader context.
 

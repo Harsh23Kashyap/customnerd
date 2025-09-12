@@ -1,6 +1,6 @@
 ## SciNer
 
-![SciNer Logo](https://raw.githubusercontent.com/Harsh23Kashyap/customnerd/main/customnerd-backend/saved_states/SciNer/customnerd_logo.png)
+![SciNer Logo](https://github.com/Harsh23Kashyap/customnerd/blob/main/customnerd-backend/saved_states/SciNer/customnerd_logo.png)
 
 SciNer is the QASPER‑based scientific paper QA configuration of Custom‑Nerd. It consumes papers, questions, and evidence annotations in the QASPER style and synthesizes strictly evidence‑grounded answers with structured formatting and AMA citations.
 
