@@ -38,6 +38,36 @@ body {
     margin: 20px auto;
     display: block;
     padding-bottom: 30px;  /* Add padding below the logo */
+    border: none; /* Remove any borders */
+    background: transparent; /* Ensure transparent background */
+    outline: none; /* Remove any outline */
+    text-decoration: none; /* Remove any link decoration */
+    /* Force background removal and blending */
+    background-color: transparent !important;
+    mix-blend-mode: multiply; /* Blend with background */
+    filter: contrast(1.1) brightness(1.05); /* Enhance the image */
+    /* Create soft edges with box-shadow */
+    box-shadow: 
+        0 0 0 1px rgba(240, 248, 255, 0.3),
+        0 0 20px rgba(240, 248, 255, 0.5),
+        inset 0 0 20px rgba(240, 248, 255, 0.3);
+    border-radius: 15px; /* Soft rounded corners */
+    transition: all 0.3s ease; /* Smooth transition for hover effects */
+}
+
+#site-logo:hover {
+    border: none; /* Remove borders on hover */
+    background: transparent; /* Keep background transparent on hover */
+    outline: none; /* Remove outline on hover */
+    /* Keep the same blend mode to avoid color changes */
+    mix-blend-mode: multiply; /* Keep same blend mode */
+    filter: contrast(1.1) brightness(1.05); /* Keep same filter */
+    /* Subtle lift effect with shadow */
+    box-shadow: 
+        0 0 0 1px rgba(240, 248, 255, 0.3),
+        0 8px 25px rgba(240, 248, 255, 0.6),
+        inset 0 0 20px rgba(240, 248, 255, 0.3);
+    transform: translateY(-3px); /* Lift up effect */
 }
 
 .toolbar {

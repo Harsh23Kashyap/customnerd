@@ -241,11 +241,42 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         loop.run_until_complete(send_update(unique_id, "Generating Search Queries..."))
         _, _, query_list = query_generation(input_text)
         print("Generated Article Database queries:", query_list)
-        
-        # Refine queries using the refine_prompts function
-        print("Refining queries...")
-        query_list = refine_prompts(query_list)
-        print("Refined queries:", query_list)
+        # Refine queries using the refine_prompts function (only if enabled)
+        # Check if query cleaning is enabled in the frontend configuration
+        try:
+            with open('../customnerd-website/user_env.js', 'r', encoding='utf-8') as file:
+                frontend_content = file.read()
+            
+            # Extract the window.env object content
+            start_idx = frontend_content.find('{')
+            end_idx = frontend_content.rfind('}') + 1
+            
+            if start_idx != -1 and end_idx != 0:
+                config_str = frontend_content[start_idx:end_idx]
+                import json5
+                frontend_config = json5.loads(config_str)
+                
+                # Check if query cleaning is enabled
+                query_cleaning_enabled = frontend_config.get('USER_FLOW', {}).get('query_cleaning', {}).get('visible', False)
+                print("Query cleaning enabled:", query_cleaning_enabled)
+                if query_cleaning_enabled:
+                    # Check if clean_query.py file exists
+                    clean_query_path = os.path.join(os.path.dirname(__file__), 'clean_query.py')
+                    if os.path.exists(clean_query_path):
+                        try:
+                            import clean_query
+                            query_list = clean_query.clean_query(query_list)
+                            print("Refined queries:", query_list)
+                        except Exception as import_error:
+                            print(f"Error importing or using clean_query module: {import_error}, using original queries")
+                    else:
+                        print("clean_query.py file not found, using original queries")
+                else:
+                    print("Query refinement is disabled, using original queries")
+            else:
+                print("Could not parse frontend config, using original queries")
+        except Exception as e:
+            print(f"Error reading frontend config: {e}, using original queries")
         
         loop.run_until_complete(send_update(unique_id, "5 search queries generated. Collecting articles from Article Database..."))
         db_articles = collect_articles(query_list)
@@ -267,9 +298,36 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
 
     #Step 2.5: Process Database Articles
     if db_articles:
-        db_articles = concurrent_organize_database_articles(db_articles, input_text)
+        # Create async wrapper for concurrent function with progress updates
+        async def process_db_articles_with_progress():
+            # Start the processing task
+            processing_task = asyncio.get_event_loop().run_in_executor(
+                None, concurrent_organize_database_articles, db_articles, input_text
+            )
+            
+            # Progress messages to send during processing
+            progress_messages = [
+                "Looking at each article in detail to assess relevance...",
+                "Analyzing article content and extracting key insights...",
+                "Categorizing articles and seeing the details..."
+            ]
+            
+            # Send progress updates while processing
+            for i, message in enumerate(progress_messages):
+                if not processing_task.done():
+                    await send_update(unique_id, message)
+                    # Wait 20 seconds between messages
+                    await asyncio.sleep(20)
+                else:
+                    break
+            
+            # Wait for the processing to complete
+            result = await processing_task
+            await send_update(unique_id, "Looking into the articles in depth...")
+            return result
+        
+        db_articles = loop.run_until_complete(process_db_articles_with_progress())
         print("Database Articles Processed:", db_articles)
-        loop.run_until_complete(send_update(unique_id, "Looking into the articles in depth..."))
 
 
     # Step 3: Process Documents (if enabled)¸
@@ -663,10 +721,18 @@ async def fetch_backend_config():
         with open("user_search_apis.py", "r", encoding="utf-8") as file:
             normal_search_content = file.read()
         
+        # Read the content of clean_query.py
+        try:
+            with open("clean_query.py", "r", encoding="utf-8") as file:
+                query_cleaning_content = file.read()
+        except FileNotFoundError:
+            query_cleaning_content = ""
+        
         # Create a JSON object with the backend configuration
         config = {
             "normal_search": normal_search_content,
-            "id_specific_search": id_specific_search_content
+            "id_specific_search": id_specific_search_content,
+            "query_cleaning": query_cleaning_content
         }
         
         return config

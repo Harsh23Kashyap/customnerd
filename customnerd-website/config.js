@@ -235,6 +235,9 @@ async function loadBackendFilesConfig() {
         document.getElementById('query_cleaning').value = initialBackendFilesConfig.query_cleaning || '';
         document.getElementById('edit_query_cleaning').checked = initialConfig.USER_FLOW.query_cleaning?.visible ?? false;
         
+        // The query cleaning visibility is already handled by the existing edit_query_cleaning toggle
+        // which controls the query_cleaning.visible setting in the frontend config
+        
         // Load clean_query.py content
         loadCleanQueryContent();
         
@@ -326,7 +329,9 @@ async function updateBackendFilesConfig() {
         });
        
         if (backendResponse.ok && frontendResponse.ok) {
-            showNotification('success', 'User Flow updated successfully!');
+            const queryCleaningVisible = document.getElementById('edit_query_cleaning').checked;
+            const refineStatus = queryCleaningVisible ? 'enabled' : 'disabled';
+            showNotification('success', `User Flow updated successfully!`);
         } else {
             showNotification('error', 'Error updating configurations.');
         }
@@ -2022,6 +2027,7 @@ function onQueryContentionToggle() {
     const isEnabled = document.getElementById('query_contention_enabled').checked;
     toggleQueryContentionFields(isEnabled);
 }
+
 
 // Load saved states when the page loads
 document.addEventListener('DOMContentLoaded', () => {
