@@ -41,6 +41,12 @@ window.env = {
                 "defaultChecked": true
             }
         ],
+        "chat_history": {
+            "visible": true
+        },
+        "query_cleaning": {
+            "visible": false
+        },
         "reference_section": {
             "visible": true
         }

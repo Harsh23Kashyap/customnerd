@@ -10,6 +10,7 @@ import math
 import uuid
 import json
 from urllib.parse import unquote
+import time
 
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -382,6 +383,46 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         }
 
     loop.run_until_complete(send_update(unique_id, result_object))
+
+    # Append result to historical_answer.json if chat history is enabled in frontend config
+    try:
+        chat_history_enabled = False
+        try:
+            with open('../customnerd-website/user_env.js', 'r', encoding='utf-8') as file:
+                frontend_content = file.read()
+            start_idx = frontend_content.find('{')
+            end_idx = frontend_content.rfind('}') + 1
+            if start_idx != -1 and end_idx != 0:
+                config_str = frontend_content[start_idx:end_idx]
+                frontend_config = json5.loads(config_str)
+                chat_history_enabled = frontend_config.get('USER_FLOW', {}).get('chat_history', {}).get('visible', False)
+        except Exception as e:
+            print(f"Error reading frontend config for chat_history: {e}")
+
+        if chat_history_enabled:
+            history_path = "historical_answer.json"
+            history_data = []
+            if os.path.exists(history_path) and os.path.getsize(history_path) > 0:
+                with open(history_path, 'r', encoding='utf-8') as f:
+                    try:
+                        history_data = json.load(f)
+                        if not isinstance(history_data, list):
+                            history_data = [history_data]
+                    except Exception:
+                        history_data = []
+
+            entry = {
+                "timestamp": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                "session_id": unique_id,
+                "input_text": input_text,
+                "result": result_object
+            }
+            history_data.append(entry)
+            with open(history_path, 'w', encoding='utf-8') as f:
+                json.dump(history_data, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print(f"Warning: Could not append to historical_answer.json: {e}")
+
     return result_object
 
 
@@ -889,6 +930,36 @@ async def save_state(state_name: str = Form(...)):
                 source_path = "../customnerd-website/user_env.js"
             if os.path.exists(source_path):
                 shutil.copy2(source_path, f"{state_dir}/{file}")
+
+        # Handle historical_answer.json based on chat_history setting
+        try:
+            with open('../customnerd-website/user_env.js', 'r', encoding='utf-8') as f:
+                content = f.read()
+            start_idx = content.find('{')
+            end_idx = content.rfind('}') + 1
+            chat_enabled = False
+            if start_idx != -1 and end_idx != 0:
+                cfg = json5.loads(content[start_idx:end_idx])
+                chat_enabled = cfg.get('USER_FLOW', {}).get('chat_history', {}).get('visible', False)
+            # If chat history disabled, save empty history; else copy existing if present
+            history_dest = f"{state_dir}/historical_answer.json"
+            if not chat_enabled:
+                with open(history_dest, 'w', encoding='utf-8') as hf:
+                    json.dump([], hf, ensure_ascii=False, indent=2)
+            else:
+                src_history = "historical_answer.json"
+                if os.path.exists(src_history) and os.path.getsize(src_history) > 0:
+                    shutil.copy2(src_history, history_dest)
+                else:
+                    with open(history_dest, 'w', encoding='utf-8') as hf:
+                        json.dump([], hf, ensure_ascii=False, indent=2)
+        except Exception as e:
+            # Best effort; do not fail saving state due to config issues
+            try:
+                with open(f"{state_dir}/historical_answer.json", 'w', encoding='utf-8') as hf:
+                    json.dump([], hf, ensure_ascii=False, indent=2)
+            except Exception:
+                pass
         
         return {"status": "success", "message": f"State '{state_name}' saved successfully"}
     except Exception as e:
@@ -936,6 +1007,19 @@ async def load_state(state_name: str = Form(...)):
                     shutil.copy2(source_path, "../customnerd-website/user_env.js")
                 else:
                     shutil.copy2(source_path, file)
+
+        # Ensure historical_answer.json exists; load from state if present, else create empty
+        history_src = f"{state_dir}/historical_answer.json"
+        history_dst = "historical_answer.json"
+        try:
+            if os.path.exists(history_src):
+                shutil.copy2(history_src, history_dst)
+            else:
+                with open(history_dst, 'w', encoding='utf-8') as hf:
+                    json.dump([], hf, ensure_ascii=False, indent=2)
+        except Exception:
+            with open(history_dst, 'w', encoding='utf-8') as hf:
+                json.dump([], hf, ensure_ascii=False, indent=2)
         
         return {"status": "success", "message": f"State '{state_name}' loaded successfully"}
     except Exception as e:
@@ -954,6 +1038,131 @@ async def delete_state(state_name: str = Form(...)):
         return {"status": "success", "message": f"State '{state_name}' deleted successfully"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/clear_chat_history")
+async def clear_chat_history():
+    try:
+        history_path = "historical_answer.json"
+        # Overwrite file with empty list JSON
+        with open(history_path, 'w', encoding='utf-8') as f:
+            json.dump([], f, ensure_ascii=False, indent=2)
+        return {"status": "success", "message": "Chat history cleared"}
+    except Exception as e:
+        logging.error(f"Error clearing chat history: {str(e)}")
+        raise HTTPException(status_code=500, detail="Could not clear chat history")
+
+@app.get("/history_recent")
+async def history_recent(limit: int = 3, first: bool = False):
+    try:
+        history_path = "historical_answer.json"
+        if not os.path.exists(history_path) or os.path.getsize(history_path) == 0:
+            return {"items": []}
+        with open(history_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            if not isinstance(data, list):
+                data = [data]
+        # Sort by timestamp. By default, latest first; if first=True, earliest first
+        try:
+            data.sort(key=lambda x: x.get("timestamp", ""), reverse=not first)
+        except Exception:
+            pass
+        # Return only necessary fields
+        items = []
+        for entry in data[:max(0, limit)]:
+            items.append({
+                "timestamp": entry.get("timestamp"),
+                "session_id": entry.get("session_id"),
+                "input_text": entry.get("input_text"),
+                "result": entry.get("result")
+            })
+        return {"items": items}
+    except Exception as e:
+        logging.error(f"Error fetching recent history: {str(e)}")
+        raise HTTPException(status_code=500, detail="Could not fetch recent history")
+
+@app.get("/similar_questions")
+async def similar_questions(query: str, threshold: float = 0.3, limit: int = 3):
+    try:
+        history_path = "historical_answer.json"
+        if not os.path.exists(history_path) or os.path.getsize(history_path) == 0:
+            return {"items": []}
+
+        with open(history_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            if not isinstance(data, list):
+                data = [data]
+
+        # Extract questions
+        questions = [entry.get('input_text', '') for entry in data if entry.get('input_text')]
+        if not questions:
+            return {"items": []}
+
+        # Normalization helpers
+        import re
+        def normalize_text(t: str) -> str:
+            t = (t or "").lower()
+            t = re.sub(r"[^a-z0-9\s]", " ", t)
+            t = re.sub(r"\s+", " ", t).strip()
+            return t
+
+        normalized_questions = [normalize_text(q) for q in questions]
+        normalized_query = normalize_text(query)
+
+        # Word n-gram TF-IDF (1,2)
+        word_vectorizer = TfidfVectorizer(stop_words='english', ngram_range=(1, 2), lowercase=True)
+        word_tfidf = word_vectorizer.fit_transform(normalized_questions + [normalized_query])
+        word_sims = cosine_similarity(word_tfidf[-1], word_tfidf[:-1]).flatten()
+
+        # Char n-gram TF-IDF (robust to word order/noise)
+        char_vectorizer = TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5), lowercase=True)
+        char_tfidf = char_vectorizer.fit_transform(normalized_questions + [normalized_query])
+        char_sims = cosine_similarity(char_tfidf[-1], char_tfidf[:-1]).flatten()
+
+        # Token Jaccard similarity
+        def jaccard(a: str, b: str) -> float:
+            sa, sb = set(a.split()), set(b.split())
+            if not sa or not sb:
+                return 0.0
+            inter = len(sa & sb)
+            union = len(sa | sb)
+            return inter / union if union else 0.0
+
+        # Fuzzy ratio using difflib
+        from difflib import SequenceMatcher
+        def fuzzy_ratio(a: str, b: str) -> float:
+            return SequenceMatcher(None, a, b).ratio()
+
+        # Combine scores using maximum across methods
+        min_heap = []
+        for idx in range(len(normalized_questions)):
+            combined = max(
+                float(word_sims[idx]),
+                float(char_sims[idx]),
+                jaccard(normalized_query, normalized_questions[idx]),
+                fuzzy_ratio(normalized_query, normalized_questions[idx])
+            )
+            if combined >= threshold:
+                heapq.heappush(min_heap, (combined, idx))
+                if len(min_heap) > max(1, limit):
+                    heapq.heappop(min_heap)
+
+        # Format top results, highest score first
+        top = sorted(min_heap, key=lambda x: x[0], reverse=True)
+        items = []
+        for score, idx in top:
+            entry = data[idx]
+            items.append({
+                "input_text": entry.get('input_text'),
+                "score": float(score),
+                "result": entry.get('result'),
+                "timestamp": entry.get('timestamp'),
+                "session_id": entry.get('session_id')
+            })
+
+        return {"items": items}
+    except Exception as e:
+        logging.error(f"Error computing similar questions: {str(e)}")
+        raise HTTPException(status_code=500, detail="Could not compute similar questions")
 
 if __name__ == "__main__":
     import uvicorn

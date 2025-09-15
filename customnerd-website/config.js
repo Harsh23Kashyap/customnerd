@@ -250,6 +250,10 @@ async function loadBackendFilesConfig() {
 
         // Reference Section
         document.getElementById('edit_reference_section_visible').checked = initialConfig.USER_FLOW.reference_section.visible ?? '';
+        // Chat History Section
+        const chatHistoryVisible = initialConfig.USER_FLOW.chat_history?.visible ?? false;
+        const chatToggle = document.getElementById('edit_chat_history_visible');
+        if (chatToggle) chatToggle.checked = chatHistoryVisible;
         // Update line numbers for code editors
         updateLineNumbers('normal_search');
         updateLineNumbers('id_specific_search');
@@ -304,6 +308,11 @@ async function updateBackendFilesConfig() {
     userFlow.query_cleaning.visible = document.getElementById('edit_query_cleaning').checked;
 
     userFlow.reference_section.visible = document.getElementById('edit_reference_section_visible').checked;
+    // Chat History Section
+    if (!userFlow.chat_history) {
+        userFlow.chat_history = {};
+    }
+    userFlow.chat_history.visible = document.getElementById('edit_chat_history_visible').checked;
 
     // Create the updated frontend config object
     const updatedFrontendConfig = {
@@ -339,6 +348,30 @@ async function updateBackendFilesConfig() {
         console.error('Error updating configurations:', error);
         showNotification('error', 'Error connecting to server.');
     }
+}
+
+async function clearChatHistory() {
+    // Confirm dialog
+    showModal(
+        "Clear Chat History",
+        "Are you sure you want to delete chat history?",
+        async () => {
+            try {
+                const response = await fetch(`${BACKEND_URL}/clear_chat_history`, {
+                    method: 'POST'
+                });
+                if (response.ok) {
+                    showNotification('success', 'Chat history cleared successfully');
+                } else {
+                    const err = await response.json().catch(() => ({}));
+                    showNotification('error', err.detail || 'Failed to clear chat history');
+                }
+            } catch (error) {
+                console.error('Error clearing chat history:', error);
+                showNotification('error', 'Error connecting to server.');
+            }
+        }
+    );
 }
 
 function resetAllBackendFiles() {

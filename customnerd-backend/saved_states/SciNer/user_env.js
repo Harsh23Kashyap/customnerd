@@ -44,6 +44,9 @@ window.env = {
         "reference_section": {
             "visible": false
         },
+        "chat_history": {
+            "visible": false
+        },
         "query_cleaning": {
             "visible": false
         }

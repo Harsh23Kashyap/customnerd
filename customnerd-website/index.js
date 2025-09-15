@@ -804,9 +804,174 @@ document.getElementById('submit').addEventListener('click', async () => {
     answerElement.innerHTML = '';
     referencesElement.innerHTML = '';
 
-    // **Directly Show Search Strategy Selection (PMID, PDF, PubMed)**
+    // Remove any existing similar suggestions
+    const similarCard = document.getElementById('similar-suggestions');
+    if (similarCard) {
+        similarCard.classList.add('hidden');
+        similarCard.innerHTML = '';
+        try { similarCard.style.display = 'none'; } catch (e) {}
+    }
+
+    // Hide recent questions row on submit
+    const recent = document.getElementById('recent-questions');
+    if (recent) {
+        recent.classList.add('hidden');
+    }
+
+    // If chat history is enabled, try similar-question suggestions first
+    const chatHistoryEnabled = (window.env && window.env.USER_FLOW && window.env.USER_FLOW.chat_history && window.env.USER_FLOW.chat_history.visible) || false;
+    if (chatHistoryEnabled) {
+        const suggestions = await fetchSimilarQuestions(question, 0.8, 3);
+        if (suggestions.length > 0) {
+            renderSimilarSuggestions(suggestions, question);
+            return; // Stop here; only proceed if user chooses generate
+        }
+    }
+
+    // **Fallback: Show Search Strategy Selection (PMID, PDF, PubMed)**
     displaySearchStrategy(question);
 });
+
+async function fetchRecentQuestions(limit = 3, first = true) {
+    try {
+        const res = await fetch(`${baseURL}/history_recent?limit=${limit}&first=${first ? 'true' : 'false'}`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data.items) ? data.items : [];
+    } catch (e) {
+        console.error('Failed to fetch recent history', e);
+        return [];
+    }
+}
+
+async function renderRecentQuestions() {
+    const container = document.getElementById('recent-questions');
+    if (!container) return;
+    const items = await fetchRecentQuestions(3, true);
+    if (!items.length) {
+        container.classList.add('hidden');
+        return;
+    }
+    container.classList.remove('hidden');
+    container.innerHTML = '';
+    items.forEach((item, idx) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'recent-question-chip';
+        chip.textContent = item.input_text || `Previous Question ${idx+1}`;
+        chip.title = 'Click to view the saved answer';
+        chip.addEventListener('click', () => {
+            if (item && item.result) {
+                try {
+                    localStorage.setItem('generatedAnswer', JSON.stringify(item.result));
+                    // Directly display the stored answer without re-generating
+                    displayStoredAnswer(item.input_text || '');
+                } catch (e) { console.error('Error loading historical answer', e); }
+            }
+        });
+        container.appendChild(chip);
+    });
+}
+
+async function displayStoredAnswer(questionText) {
+    try {
+        // Ensure results container is visible
+        const resultsElement = document.getElementById('results');
+        const answerElement = document.getElementById('output');
+        const referencesElement = document.getElementById('references');
+        const generatePdfButton = document.getElementById('generate-pdf-button');
+
+        // Remove any hidden state enforced via CSS and show results
+        resultsElement.classList.remove('hidden');
+        resultsElement.style.display = 'flex';
+
+        // Leverage getAnswer to parse and prepare localStorage artifacts from stored answer
+        const answer = await getAnswer(questionText || '');
+
+        if (answer) {
+            const formattedAnswer = formatText(answer);
+            const formattedReferences = formatReferences();
+            function decodeHTML(html) {
+                const txt = document.createElement('textarea');
+                txt.innerHTML = html;
+                return txt.value;
+            }
+            answerElement.innerHTML = decodeHTML(formattedAnswer);
+
+            if (window.referenceSection && window.referenceSection.visible) {
+                referencesElement.classList.remove('hidden');
+                referencesElement.style.display = 'block';
+                referencesElement.innerHTML = decodeHTML(formattedReferences);
+            } else {
+                referencesElement.style.display = 'none';
+                referencesElement.innerHTML = '';
+            }
+
+            generatePdfButton.classList.remove('hidden');
+        }
+    } catch (e) {
+        console.error('Error displaying stored answer', e);
+    }
+}
+
+async function fetchSimilarQuestions(query, threshold = 0.7, limit = 3) {
+    try {
+        const res = await fetch(`${baseURL}/similar_questions?` + new URLSearchParams({ query, threshold, limit }).toString());
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data.items) ? data.items : [];
+    } catch (e) {
+        console.error('Failed to fetch similar questions', e);
+        return [];
+    }
+}
+
+function renderSimilarSuggestions(items, originalQuestion) {
+    const card = document.getElementById('similar-suggestions');
+    if (!card) return;
+
+    // Build strict block layout with inline styles to override any conflicting CSS
+    const btnBaseStyle = 'display:block !important;width:600px;max-width:90%;margin:8px auto;text-align:center;white-space:normal;word-break:break-word;overflow-wrap:anywhere;border-radius:999px;padding:12px 18px;font-size:14px;cursor:pointer;';
+    const chipStyle = `${btnBaseStyle}background:linear-gradient(180deg,#f8f9fa,#eef2f7);border:1px solid #dfe3e8;color:#333;`;
+    const genStyle = `${btnBaseStyle}background:linear-gradient(135deg,#007bff 0%,#0056b3 100%);border:none;color:#fff;text-align:center;`;
+
+    const chips = items.slice(0, 3).map((it, idx) => {
+        const label = (it.input_text || `Similar Question ${idx+1}`).replace(/\n/g, ' ').trim();
+        return `<button type="button" data-idx="${idx}" title="Show saved answer" style="${chipStyle}">${label}</button>`;
+    }).join('');
+
+    const generateBtn = `<button type="button" id="proceed-generate" style="${genStyle}">Generate answer to my question</button>`;
+
+    // Ensure container is block and stacked
+    card.style.cssText = 'width:80%;max-width:800px;margin:16px auto 0 auto;display:block !important;';
+    card.innerHTML = `${chips}${generateBtn}`;
+    card.classList.remove('hidden');
+
+    // Wire chips (each acts as show)
+    const chipButtons = card.querySelectorAll('button[data-idx]');
+    chipButtons.forEach((btn) => {
+        const i = parseInt(btn.getAttribute('data-idx'));
+        btn.addEventListener('click', () => {
+            const chosen = items[i];
+            if (chosen && chosen.result) {
+                try {
+                    localStorage.setItem('generatedAnswer', JSON.stringify(chosen.result));
+                    card.classList.add('hidden');
+                    card.innerHTML = '';
+                    displayStoredAnswer(chosen.input_text || '');
+                } catch (e) { console.error('Error displaying chosen similar answer', e); }
+            }
+        });
+    });
+
+    // Proceed to generate flow
+    const proceed = document.getElementById('proceed-generate');
+    if (proceed) proceed.addEventListener('click', () => {
+        card.classList.add('hidden');
+        card.innerHTML = '';
+        displaySearchStrategy(originalQuestion);
+    });
+}
 
 /**
  * Show search strategy selection (PMID, PDF, PubMed)
@@ -847,6 +1012,7 @@ async function handleProcessQuery(question) {
 
     // Show results section
     const resultsElement = document.getElementById('results');
+    resultsElement.classList.remove('hidden');
     resultsElement.style.display = 'flex';
 
     const answerElement = document.getElementById('output');
@@ -856,9 +1022,11 @@ async function handleProcessQuery(question) {
     // Show loading message
     answerElement.innerHTML = `<textarea readonly placeholder="Answer will load here, please wait. This may take a minute..."></textarea>`;
     if (window.referenceSection.visible) {
+        referencesElement.classList.remove('hidden');
         referencesElement.style.display = 'block';
         referencesElement.innerHTML = `<textarea readonly placeholder="References will appear here..."></textarea>`;
     } else {
+        referencesElement.classList.add('hidden');
         referencesElement.style.display = 'none';
         referencesElement.innerHTML = '';
     }
@@ -891,6 +1059,7 @@ async function handleProcessQuery(question) {
             console.log("Retrieved Answer:", answer);
 
             // **Update the UI with the answer**
+            resultsElement.classList.remove('hidden');
             resultsElement.style.display = 'flex';
             const formattedAnswer = formatText(answer);
             const formattedReferences = formatReferences();
@@ -903,10 +1072,13 @@ async function handleProcessQuery(question) {
             
             // Show/hide references based on referenceSection.visible setting
             if (window.referenceSection.visible) {
+                referencesElement.classList.remove('hidden');
                 referencesElement.style.display = 'block';
                 referencesElement.innerHTML = decodeHTML(formattedReferences);
             } else {
+                referencesElement.classList.add('hidden');
                 referencesElement.style.display = 'none';
+                referencesElement.innerHTML = '';
             }
             
             // Ensure PDF button appears
@@ -962,8 +1134,14 @@ document.getElementById('generate-pdf-button').addEventListener('click', async(e
 // Event listener for the enter key on the input field
 document.getElementById('question').addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
-        event.preventDefault(); // Prevent the default form submission behavior
-        document.getElementById('submit').click();
+        const submitBtn = document.getElementById('submit');
+        const hasText = (event.target.value || '').trim().length > 0;
+        if (!hasText || submitBtn.disabled) {
+            event.preventDefault();
+            return;
+        }
+        event.preventDefault();
+        submitBtn.click();
     }
 });
 
@@ -972,12 +1150,79 @@ document.addEventListener('DOMContentLoaded', function() {
     const submitButton = document.getElementById('submit');
     const exampleQuestions = document.querySelectorAll('.example-question');
 
+    // Initialize submit button disabled state and keep it in sync with input
+    const updateSubmitState = () => {
+        const hasText = (questionInput.value || '').trim().length > 0;
+        submitButton.disabled = !hasText;
+        submitButton.style.opacity = hasText ? '1' : '0.6';
+        submitButton.style.cursor = hasText ? 'pointer' : 'not-allowed';
+        // Use custom tooltip because native title doesn't show on disabled buttons
+        submitButton.setAttribute('aria-disabled', (!hasText).toString());
+        if (hasText) hideTooltip();
+    };
+    updateSubmitState();
+    questionInput.addEventListener('input', updateSubmitState);
+
+    // Lightweight custom tooltip for disabled submit hover (works even when disabled)
+    let tooltipEl = null;
+    function ensureTooltip() {
+        if (tooltipEl) return tooltipEl;
+        tooltipEl = document.createElement('div');
+        tooltipEl.id = 'submit-tooltip';
+        tooltipEl.style.position = 'fixed';
+        tooltipEl.style.background = 'rgba(0,0,0,0.85)';
+        tooltipEl.style.color = '#fff';
+        tooltipEl.style.padding = '6px 10px';
+        tooltipEl.style.borderRadius = '6px';
+        tooltipEl.style.fontSize = '12px';
+        tooltipEl.style.pointerEvents = 'none';
+        tooltipEl.style.zIndex = '9999';
+        tooltipEl.style.whiteSpace = 'nowrap';
+        tooltipEl.style.display = 'none';
+        document.body.appendChild(tooltipEl);
+        return tooltipEl;
+    }
+    function showTooltip(message) {
+        const el = ensureTooltip();
+        el.textContent = message;
+        const rect = submitButton.getBoundingClientRect();
+        const top = rect.top - 8; // above button
+        const left = rect.left + rect.width / 2;
+        el.style.display = 'block';
+        el.style.transform = 'translate(-50%, -100%)';
+        el.style.top = `${top}px`;
+        el.style.left = `${left}px`;
+    }
+    function hideTooltip() {
+        if (tooltipEl) tooltipEl.style.display = 'none';
+    }
+    const submitWrapper = submitButton.parentElement || submitButton;
+    submitWrapper.addEventListener('mouseenter', () => {
+        const hasText = (questionInput.value || '').trim().length > 0;
+        if (!hasText) showTooltip('Please type to search');
+    });
+    submitWrapper.addEventListener('mouseleave', hideTooltip);
+    submitWrapper.addEventListener('focusin', () => {
+        const hasText = (questionInput.value || '').trim().length > 0;
+        if (!hasText) showTooltip('Please type to search');
+    });
+    submitWrapper.addEventListener('focusout', hideTooltip);
+
     exampleQuestions.forEach(question => {
         question.addEventListener('click', function() {
             questionInput.value = this.textContent;
+            updateSubmitState();
             submitButton.click();
         });
     });
+
+    // Load recent questions if chat history is enabled
+    try {
+        const chatHistoryEnabled = (window.env && window.env.USER_FLOW && window.env.USER_FLOW.chat_history && window.env.USER_FLOW.chat_history.visible) || false;
+        if (chatHistoryEnabled) {
+            renderRecentQuestions();
+        }
+    } catch (e) { console.warn('Could not determine chat history setting', e); }
 });
 
 

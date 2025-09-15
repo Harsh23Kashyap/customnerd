@@ -141,6 +141,34 @@ textarea, input[type="text"] {
     background-color: #0056b3; /* Darker blue color */
 }
 
+/* Recent Questions */
+#recent-questions {
+    width: 80%;
+    max-width: 800px;
+    margin: 14px auto 0 auto;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.recent-question-chip {
+    background: linear-gradient(180deg, #f8f9fa, #eef2f7);
+    color: #333;
+    border: 1px solid #dfe3e8;
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.recent-question-chip:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
 h1 {
     font-size: 2.5em;
     margin-top: -70px;
@@ -177,13 +205,77 @@ h2 {
 }
 
 .hidden {
-    display: none;
+    display: none !important;
 }
 
 #results {
     display: none;
     justify-content: space-between;
     margin-top: 30px;
+}
+#similar-suggestions {
+    width: 80%;
+    max-width: 800px;
+    margin: 16px auto 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: flex-start;
+    align-items: stretch; /* ✅ make children stretch full row */
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+}
+
+.similar-chip {
+    background: linear-gradient(180deg, #f8f9fa, #eef2f7);
+    border: 1px solid #dfe3e8;
+    color: #333;
+    border-radius: 999px;
+    padding: 12px 18px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;         /* ✅ fill full row */
+    max-width: none;     /* ✅ no extra max constraint */
+    text-align: center;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    margin: 0;           /* ✅ remove auto margin */
+    display: block;
+}
+
+.similar-chip:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.similar-generate {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 18px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 600px;
+    max-width: 90%;
+    text-align: center;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    margin: 0 auto;
+    display: block;
+}
+
+/* Vertical stacking - no special grid rules */
+
+.similar-generate:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.25);
 }
 
 #output, #references {
