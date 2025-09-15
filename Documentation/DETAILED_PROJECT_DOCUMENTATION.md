@@ -19,11 +19,13 @@
 Custom-Nerd is a sophisticated web-based LLM-powered research assistant that provides evidence-based answers to domain-specific questions by extracting and synthesizing information from multiple academic databases. The system employs a modular architecture with configurable search strategies, real-time processing updates, and comprehensive safety mechanisms.
 
 ### Core Capabilities
-- **Multi-Database Academic Search**: PubMed, IEEE Xplore, Springer, Wiley, Oxford Academic
-- **Domain-Specific Configuration**: Customizable for any research domain (Diet, News, etc.)
+- **Multi-Database Academic Search**: PubMed, IEEE Xplore, Springer, Wiley, Oxford Academic, Stack Overflow
+- **Domain-Specific Configuration**: Customizable for any research domain (Diet, News, Space, Science, Cloud, etc.)
 - **Evidence-Based Response Generation**: LLM-powered synthesis with academic citations
 - **Real-Time Processing Updates**: Server-Sent Events (SSE) for live progress tracking
 - **PDF Document Processing**: Local file upload and analysis capabilities
+- **Similarity Search**: Advanced question matching using TF-IDF, Jaccard, and fuzzy algorithms
+- **Chat History Management**: Automatic conversation storage and retrieval with configurable visibility
 - **Configurable UI/UX**: Dynamic theming and content customization
 
 ---
@@ -427,9 +429,10 @@ Preconfigured domain presets are provided under `customnerd-backend/saved_states
 - NewsNerd: News aggregation via GNews, NewsAPI, and The Guardian with deduplication
 - Space Nerd: Space/astronomy via arXiv, NASA Images, optional NASA ADS; includes `clean_query.py` for query refinement
 - SciNer: QASPER-based scientific question answering configuration
+- CloudNerd: Stack Overflow-based cloud technology research with security focus
 
 Each preset folder typically includes:
-- `openai_prompts.py`, `user_env.js`, `user_search_apis.py`, `user_list_search.py`, and `variables.env`
+- `openai_prompts.py`, `user_env.js`, `user_search_apis.py`, `user_list_search.py`, `variables.env`, and `historical_answer.json`
 - Optional domain extras (e.g., `clean_query.py` for Space Nerd)
 
 How to load a preset:
@@ -437,6 +440,52 @@ How to load a preset:
 2. Copy the files from `saved_states/<Preset>/` into the running environment (backend/frontend as appropriate) and restart the server.
 
 Security reminder: `variables.env` in presets may contain placeholders. Replace with your own keys locally and avoid committing real secrets.
+
+### Similarity Search and Chat History System
+
+#### Similarity Search Implementation
+The system includes an advanced similarity search feature that finds similar questions from chat history using multiple algorithms:
+
+**Algorithm Components:**
+- **TF-IDF Vectorization**: Converts questions to numerical vectors for semantic similarity
+- **Cosine Similarity**: Measures angle between vectors for semantic closeness
+- **Word-level Similarity**: Token-based comparison for exact matches
+- **Character-level Similarity**: Character sequence matching for typos and variations
+- **Jaccard Similarity**: Set intersection over union for token overlap
+- **Fuzzy String Matching**: Uses difflib for approximate string matching
+
+**API Endpoint**: `/similar_questions`
+- Parameters: `query` (string), `threshold` (float, default 0.3), `limit` (int, default 3)
+- Returns: Array of similar questions with similarity scores and full result data
+
+#### Chat History Management
+**Storage Format**: `historical_answer.json`
+```json
+[
+  {
+    "timestamp": "2025-09-15T16:37:14Z",
+    "session_id": "44f4c663-a83a-476f-a79c-e5533bced7b0",
+    "input_text": "What are pros and cons of vitamin b12",
+    "result": {
+      "end_output": "...",
+      "citations_obj": [...]
+    }
+  }
+]
+```
+
+**Features:**
+- **Automatic Saving**: Questions and answers saved after each successful query
+- **Configurable Visibility**: Controlled via `chat_history.visible` in frontend config
+- **Session Tracking**: Unique session IDs for conversation grouping
+- **Recent History**: `/history_recent` endpoint with configurable limits
+- **Clear Functionality**: `/clear_chat_history` endpoint for data management
+- **State Integration**: Included in saved state templates with proper handling
+
+**Configuration Control:**
+- Chat history saving is controlled by `USER_FLOW.chat_history.visible` setting
+- When disabled, empty `historical_answer.json` is saved with state templates
+- When enabled, existing history is preserved during state save/load operations
 
 ### State Management System
 

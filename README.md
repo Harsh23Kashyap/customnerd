@@ -57,7 +57,9 @@ Custom-Nerd is a modular, configuration-driven research assistant engine. It con
 - PDF upload (domain-dependent)
 - Prompt-managed LLM calls with retry/backoff
 - **Query Cleaning**: Advanced query preprocessing and refinement
-- State save/restore (DietNerd/NewsNerd/SpaceNerd patterns)
+- **Similarity Search**: Find similar questions from chat history using TF-IDF and multiple similarity algorithms
+- **Chat History**: Automatic saving of questions and answers with configurable visibility
+- State save/restore (DietNerd/NewsNerd/SpaceNerd/CloudNerd patterns)
 
 ### Essential Keys
 - Required: OPENAI_API_KEY, NCBI_API_KEY, ENTREZ_EMAIL
@@ -96,12 +98,14 @@ Preconfigured domain templates live in `customnerd-backend/saved_states/` and ca
 - NewsNerd: Multi-source news aggregation (GNews, NewsAPI, Guardian)
 - Space Nerd: Space/astronomy with arXiv, NASA Images, optional NASA ADS; includes `clean_query.py`
 - SciNer: QASPER-based scientific paper QA workflow
+- CloudNerd: Stack Overflow-based cloud technology research
 
 Each template contains:
 - `openai_prompts.py`: prompt set for the backend pipeline
 - `user_env.js`: frontend branding and UI configuration
 - `user_search_apis.py`, `user_list_search.py`: search implementations
 - `variables.env`: environment vars needed by that domain
+- `historical_answer.json`: chat history storage (empty by default, populated during usage)
 - Optional domain files like `clean_query.py`
 
 Load a template:
@@ -109,6 +113,23 @@ Load a template:
 2) Or copy the template files from `saved_states/<TemplateName>/` into the running environment and restart the server
 
 Security note: never commit real API keys. Replace any placeholders in `variables.env` with your own keys locally and keep them out of version control.
+
+### Similarity Search and Chat History Features
+
+**Similarity Search**: The system includes an advanced similarity search feature that finds similar questions from chat history using multiple algorithms:
+- TF-IDF vectorization with cosine similarity
+- Word-level and character-level similarity scoring
+- Jaccard similarity for token overlap
+- Fuzzy string matching using difflib
+- Configurable similarity threshold (default: 0.3) and result limit (default: 3)
+
+**Chat History Management**: 
+- Automatic saving of questions and answers to `historical_answer.json`
+- Configurable visibility through frontend settings (`chat_history.visible`)
+- Session-based tracking with unique session IDs
+- Recent history retrieval with configurable limits
+- Clear chat history functionality
+- Integration with saved state templates
 
 Custom-Nerd is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from multiple sources. Current implementations include:
 - **DietNerd**: PubMed-centric medical/nutrition research with full academic features

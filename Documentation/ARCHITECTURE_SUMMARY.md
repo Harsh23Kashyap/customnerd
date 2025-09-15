@@ -53,6 +53,8 @@ Citation Extraction → Formatted Output
 - AI-assisted code generation for new database integrations
 - Plugin-like architecture for different research domains
 - **Query Cleaning System**: Advanced query preprocessing and refinement (`clean_query.py`)
+- **Similarity Search**: Multi-algorithm question matching using TF-IDF, Jaccard, and fuzzy matching
+- **Chat History Management**: Automatic conversation storage and retrieval with configurable visibility
 
 #### **Performance Optimization**
 - Multi-threaded article collection and processing
@@ -73,8 +75,9 @@ Prebuilt templates live in `customnerd-backend/saved_states/`:
 - `NewsNerd/`: News aggregation via GNews, NewsAPI, Guardian
 - `Space Nerd/`: Space research via arXiv, NASA Images, optional NASA ADS; includes `clean_query.py`
 - `SciNer/`: QASPER-based scientific QA setup
+- `CloudNerd/`: Stack Overflow-based cloud technology research
 
-Templates include `openai_prompts.py`, `user_env.js`, `user_search_apis.py`, `user_list_search.py`, and `variables.env` (plus domain extras). Load via Configuration UI (Load/Save State) or copy files into place and restart.
+Templates include `openai_prompts.py`, `user_env.js`, `user_search_apis.py`, `user_list_search.py`, `variables.env`, and `historical_answer.json` (plus domain extras). Load via Configuration UI (Load/Save State) or copy files into place and restart.
 
 #### **Real-Time User Experience**
 - Live progress tracking via Server-Sent Events
