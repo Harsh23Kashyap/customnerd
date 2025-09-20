@@ -76,12 +76,6 @@ Comprehensive documentation for Custom-Nerd is available in the following files:
 - [Detailed Project Documentation](Documentation/DETAILED_PROJECT_DOCUMENTATION.md) - Comprehensive project documentation
 - [Installation Case Studies](Documentation/INSTALLATION_CASE_STUDIES.md) - Installation guides and troubleshooting case studies
 
-### Nerd Model Guides
-- [DietNerd](Documentation/nerd models/DietNerd.md)
-- [NewsNerd](Documentation/nerd models/NewsNerd.md)
-- [SpaceNerd](Documentation/nerd models/SpaceNerd.md)
-- [SciNer (QASPER-based)](Documentation/nerd models/SciNer.md)
-- [CloudNerd](Documentation/nerd models/CloudNerd.md)
 
 GitHub links to the five guides:
 - [DietNerd (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/DietNerd.md)
