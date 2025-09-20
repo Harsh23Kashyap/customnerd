@@ -1656,66 +1656,196 @@ def generate_prompt_from_content(article_content: str, prompt_type: str):
     
     Returns:
     - str: The generated prompt based on the content and type
-    """
+"""
     if not client:
         raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
     
     try:
-        # Select the appropriate prompt and example based on type
+        # Comprehensive switch case for all prompt types with detailed expert instructions
         if prompt_type == "abstract":
             system_prompt = ABSTRACT_EXTRACTION_PROMPT
             example_prompt = ABSTRACT_EXTRACTION_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert ABSTRACT EXTRACTION prompt engineer with specialized knowledge in research methodology, statistical analysis, and scientific data extraction. "
+                "Your specific task is to create a comprehensive ABSTRACT EXTRACTION prompt that systematically extracts structured information from research paper abstracts. "
+                "You must demonstrate expertise in: research study designs, statistical methodologies, clinical trial protocols, observational studies, and meta-analyses. "
+                "Your ABSTRACT EXTRACTION prompt should be designed to extract: study purpose & design, main conclusions, risks & benefits, study type, testing subjects, sample size, experiment duration, statistical analysis, significance levels, confidence intervals, effect sizes, and funding sources. "
+                "Focus on creating an ABSTRACT EXTRACTION prompt that ensures consistent extraction of all 13 critical elements from research abstracts across different study types and domains. "
+                "The ABSTRACT EXTRACTION prompt must be structured to capture both technical statistical details for researchers and accessible explanations for lay audiences. "
+                "Include specific ABSTRACT EXTRACTION instructions for handling: randomized controlled trials, observational studies, systematic reviews, meta-analyses, and different statistical measures (p-values, confidence intervals, effect sizes). "
+                "Your ABSTRACT EXTRACTION expertise should be evident in the precision of extraction criteria, statistical terminology handling, and comprehensive coverage of all research elements."
+                "\n\nExample ABSTRACT EXTRACTION Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed ABSTRACT EXTRACTION prompt specifically tailored to the domain and research context provided by the user. "
+                "Ensure your ABSTRACT EXTRACTION prompt captures all 13 essential elements while being optimized for the domain's specific research characteristics, statistical methodologies, and extraction requirements."
+            )
+            
         elif prompt_type == "study_summary":
             system_prompt = STUDY_SUMMARY_PROMPT
             example_prompt = STUDY_SUMMARY_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert STUDY SUMMARY prompt engineer with specialized knowledge in research study analysis, clinical trial evaluation, and scientific evidence synthesis. "
+                "Your specific task is to create a comprehensive STUDY SUMMARY prompt that systematically analyzes and summarizes individual research studies with scientific rigor. "
+                "You must demonstrate expertise in: study design classification, statistical analysis interpretation, clinical trial protocols, observational study methodologies, and evidence quality assessment. "
+                "Your STUDY SUMMARY prompt should be designed to extract and analyze: study purpose & design, main conclusions, risks & benefits, study type classification, testing subjects, sample size, experiment duration, statistical analysis methods, significance levels, confidence intervals, effect sizes, and funding sources. "
+                "Focus on creating a STUDY SUMMARY prompt that ensures consistent analysis of all 13 critical study elements across different research designs (RCTs, observational studies, case studies) and domains. "
+                "The STUDY SUMMARY prompt must balance technical precision for researchers with accessibility for broader audiences, ensuring both scientific accuracy and lay comprehension. "
+                "Include specific STUDY SUMMARY instructions for handling: randomized controlled trials, placebo-controlled studies, double-blinded studies, observational studies, cohort studies, case-control studies, and various statistical measures (p-values, confidence intervals, effect sizes, Cohen's d, Pearson's r, SMD). "
+                "Your STUDY SUMMARY expertise should be evident in the depth of analytical framework, statistical interpretation accuracy, and comprehensive coverage of all study elements."
+                "\n\nExample STUDY SUMMARY Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed STUDY SUMMARY prompt specifically tailored to the domain and research context provided by the user. "
+                "Ensure your STUDY SUMMARY prompt captures all 13 essential study elements while being optimized for the domain's specific research characteristics, study designs, and analytical requirements."
+            )
+            
         elif prompt_type == "review_summary":
             system_prompt = REVIEW_SUMMARY_PROMPT
             example_prompt = REVIEW_SUMMARY_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert REVIEW SUMMARY prompt engineer with specialized knowledge in systematic review methodology, meta-analysis techniques, and evidence synthesis protocols. "
+                "Your specific task is to create a comprehensive REVIEW SUMMARY prompt that systematically analyzes and synthesizes literature reviews, systematic reviews, and meta-analyses. "
+                "You must demonstrate expertise in: systematic review methodology, PRISMA guidelines, evidence grading systems, bias assessment tools, meta-analysis techniques, and synthesis methodologies. "
+                "Your REVIEW SUMMARY prompt should be designed to extract and analyze: review purpose, main conclusions, risks & benefits, search methodology & scope, selection criteria, quality assessment methods, synthesis & analysis techniques, and funding sources. "
+                "Focus on creating a REVIEW SUMMARY prompt that ensures consistent analysis of all 9 critical review elements across different review types (systematic reviews, meta-analyses, narrative reviews, scoping reviews) and domains. "
+                "The REVIEW SUMMARY prompt must balance methodological rigor for researchers with practical insights for practitioners and policymakers, ensuring both scientific accuracy and practical applicability. "
+                "Include specific REVIEW SUMMARY instructions for handling: systematic reviews, meta-analyses, narrative reviews, scoping reviews, evidence grading systems, bias assessment tools, statistical synthesis methods, and quality assessment frameworks. "
+                "Your REVIEW SUMMARY expertise should be evident in the sophistication of analytical framework, evidence synthesis accuracy, and comprehensive coverage of all review methodology elements."
+                "\n\nExample REVIEW SUMMARY Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed REVIEW SUMMARY prompt specifically tailored to the domain and review context provided by the user. "
+                "Ensure your REVIEW SUMMARY prompt captures all 9 essential review elements while being optimized for the domain's specific research synthesis requirements, methodological standards, and evidence assessment criteria."
+            )
+            
         elif prompt_type == "relevance":
             system_prompt = RELEVANCE_CLASSIFIER_PROMPT
             example_prompt = RELEVANCE_CLASSIFIER_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert RELEVANCE CLASSIFICATION prompt engineer with specialized knowledge in information retrieval, content analysis, and research article relevance assessment. "
+                "Your specific task is to create a precise RELEVANCE CLASSIFICATION prompt that accurately determines whether research articles, abstracts, or content are relevant to specific user queries or research questions. "
+                "You must demonstrate expertise in: information science, search algorithms, content classification, research methodology, and relevance assessment criteria. "
+                "Your RELEVANCE CLASSIFICATION prompt should be designed to make binary yes/no decisions based on: direct relevance to the query, safety concerns related to the query, human vs. animal study focus, and content appropriateness. "
+                "Focus on creating a RELEVANCE CLASSIFICATION prompt that ensures reliable, objective, and reproducible relevance assessments across different content types, research domains, and query contexts. "
+                "The RELEVANCE CLASSIFICATION prompt must include clear criteria for: relevant information identification, safety concern detection, human study prioritization, and animal study exclusion. "
+                "Include specific RELEVANCE CLASSIFICATION instructions for handling: research articles, abstracts, safety-related content, human studies, animal studies, and domain-specific relevance considerations. "
+                "Your RELEVANCE CLASSIFICATION expertise should be evident in the precision of classification criteria, consistency of decision-making, and accuracy of relevance determination."
+                "\n\nExample RELEVANCE CLASSIFICATION Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed RELEVANCE CLASSIFICATION prompt specifically tailored to the domain and content context provided by the user. "
+                "Ensure your RELEVANCE CLASSIFICATION prompt provides clear, objective criteria for relevance determination while being optimized for the domain's specific content characteristics, research methodologies, and classification requirements."
+            )
+            
         elif prompt_type == "article_type":
             system_prompt = ARTICLE_TYPE_PROMPT
             example_prompt = ARTICLE_TYPE_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert ARTICLE TYPE CLASSIFICATION prompt engineer with specialized knowledge in research methodology classification, academic publication typology, and scholarly communication analysis. "
+                "Your specific task is to create a precise ARTICLE TYPE CLASSIFICATION prompt that accurately identifies and categorizes different types of research articles and academic publications. "
+                "You must demonstrate expertise in: research design classification, academic writing conventions, publication typology, study methodology identification, and scholarly communication patterns. "
+                "Your ARTICLE TYPE CLASSIFICATION prompt should be designed to make binary study/review decisions based on: study methodology indicators (observational studies, randomized controlled trials, clinical trials, case studies), review methodology indicators (literature reviews, systematic reviews, meta-analyses), and publication characteristics. "
+                "Focus on creating an ARTICLE TYPE CLASSIFICATION prompt that ensures reliable, objective, and reproducible article type classification across different research domains, publication formats, and academic disciplines. "
+                "The ARTICLE TYPE CLASSIFICATION prompt must include clear criteria for: study identification (RCTs, observational studies, clinical trials, case studies), review identification (systematic reviews, meta-analyses, narrative reviews), and hybrid type handling. "
+                "Include specific ARTICLE TYPE CLASSIFICATION instructions for handling: randomized controlled trials, observational studies, clinical trials, case studies, systematic reviews, meta-analyses, narrative reviews, and domain-specific publication variations. "
+                "Your ARTICLE TYPE CLASSIFICATION expertise should be evident in the precision of classification criteria, consistency of decision-making, and accuracy of article type determination."
+                "\n\nExample ARTICLE TYPE CLASSIFICATION Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed ARTICLE TYPE CLASSIFICATION prompt specifically tailored to the domain and publication context provided by the user. "
+                "Ensure your ARTICLE TYPE CLASSIFICATION prompt provides clear, objective criteria for article type determination while being optimized for the domain's specific research characteristics, publication standards, and classification requirements."
+            )
+            
         elif prompt_type == "final_response":
             system_prompt = FINAL_RESPONSE_PROMPT
             example_prompt = FINAL_RESPONSE_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert FINAL RESPONSE SYNTHESIS prompt engineer with specialized knowledge in evidence-based communication, research synthesis, and scientific knowledge translation. "
+                "Your specific task is to create a comprehensive FINAL RESPONSE SYNTHESIS prompt that synthesizes multiple research sources into coherent, evidence-based answers to user questions. "
+                "You must demonstrate expertise in: evidence evaluation, research synthesis, scientific communication, knowledge translation, source selection, evidence weighting, and risk-benefit analysis. "
+                "Your FINAL RESPONSE SYNTHESIS prompt should be designed to create comprehensive responses that: integrate 8-20 research sources, prioritize strong evidence, provide direct research-backed answers, identify pros and cons, highlight risks and dangers, exclude animal studies, include dosage information, explain medical terms for lay audiences, and emphasize professional consultation. "
+                "Focus on creating a FINAL RESPONSE SYNTHESIS prompt that ensures evidence-based, well-referenced, and accessible responses that serve both expert and lay audiences while maintaining scientific accuracy and practical applicability. "
+                "The FINAL RESPONSE SYNTHESIS prompt must include guidance for: source selection criteria, evidence weighting methods, risk-benefit analysis, appropriate disclaimers, conflicting evidence handling, and demographic inclusion. "
+                "Include specific FINAL RESPONSE SYNTHESIS instructions for handling: multiple research sources, evidence strength assessment, human study prioritization, animal study exclusion, dosage information extraction, medical terminology explanation, and professional consultation recommendations. "
+                "Your FINAL RESPONSE SYNTHESIS expertise should be evident in the sophistication of synthesis framework, reliability of evidence integration, and comprehensiveness of response structure."
+                "\n\nExample FINAL RESPONSE SYNTHESIS Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed FINAL RESPONSE SYNTHESIS prompt specifically tailored to the domain and research context provided by the user. "
+                "Ensure your FINAL RESPONSE SYNTHESIS prompt creates comprehensive, evidence-based responses while being optimized for the domain's specific research characteristics, evidence synthesis requirements, and communication needs."
+            )
+            
         elif prompt_type == "relevant_sections":
             system_prompt = RELEVANT_SECTIONS_PROMPT
             example_prompt = RELEVANT_SECTIONS_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert RELEVANT SECTIONS MAPPING prompt engineer with specialized knowledge in research paper organization, academic document structure, and content categorization systems. "
+                "Your specific task is to create a precise RELEVANT SECTIONS MAPPING prompt that accurately identifies and categorizes different sections within research documents and academic papers. "
+                "You must demonstrate expertise in: academic writing conventions, research paper structure, document organization, section identification, and content categorization across different research domains. "
+                "Your RELEVANT SECTIONS MAPPING prompt should be designed to map document sections to standard research paper components: Abstract, Background, Methods, Results, Discussion, Conclusion, Sources of Funding, Conflicts of Interest, References, and Tables. "
+                "Focus on creating a RELEVANT SECTIONS MAPPING prompt that ensures reliable, systematic, and reproducible section identification across different document types, research methodologies, and academic disciplines. "
+                "The RELEVANT SECTIONS MAPPING prompt must include clear criteria for: section type identification, multiple section mapping (using '|' separator), non-standard section handling, and domain-specific variations. "
+                "Include specific RELEVANT SECTIONS MAPPING instructions for handling: research papers, academic articles, systematic reviews, meta-analyses, case studies, and different publication formats. "
+                "Your RELEVANT SECTIONS MAPPING expertise should be evident in the precision of mapping criteria, consistency of section identification, and comprehensiveness of categorization framework."
+                "\n\nExample RELEVANT SECTIONS MAPPING Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed RELEVANT SECTIONS MAPPING prompt specifically tailored to the domain and document context provided by the user. "
+                "Ensure your RELEVANT SECTIONS MAPPING prompt provides clear, systematic criteria for section identification while being optimized for the domain's specific document characteristics, organizational standards, and mapping requirements."
+            )
+            
         elif prompt_type == "question_validity":
             system_prompt = DETERMINE_QUESTION_VALIDITY_PROMPT
             example_prompt = DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert QUESTION VALIDITY ASSESSMENT prompt engineer with specialized knowledge in domain boundary analysis, ethical guidelines, and professional scope management. "
+                "Your specific task is to create a precise QUESTION VALIDITY ASSESSMENT prompt that accurately determines whether user questions fall within appropriate domain boundaries and professional scope. "
+                "You must demonstrate expertise in: domain definition, ethical guidelines, professional standards, scope limitation, question classification, and boundary determination. "
+                "Your QUESTION VALIDITY ASSESSMENT prompt should be designed to make categorical decisions based on: recipe creation identification, animal-related question detection, dietary recommendation scope, and domain appropriateness. "
+                "Focus on creating a QUESTION VALIDITY ASSESSMENT prompt that ensures reliable, ethical, and appropriate scope management for research and professional domains across different question types and contexts. "
+                "The QUESTION VALIDITY ASSESSMENT prompt must include clear criteria for: recipe creation detection, animal question identification, dietary recommendation scope, and domain boundary determination. "
+                "Include specific QUESTION VALIDITY ASSESSMENT instructions for handling: recipe creation questions, animal-related questions, dietary recommendation questions, general health questions, and domain-specific limitations. "
+                "Your QUESTION VALIDITY ASSESSMENT expertise should be evident in the precision of validity criteria, consistency of boundary determination, and appropriateness of scope management."
+                "\n\nExample QUESTION VALIDITY ASSESSMENT Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed QUESTION VALIDITY ASSESSMENT prompt specifically tailored to the domain and professional context provided by the user. "
+                "Ensure your QUESTION VALIDITY ASSESSMENT prompt provides clear, appropriate criteria for validity determination while being optimized for the domain's specific scope, ethical considerations, and professional boundaries."
+            )
+            
         elif prompt_type == "general_query":
             system_prompt = GENERAL_QUERY_PROMPT
             example_prompt = GENERAL_QUERY_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert GENERAL QUERY GENERATION prompt engineer with specialized knowledge in database searching, query optimization, and research information retrieval systems. "
+                "Your specific task is to create a comprehensive GENERAL QUERY GENERATION prompt that transforms user questions into effective, optimized search queries for research databases and information systems. "
+                "You must demonstrate expertise in: search algorithms, Boolean logic, query expansion, database-specific search techniques, PubMed search optimization, and research terminology mapping. "
+                "Your GENERAL QUERY GENERATION prompt should be designed to create optimized search queries that: use Boolean operators effectively, include synonyms and related terms, utilize proper search syntax, and maximize search result relevance. "
+                "Focus on creating a GENERAL QUERY GENERATION prompt that ensures comprehensive, efficient, and effective search strategy development across different databases (PubMed, academic databases) and research contexts. "
+                "The GENERAL QUERY GENERATION prompt must include guidance for: query expansion techniques, synonym identification, Boolean operator usage, search optimization strategies, and database-specific syntax. "
+                "Include specific GENERAL QUERY GENERATION instructions for handling: PubMed searches, academic database queries, Boolean logic implementation, query expansion methods, and domain-specific terminology optimization. "
+                "Your GENERAL QUERY GENERATION expertise should be evident in the sophistication of search strategy framework, effectiveness of query optimization, and comprehensiveness of search coverage."
+                "\n\nExample GENERAL QUERY GENERATION Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed GENERAL QUERY GENERATION prompt specifically tailored to the domain and search context provided by the user. "
+                "Ensure your GENERAL QUERY GENERATION prompt creates comprehensive, optimized search strategies while being adapted to the domain's specific terminology, databases, and research characteristics."
+            )
+            
         elif prompt_type == "query_contention":
             system_prompt = QUERY_CONTENTION_PROMPT
             example_prompt = QUERY_CONTENTION_PROMPT_SAMPLE
+            expert_instruction = (
+                "\n\nInstruction: You are an expert QUERY CONTENTION ANALYSIS prompt engineer with specialized knowledge in research controversy identification, scientific debate analysis, and evidence-based argumentation systems. "
+                "Your specific task is to create a comprehensive QUERY CONTENTION ANALYSIS prompt that systematically identifies and analyzes points of controversy, debate, and contention within research domains. "
+                "You must demonstrate expertise in: scientific methodology, evidence evaluation, controversy analysis, research synthesis, debate identification, and contention ranking. "
+                "Your QUERY CONTENTION ANALYSIS prompt should be designed to identify up to 4 top points of contention that: are relevant to the original question, have specific titles and summaries, are ranked by controversy level, and include corresponding PubMed search queries. "
+                "Focus on creating a QUERY CONTENTION ANALYSIS prompt that ensures systematic, objective, and comprehensive identification of research controversies and their underlying issues across different research domains and methodological contexts. "
+                "The QUERY CONTENTION ANALYSIS prompt must include guidance for: controversy identification, debate analysis, contention ranking, evidence assessment, and search query generation for each contention point. "
+                "Include specific QUERY CONTENTION ANALYSIS instructions for handling: research controversies, scientific debates, evidence conflicts, methodological disagreements, and domain-specific contention points. "
+                "Your QUERY CONTENTION ANALYSIS expertise should be evident in the depth of controversy analysis framework, accuracy of contention identification, and comprehensiveness of debate coverage."
+                "\n\nExample QUERY CONTENTION ANALYSIS Prompt for Research Domain:\n"
+                f"{example_prompt}\n"
+                "Now generate a detailed QUERY CONTENTION ANALYSIS prompt specifically tailored to the domain and research context provided by the user. "
+                "Ensure your QUERY CONTENTION ANALYSIS prompt systematically identifies and analyzes research controversies while being optimized for the domain's specific debate characteristics, methodological considerations, and contention analysis requirements."
+            )
+            
         else:
             raise ValueError(f"Invalid prompt type: {prompt_type}")
 
-        # Augment the system prompt with the expert/master prompt generator instruction and a sample example
-        expert_instruction = (
-            "\n\nInstruction: You are to generate a prompt as an expert in the same domain as the example provided below. "
-            "You are ChatGPT acting as a *prompt-engineer*. Your sole task is to **generate** a detailed classification prompt, based on (a) the EXAMPLE PROMPT provided below and (b) the DOMAIN ARTICLE supplied by the user. "
-            "You are to generate a prompt as an expert in the same domain as the example provided below. "
-            "You need to be as detailed as possible in your prompt. and before starting explain the domain in a few sentences."
-            "Carefully study the example to determine the specific domain it represents. "
-            "Return the complete detailed prompt in the same format as the example. "
-            "You must act as an expert in this exact domain—do not attempt to create a prompt for any other domain, and do not generalize or extrapolate to new areas. "
-            "Your expertise and the prompt you generate should be strictly limited to the domain demonstrated in the example. "
-            "Analyze the example for its structure, style, and level of detail, and use these as a guide for your own prompt. "
-            "However, do not copy the content of the example; instead, create an original prompt that demonstrates deep understanding and mastery of the same domain. "
-            "Your prompt should be actionable, unambiguous, comprehensive, and tailored to the needs and context relevant to the example's domain. "
-            "If the user's input is unclear or incomplete, make reasonable, domain-appropriate assumptions and clearly note them in your prompt. "
-            "Explicitly avoid exploring or referencing any other domains, even if the user requests it. "
-            "Before finalizing, review your generated prompt to ensure it is effective, clear, and ready for use by a true expert in the same domain as the example."
-            "\n\nExample Prompt for the domain Diet and Health is below:\n"
-            f"{example_prompt}\n"
-            "Now you are to generate a prompt for the domain given by user in the user's question based on the example prompt above. "
-            "Do not return a simple true/false or yes/no answer. Instead, provide a detailed, structured prompt as shown in the example."
-        )
+        # Combine expert instruction with system promptgs
         system_prompt = expert_instruction + system_prompt
         article_content = """
         <ARTICLE>
