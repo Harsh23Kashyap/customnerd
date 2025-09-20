@@ -1,11 +1,11 @@
 window.env = {
     "FRONTEND_FLOW": {
-        "SITE_NAME": "SciNER",
+        "SITE_NAME": "SciNERd",
         "SITE_LOGO": "assets/customnerd_logo.png",
         "LOGO_NAME": "",
         "SITE_ICON": "🧠",
         "SITE_TAGLINE": "We answer your NLP and ML questions based on the strongest scientific evidence from our Qasper PDF",
-        "DISCLAIMER": "<b>SciNER is for educational and informational purposes only.</b>",
+        "DISCLAIMER": "<b>SciNERd is for educational and informational purposes only.</b>",
         "QUESTION_PLACEHOLDER": "Enter your ML-related question here....",
         "STYLES": {
             "BACKGROUND_COLOR": "#F0F2F5",
