@@ -517,7 +517,11 @@ async def update_frontend_config(
             config_dict['FRONTEND_FLOW']['SITE_LOGO'] = f"assets/customnerd_logo{os.path.splitext(logo_file.filename)[1]}"
         elif 'FRONTEND_FLOW' in config_dict and 'SITE_LOGO' not in config_dict['FRONTEND_FLOW']:
             # If no logo is provided and no existing logo path, set default
-            config_dict['FRONTEND_FLOW']['SITE_LOGO'] = "assets/customnerd_logo.png"
+            # Check if customnerd_logo.png exists, otherwise use fallback
+            if os.path.exists("../customnerd-website/assets/customnerd_logo.png"):
+                config_dict['FRONTEND_FLOW']['SITE_LOGO'] = "assets/customnerd_logo.png"
+            else:
+                config_dict['FRONTEND_FLOW']['SITE_LOGO'] = "assets/custom_nerd_default_logo.png"
 
         # Format the new config as a JavaScript object
         config_str = json.dumps(config_dict, indent=4, ensure_ascii=False)
@@ -925,7 +929,13 @@ async def save_state(state_name: str = Form(...)):
         for file in files_to_copy:
             source_path = file
             if file == "customnerd_logo.png":
-                source_path = "../customnerd-website/assets/customnerd_logo.png"
+                # Check if customnerd_logo.png exists, otherwise use fallback
+                if os.path.exists("../customnerd-website/assets/customnerd_logo.png"):
+                    source_path = "../customnerd-website/assets/customnerd_logo.png"
+                elif os.path.exists("../customnerd-website/assets/custom_nerd_default_logo.png"):
+                    source_path = "../customnerd-website/assets/custom_nerd_default_logo.png"
+                else:
+                    continue  # Skip if neither logo exists
             elif file == "user_env.js":
                 source_path = "../customnerd-website/user_env.js"
             if os.path.exists(source_path):
@@ -1002,6 +1012,7 @@ async def load_state(state_name: str = Form(...)):
                 if file == "customnerd_logo.png":
                     # Ensure assets directory exists
                     os.makedirs("../customnerd-website/assets", exist_ok=True)
+                    # Copy the logo from saved state (could be either customnerd_logo.png or custom_nerd_default_logo.png)
                     shutil.copy2(source_path, "../customnerd-website/assets/customnerd_logo.png")
                 elif file == "user_env.js":
                     shutil.copy2(source_path, "../customnerd-website/user_env.js")

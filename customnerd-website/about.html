@@ -42,7 +42,7 @@
         <p>Shela Wu @ New York University</p>
         <p>Zubair Yacub @ University of Illinois Urbana Champaign</p>
     </div> -->
-    <a href="index.html"><img src="assets/customnerd_logo.png" alt="CustomNerd Logo" class="logo"></a>
+    <a href="index.html"><img alt="CustomNerd Logo" class="logo" id="site-logo"></a>
     <div id="container">
         
         <!-- <h3>About DietNerd</h3> -->
@@ -94,5 +94,25 @@
             <a href="contact.html" class="contact-link">Contact Us</a>
         </div>
     </div>
+    <script src="user_env.js"></script>
+    <script type="text/javascript">
+        // Set logo with fallback
+        document.addEventListener("DOMContentLoaded", function() {
+            const logoElement = document.getElementById("site-logo");
+            if (logoElement && window.env && window.env.FRONTEND_FLOW) {
+                const primaryImg = new Image();
+                primaryImg.onload = function() {
+                    logoElement.src = window.env.FRONTEND_FLOW.SITE_LOGO;
+                };
+                primaryImg.onerror = function() {
+                    logoElement.src = "assets/custom_nerd_default_logo.png";
+                };
+                primaryImg.src = window.env.FRONTEND_FLOW.SITE_LOGO;
+            } else if (logoElement) {
+                // Fallback if user_env.js is not available
+                logoElement.src = "assets/custom_nerd_default_logo.png";
+            }
+        });
+    </script>
 </body>
 </html>

@@ -1,4 +1,25 @@
 /**
+ * Sets logo with fallback mechanism
+ * @param {HTMLElement} logoElement - The logo image element
+ * @param {string} primaryLogoPath - The primary logo path
+ * @param {string} altText - Alt text for the logo
+ */
+function setLogoWithFallback(logoElement, primaryLogoPath, altText) {
+    logoElement.alt = altText;
+    
+    // Try to load the primary logo first
+    const primaryImg = new Image();
+    primaryImg.onload = function() {
+        logoElement.src = primaryLogoPath;
+    };
+    primaryImg.onerror = function() {
+        // If primary logo fails to load, use the default fallback logo
+        logoElement.src = "assets/custom_nerd_default_logo.png";
+    };
+    primaryImg.src = primaryLogoPath;
+}
+
+/**
  * Apply site branding and styling from user_env.js configuration
  * This ensures consistent styling with the main site
  */
@@ -14,11 +35,10 @@ function applySiteBranding() {
     favicon.href = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>${window.env.FRONTEND_FLOW.SITE_ICON}</text></svg>`;
     document.head.appendChild(favicon);
 
-    // Set Logo
+    // Set Logo with fallback
     let logoElement = document.querySelector(".logo");
     if (logoElement) {
-        logoElement.src = window.env.FRONTEND_FLOW.SITE_LOGO;
-        logoElement.alt = `${window.env.FRONTEND_FLOW.SITE_NAME} Logo`;
+        setLogoWithFallback(logoElement, window.env.FRONTEND_FLOW.SITE_LOGO, `${window.env.FRONTEND_FLOW.SITE_NAME} Logo`);
     }
 
     // Apply Global Styles

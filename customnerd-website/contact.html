@@ -33,7 +33,7 @@
         <p>Zubair Yacub @ University of Illinois Urbana Champaign</p>
     </div> -->
     <div id="container">
-        <a href="index.html"><img src="assets/customnerd_logo.png" alt="DietNerd Logo" class="logo"></a>
+        <a href="index.html"><img alt="DietNerd Logo" class="logo" id="site-logo"></a>
         
         <h1>Contact Us</h1>
         <p><b>We'd love to hear from you!</b></p>
@@ -58,6 +58,26 @@
 
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script src="env.js"></script>
+    <script src="user_env.js"></script>
+    <script type="text/javascript">
+        // Set logo with fallback
+        document.addEventListener("DOMContentLoaded", function() {
+            const logoElement = document.getElementById("site-logo");
+            if (logoElement && window.env && window.env.FRONTEND_FLOW) {
+                const primaryImg = new Image();
+                primaryImg.onload = function() {
+                    logoElement.src = window.env.FRONTEND_FLOW.SITE_LOGO;
+                };
+                primaryImg.onerror = function() {
+                    logoElement.src = "assets/custom_nerd_default_logo.png";
+                };
+                primaryImg.src = window.env.FRONTEND_FLOW.SITE_LOGO;
+            } else if (logoElement) {
+                // Fallback if user_env.js is not available
+                logoElement.src = "assets/custom_nerd_default_logo.png";
+            }
+        });
+    </script>
     <script type="text/javascript">
         (function() {
             emailjs.init({
