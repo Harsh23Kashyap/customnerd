@@ -85,8 +85,10 @@ done
 # Create .env file
 echo "🔧 Generating environment variables file..."
 cat <<EOL > variables.env
+LLM="OpenAI"
 NCBI_API_KEY=""
 OPENAI_API_KEY=""
+GEMINI_API_KEY=""
 ELSEVIER_API_KEY=""
 SPRINGER_API_KEY=""
 WILEY_API_KEY=""
