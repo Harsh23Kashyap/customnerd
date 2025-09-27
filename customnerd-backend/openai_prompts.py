@@ -255,6 +255,4 @@ Please be aware that the insights provided by DietNerd may not fully take into c
 To find a local expert near you, use this website: https://www.eatright.org/find-a-nutrition-expert
 '''
 
-# Query Contention Toggle Setting
-QUERY_CONTENTION_ENABLED = True
-
+QUERY_CONTENTION_ENABLED = False
