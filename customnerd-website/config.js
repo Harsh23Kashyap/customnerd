@@ -7,6 +7,7 @@ let initialConfig;  // Variable to store the initial frontend configuration
 let initialBackendConfig;  // Variable to store the initial backend configuration
 let initialEnvConfig;  // Variable to store the initial environment configuration
 let initialBackendFilesConfig;  // Variable to store the initial backend files configuration
+let hardBackupPrompts;  // Variable to store the hard backup prompts
 let customApiKeys = [];  // Array to store custom API keys
 
 // Frontend Configuration Functions
@@ -119,6 +120,8 @@ function resetFrontendToDefault() {
         showNotification('error', 'Cannot reset: original frontend configuration not loaded.');
     }
 }
+
+
 
 // Backend Configuration Functions
 async function loadPromptsConfig() {
@@ -388,21 +391,51 @@ function resetAllBackendFiles() {
 
 // Reset individual field to default
 function resetToDefault(field) {
-    // Get the default configuration
-    const defaultConfig = {
-        SITE_NAME: 'Custom Nerd',
-        SITE_LOGO: '',
-        LOGO_NAME: 'Custom Nerd Logo',
-        SITE_ICON: '🍎',
-        SITE_TAGLINE: 'Your AI-Powered Research Assistant',
-        DISCLAIMER: 'This is an AI-powered research assistant. Please verify all information independently.',
-        QUESTION_PLACEHOLDER: 'Ask your research question here...',
-        'STYLES.BACKGROUND_COLOR': '#ffffff',
-        'STYLES.FONT_FAMILY': "'Roboto', sans-serif",
-        'STYLES.SUBMIT_BUTTON_BG': '#007bff',
-        'OPENAI_API_KEY': '',
-        'GEMINI_API_KEY': ''
-    };
+    // Check if this is a backend prompt field
+    const backendPromptFields = [
+        'DETERMINE_QUESTION_VALIDITY_PROMPT',
+        'GENERAL_QUERY_PROMPT', 
+        'QUERY_CONTENTION_PROMPT',
+        'RELEVANCE_CLASSIFIER_PROMPT',
+        'ARTICLE_TYPE_PROMPT',
+        'ABSTRACT_EXTRACTION_PROMPT',
+        'REVIEW_SUMMARY_PROMPT',
+        'STUDY_SUMMARY_PROMPT',
+        'RELEVANT_SECTIONS_PROMPT',
+        'FINAL_RESPONSE_PROMPT',
+        'DISCLAIMER_TEXT',
+        'backend_disclaimer'
+    ];
+    
+    if (backendPromptFields.includes(field)) {
+        // Use hard backup prompts for backend fields
+        if (hardBackupPrompts && hardBackupPrompts[field]) {
+            const element = document.getElementById(field.toLowerCase());
+            if (element) {
+                element.value = hardBackupPrompts[field];
+                showNotification('success', `Reset ${field} to hard backup default`);
+            }
+        } else {
+            showNotification('error', 'Hard backup prompts not loaded. Please refresh the page.');
+        }
+        return;
+    }
+    
+    // // Get the default configuration for frontend fields
+    // const defaultConfig = {
+    //     SITE_NAME: 'Custom Nerd',
+    //     SITE_LOGO: '',
+    //     LOGO_NAME: 'Custom Nerd Logo',
+    //     SITE_ICON: '🍎',
+    //     SITE_TAGLINE: 'Your AI-Powered Research Assistant',
+    //     DISCLAIMER: 'This is an AI-powered research assistant. Please verify all information independently.',
+    //     QUESTION_PLACEHOLDER: 'Ask your research question here...',
+    //     'STYLES.BACKGROUND_COLOR': '#ffffff',
+    //     'STYLES.FONT_FAMILY': "'Roboto', sans-serif",
+    //     'STYLES.SUBMIT_BUTTON_BG': '#007bff',
+    //     'OPENAI_API_KEY': '',
+    //     'GEMINI_API_KEY': ''
+    // };
 
     // If a specific field is provided, reset only that field
     if (field) {
@@ -1033,15 +1066,7 @@ function openTab(tabId) {
     }
 }
 
-// Function to reset all frontend settings
-function resetAllFrontend() {
-    resetFrontendToDefault();
-}
 
-// Function to reset all backend settings
-function resetAllBackend() {
-    resetBackendToDefault();
-}
 
 // Function to update line numbers for code editors
 function updateLineNumbers(textareaId) {
