@@ -62,7 +62,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine. It con
 - State save/restore (DietNerd/NewsNerd/SpaceNerd/CloudNerd patterns)
 
 ### Essential Keys
-- Required: OPENAI_API_KEY (or GEMINI_API_KEY), NCBI_API_KEY, ENTREZ_EMAIL
+- Required: OPENAI_API_KEY (or GEMINI_API_KEY)
 - Optional by domain: ELSEVIER_API_KEY, SPRINGER_API_KEY, WILEY_API_KEY, OXFORD_API_KEY, OXFORD_APP_HEADER, GNEWS_API_KEY, NEWS_API_KEY, GUARDIAN_API_KEY, ADS_API_TOKEN
 
 ### Docs
