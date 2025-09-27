@@ -1488,3 +1488,5 @@ input[placeholder*="Required"]:focus {
     background-color: #87ceeb !important;
     border-color: #4682b4 !important;
 }
+
+/* Modern LLM Toggle Styles - Replaced with segmented switch */

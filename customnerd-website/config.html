@@ -44,6 +44,132 @@
             object-fit: contain;
             border-radius: 4px;
         }
+
+        /* Modern Segmented Switch Styles */
+        :root {
+            --bg: #ffffff;
+            --pill: #f8f9fa;
+            --pill-border: rgba(0,0,0,0.1);
+            --inactive: #6c757d;
+            --active: #ffffff;
+            --glow: rgba(0,123,255,0.12); /* subtle blue glow on OpenAI */
+            --glow-2: rgba(40,167,69,0.12); /* subtle green glow on Gemini */
+            --accent-a: linear-gradient(135deg,#007bff,#0056b3); /* blue for OpenAI */
+            --accent-b: linear-gradient(135deg,#28a745,#20c997); /* green for Gemini */
+
+            /* Size tokens */
+            --w: 220px;
+            --h: 46px;
+            --r: 999px;
+            --gap: 2px; /* micro gap between slider and pill edges */
+            --font: 14px;
+            --icon: 18px;
+
+            /* Motion */
+            --dur: 320ms;
+            --spring: cubic-bezier(.2,.8,.2,1);
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+            --inner: inset 0 0 0 1px var(--pill-border);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            :root { --dur: 0ms; }
+        }
+
+        /* Pill */
+        .seg-switch {
+            position: relative;
+            width: var(--w);
+            height: var(--h);
+            border-radius: var(--r);
+            background: var(--pill);
+            box-shadow: var(--shadow);
+            outline: none;
+            border: none;
+            padding: 0;             /* no extra padding */
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* perfectly even halves */
+            cursor: pointer;
+            user-select: none;
+            isolation: isolate;
+            box-shadow: var(--shadow), var(--inner);
+        }
+
+        /* Slider */
+        .seg-slider {
+            position: absolute;
+            inset: var(--gap);
+            width: calc(50% - var(--gap));
+            height: calc(100% - var(--gap) * 2);
+            border-radius: calc(var(--r) - var(--gap));
+            background: var(--accent-a);
+            z-index: 1;
+            transform: translateX(0%);
+            transition: transform var(--dur) var(--spring), background var(--dur) linear, box-shadow var(--dur) var(--spring);
+            box-shadow: 0 2px 6px rgba(0,0,0,.15);
+        }
+
+        .seg-switch[data-side="right"] .seg-slider {
+            transform: translateX(100%);
+            background: var(--accent-b);
+        }
+
+        .seg-switch:focus-visible {
+            box-shadow: 0 0 0 2px rgba(0,0,0,.1), var(--inner);
+        }
+        
+        .seg-switch:hover {
+            box-shadow: var(--shadow), var(--inner);
+        }
+
+        /* Labels */
+        .seg-label {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-auto-flow: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: var(--inactive);
+            font-weight: 600;
+            font-size: var(--font);
+            line-height: 1;
+            letter-spacing: .2px;
+            padding: 0; /* make sure there is no added padding */
+        }
+
+        .seg-label .icon {
+            font-size: var(--icon);
+            line-height: 1;
+        }
+
+        /* Active text color flips based on slider side */
+        .seg-switch[data-side="left"] .seg-label--left,
+        .seg-switch[data-side="right"] .seg-label--right {
+            color: var(--active);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* Very subtle ambient glow that changes with side */
+        .seg-switch[data-side="left"] { box-shadow: var(--shadow), 0 0 0 2px var(--glow) inset, var(--inner); }
+        .seg-switch[data-side="right"] { box-shadow: var(--shadow), 0 0 0 2px var(--glow-2) inset, var(--inner); }
+
+        /* Animation for section transitions */
+        #openai_section, #gemini_section {
+            transition: all 0.3s ease;
+        }
+
+        #openai_section.fade-out, #gemini_section.fade-out {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        #openai_section.fade-in, #gemini_section.fade-in {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
     </style>
 
 </head>
@@ -586,20 +712,35 @@
                     <h5 style="margin: 0 0 5px 0; color: #dc3545;">
                         <i class="fas fa-exclamation-circle"></i> Required Fields
                     </h5>
-                    <ul style="margin: 0; padding-left: 20px; color: #495057;">
-                        <li><strong>OpenAI API Key:</strong> Required for AI-powered responses</li>
-                    </ul>
+                     <div style="padding: 12px 0; border-left: 3px solid #007bff; padding-left: 16px;">
+                         <div style="display: flex; align-items: center; margin-bottom: 12px;">
+                             <i class="fas fa-key" style="color: #007bff; margin-right: 8px; font-size: 16px;"></i>
+                             <h5 style="margin: 0; color: #495057; font-size: 15px; font-weight: 600;">API Key Required</h5>
+                         </div>
+                         <div style="color: #6c757d; font-size: 14px; line-height: 1.6;">
+                             <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                                 <div style="width: 8px; height: 8px; background: #007bff; border-radius: 50%; margin-right: 10px;"></div>
+                                 <span><strong>OpenAI API Key:</strong> Required for AI-powered responses</span>
+                             </div>
+                             <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                                 <div style="width: 8px; height: 8px; background: #28a745; border-radius: 50%; margin-right: 10px;"></div>
+                                 <span><strong>or Gemini API Key:</strong> Alternative AI provider</span>
+                             </div>
+                             <div style="background: #e3f2fd; border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 13px; color: #1976d2;">
+                                 <i class="fas fa-lightbulb" style="margin-right: 6px;"></i>
+                                 <strong>Tip:</strong> Choose one provider - you don't need both keys
+                             </div>
+                         </div>
+                     </div>
                 </div>
-                <div style="flex: 1; min-width: 200px;">
-                    <h5 style="margin: 0 0 5px 0; color: #6c757d;">
-                        <i class="fas fa-info-circle"></i> Optional Fields
-                    </h5>
-                    <ul style="margin: 0; padding-left: 20px; color: #495057;">
-                        <li><strong>Publisher API Keys:</strong> NCBI, Elsevier, Springer, Wiley, Oxford</li>
-                        <li><strong>Entrez Email:</strong> For PubMed searches (just your email address)</li>
-                        <li><strong>Custom API Keys:</strong> Add your own API keys with custom names</li>
+                 <div style="flex: 1; min-width: 200px;">
+                     <h5 style="margin: 0 0 5px 0; color: #6c757d;">
+                         <i class="fas fa-info-circle"></i> Optional Fields
+                     </h5>
+                     <ul style="margin: 0; padding-left: 20px; color: #495057;">
+                         <li><strong>Custom API Keys:</strong> Add your own API keys for services like News, NASA, StackOverflow, or any other API you use</li>
                     </ul>
-                </div>
+                 </div>
             </div>
             <p style="margin: 10px 0 0 0; font-size: 0.9em; color: #6c757d; font-style: italic;">
                 <i class="fas fa-lightbulb"></i> 
@@ -609,45 +750,104 @@
         </div>
         
         <form id="envConfigForm">
-            <!-- <div style="display: flex; align-items: center;">
-                <label for="hf_token">Hugging Face Token</label>
-                <button type="button" class="undo-btn" data-target="hf_token" onclick="resetToDefault('hf_token')" title="Reset to default: Hugging Face Token" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="hf_token">
-            </div> -->
 
-            <div style="display: flex; align-items: center;">
-                <label for="OPENAI_API_KEY">OpenAI API Key <span style="color: #dc3545; font-size: 0.9em; font-weight: normal;">(Required)</span></label>
-                <a href="https://openai.com/index/openai-api/" target="_blank" style="margin-left: 10px; font-family: Arial, sans-serif; color: blue; text-decoration: underline;">Get API Key</a>
-                <span style="margin-left: 10px; font-family: Arial, sans-serif; color: gray; position: relative;">
-                    <i class="fas fa-info-circle" style="cursor: pointer;"></i>
-                    <span style="visibility: hidden; width: 250px; background-color: black; color: #fff; text-align: center; border-radius: 6px; padding: 5px 0; position: absolute; z-index: 1; bottom: 125%; left: 50%; margin-left: -125px; opacity: 0; transition: opacity 0.3s;">
-                        Note that the charges will be based on # input tokens and # output tokens generated. Please view model-specific pricing here.
+      
+         <!-- LLM Provider Toggle -->
+         <div style="margin-bottom: 25px; display: flex; align-items: center; justify-content: center;">
+            <button
+                id="modelSwitch"
+                class="seg-switch"
+                type="button"
+                role="switch"
+                aria-checked="false"
+                data-side="left"
+                aria-label="Toggle model between OpenAI and Gemini"
+            >
+                <div class="seg-slider" aria-hidden="true"></div>
+                <div class="seg-label seg-label--left">
+                    <span>OpenAI</span>
+                </div>
+                <div class="seg-label seg-label--right">
+                    <span>Gemini</span>
+                </div>
+            </button>
+        </div>
+
+            <!-- OpenAI API Key Section -->
+            <div id="openai_section" style="display: block;">
+                <div style="display: flex; align-items: center;">
+                    <label for="OPENAI_API_KEY">OpenAI API Key <span style="color: #dc3545; font-size: 0.9em; font-weight: normal;">(Required)</span></label>
+                    <a href="https://openai.com/index/openai-api/" target="_blank" style="margin-left: 10px; font-family: Arial, sans-serif; color: blue; text-decoration: underline;">Get API Key</a>
+                    <span style="margin-left: 10px; font-family: Arial, sans-serif; color: gray; position: relative;">
+                        <i class="fas fa-info-circle" style="cursor: pointer;"></i>
+                        <span style="visibility: hidden; width: 250px; background-color: black; color: #fff; text-align: center; border-radius: 6px; padding: 5px 0; position: absolute; z-index: 1; bottom: 125%; left: 50%; margin-left: -125px; opacity: 0; transition: opacity 0.3s;">
+                            Note that the charges will be based on # input tokens and # output tokens generated. Please view model-specific pricing here.
+                        </span>
                     </span>
-                </span>
-                <script>
-                    document.querySelector('.fa-info-circle').addEventListener('mouseover', function() {
-                        this.nextElementSibling.style.visibility = 'visible';
-                        this.nextElementSibling.style.opacity = '1';
-                    });
-                    document.querySelector('.fa-info-circle').addEventListener('mouseout', function() {
-                        this.nextElementSibling.style.visibility = 'hidden';
-                        this.nextElementSibling.style.opacity = '0';
-                    });
-                </script>
-                <button type="button" class="undo-btn" data-target="OPENAI_API_KEY" onclick="resetToDefault('OPENAI_API_KEY')" title="Reset to default: OpenAI API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
-                    <i class="fas fa-undo"></i> Reset
-                </button>
-            </div>
-            <div class="input-group">
-                <div class="password-input-wrapper">
-                    <input type="password" id="OPENAI_API_KEY" placeholder="Required - Please enter your OpenAI API key">
-                    <button type="button" class="visibility-toggle" onclick="toggleVisibilityById('OPENAI_API_KEY', this)" aria-label="Show API key">
-                        <i class="fas fa-eye"></i>
+                    <script>
+                        document.querySelectorAll('.fa-info-circle').forEach((icon, index) => {
+                            if (index === 0) { // Only for the first info icon (OpenAI)
+                                icon.addEventListener('mouseover', function() {
+                                    this.nextElementSibling.style.visibility = 'visible';
+                                    this.nextElementSibling.style.opacity = '1';
+                                });
+                                icon.addEventListener('mouseout', function() {
+                                    this.nextElementSibling.style.visibility = 'hidden';
+                                    this.nextElementSibling.style.opacity = '0';
+                                });
+                            }
+                        });
+                    </script>
+                    <button type="button" class="undo-btn" data-target="OPENAI_API_KEY" onclick="resetToDefault('OPENAI_API_KEY')" title="Reset to default: OpenAI API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
+                        <i class="fas fa-undo"></i> Reset
                     </button>
+                </div>
+                <div class="input-group">
+                    <div class="password-input-wrapper">
+                        <input type="password" id="OPENAI_API_KEY" placeholder="Required - Please enter your OpenAI API key">
+                        <button type="button" class="visibility-toggle" onclick="toggleVisibilityById('OPENAI_API_KEY', this)" aria-label="Show API key">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gemini API Key Section -->
+            <div id="gemini_section" style="display: none;">
+                <div style="display: flex; align-items: center;">
+                    <label for="GEMINI_API_KEY">Gemini API Key <span style="color: #dc3545; font-size: 0.9em; font-weight: normal;">(Required)</span></label>
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" style="margin-left: 10px; font-family: Arial, sans-serif; color: blue; text-decoration: underline;">Get API Key</a>
+                    <span style="margin-left: 10px; font-family: Arial, sans-serif; color: gray; position: relative;">
+                        <i class="fas fa-info-circle" style="cursor: pointer;"></i>
+                        <span style="visibility: hidden; width: 250px; background-color: black; color: #fff; text-align: center; border-radius: 6px; padding: 5px 0; position: absolute; z-index: 1; bottom: 125%; left: 50%; margin-left: -125px; opacity: 0; transition: opacity 0.3s;">
+                            Get your Gemini API key from Google AI Studio. This is required for using Gemini models.
+                        </span>
+                    </span>
+                    <script>
+                        document.querySelectorAll('.fa-info-circle').forEach((icon, index) => {
+                            if (index === 1) { // Only for the second info icon (Gemini)
+                                icon.addEventListener('mouseover', function() {
+                                    this.nextElementSibling.style.visibility = 'visible';
+                                    this.nextElementSibling.style.opacity = '1';
+                                });
+                                icon.addEventListener('mouseout', function() {
+                                    this.nextElementSibling.style.visibility = 'hidden';
+                                    this.nextElementSibling.style.opacity = '0';
+                                });
+                            }
+                        });
+                    </script>
+                    <button type="button" class="undo-btn" data-target="GEMINI_API_KEY" onclick="resetToDefault('GEMINI_API_KEY')" title="Reset to default: Gemini API Key" style="margin-left: auto; background-color: green; border: none; color: white; padding: 5px 3px; font-size: 12px; cursor: pointer; width: 70px; height: 25px;">
+                        <i class="fas fa-undo"></i> Reset
+                    </button>
+                </div>
+                <div class="input-group">
+                    <div class="password-input-wrapper">
+                        <input type="password" id="GEMINI_API_KEY" placeholder="Required - Please enter your Gemini API key">
+                        <button type="button" class="visibility-toggle" onclick="toggleVisibilityById('GEMINI_API_KEY', this)" aria-label="Show API key">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
 

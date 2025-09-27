@@ -17,8 +17,6 @@ import random
 import time
 import math
 import numpy as np
-from openai import OpenAI
-from openai import OpenAI, RateLimitError, APITimeoutError, APIConnectionError, OpenAIError
 
 import logging
 
@@ -60,27 +58,29 @@ import textwrap
 MAX_RETRIES = 3            # network / rate-limit retries
 BACKOFF_SECS = 2           # exponential back-off base
 
-# Initialize OpenAI client with API key from environment
-api_key = os.getenv('OPENAI_API_KEY')
-if not api_key:
-    print("Warning: OPENAI_API_KEY not found in environment variables")
-    client = None
-else:
-    client = OpenAI(api_key=api_key)
+# Import LLM execution modules
+from openai_executions import (
+    determine_question_validity_openai, query_generation_openai, get_article_type_openai,
+    generate_content_from_pdf_openai, section_match_openai, generate_final_response_openai,
+    generate_code_from_content_openai, generate_prompt_from_content_openai, _retryable_openai_call
+)
+from gemini_executions import (
+    determine_question_validity_gemini, query_generation_gemini, get_article_type_gemini,
+    generate_content_from_pdf_gemini, section_match_gemini, generate_final_response_gemini,
+    generate_code_from_content_gemini, generate_prompt_from_content_gemini, _retryable_gemini_call
+)
 
-def reinitialize_openai_client():
+# Get LLM preference from environment
+LLM = os.getenv('LLM', 'OpenAI').strip('"')
+
+def get_llm_client():
     """
-    Reinitialize the OpenAI client with the current environment variables.
-    This is useful when the API key is updated through the web interface.
+    Get the appropriate LLM client based on the LLM environment variable.
     """
-    global client
-    api_key = os.getenv('OPENAI_API_KEY')
-    if not api_key:
-        print("Warning: OPENAI_API_KEY not found in environment variables")
-        client = None
+    if LLM.lower() == 'gemini':
+        return 'gemini'
     else:
-        client = OpenAI(api_key=api_key)
-        print("OpenAI client reinitialized successfully")
+        return 'openai'
 
 """# Step1. Evaluate Question Validity
 We do not answer questions related to meal-planning or recipe creation.
@@ -98,20 +98,12 @@ def determine_question_validity(query):
     Returns:
     - question_validity (str): "True", "False - Recipe", or "False - Animal".
     """
-    if not client:
-        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
+    llm_client = get_llm_client()
     
-    valid_question_response = client.chat.completions.create(
-        model="gpt-4-turbo",
-        messages=[
-            {"role": "system", "content": DETERMINE_QUESTION_VALIDITY_PROMPT},
-            {"role": "user", "content": query},
-        ],
-        temperature=0.2,
-        top_p=1,
-    )
-
-    return valid_question_response.choices[0].message.content
+    if llm_client == 'openai':
+        return determine_question_validity_openai(query, DETERMINE_QUESTION_VALIDITY_PROMPT)
+    else:
+        return determine_question_validity_gemini(query, DETERMINE_QUESTION_VALIDITY_PROMPT)
 
 
 """# If Valid Question
@@ -134,39 +126,17 @@ def query_generation(query):
     - query_contention (str): A list of 4 queries to represent the top points of contention around the topic.
     - query_list (list): A list of all 5 queries generated.
     """
-    if not client:
-        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
-
-    #### GENERAL QUERY
-    general_query_response = client.chat.completions.create(
-        model="gpt-4-turbo",
-        messages=[
-            {"role": "system", "content": GENERAL_QUERY_PROMPT},
-            {"role": "user", "content": query},
-        ],
-        temperature=0.7,
-        top_p=1,
-    )
-
-    general_query = general_query_response.choices[0].message.content
+    llm_client = get_llm_client()
     
     # Check if query contention is enabled
     from openai_prompts import QUERY_CONTENTION_ENABLED
     
+    if llm_client == 'openai':
+        general_query, query_contention = query_generation_openai(query, GENERAL_QUERY_PROMPT, QUERY_CONTENTION_PROMPT, QUERY_CONTENTION_ENABLED)
+    else:
+        general_query, query_contention = query_generation_gemini(query, GENERAL_QUERY_PROMPT, QUERY_CONTENTION_PROMPT, QUERY_CONTENTION_ENABLED)
+
     if QUERY_CONTENTION_ENABLED:
-        #### POINTS OF CONTENTION QUERIES
-        poc_response = client.chat.completions.create(
-            model="gpt-4-turbo",
-            messages=[
-                {"role": "system", "content": QUERY_CONTENTION_PROMPT},
-                {"role": "user", "content": query},
-            ],
-            temperature=0.6,
-            top_p=1,
-        )
-
-        query_contention = poc_response.choices[0].message.content
-
         #### AGGREGATE ALL 5 QUERIES
         pattern = r"Query: (.*)"
         matches = re.findall(pattern, query_contention)
@@ -196,33 +166,7 @@ def exponential_backoff(func, *args, **kwargs):
                 wait *= 2 ** i + (random.uniform(0, 1) * 0.1) 
         return None
 
-def _retryable_openai_call(*, messages, temperature=0.3, top_p=1.0,
-                           response_format: Optional[Dict[str, str]] = None) -> str:
-    """
-    Wrapper that retries transient OpenAI errors (RateLimitError, APIError, Timeout).
-    Always returns the raw `content` string; never raises upwards.
-    """
-    if not client:
-        logging.error("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
-        return ""
-    
-    for attempt in range(MAX_RETRIES):
-        try:
-            resp = client.chat.completions.create(
-                model="gpt-4-turbo",
-                messages=messages,
-                temperature=temperature,
-                top_p=top_p,
-                response_format=response_format,
-            )
-            return resp.choices[0].message.content or ""
-        except (RateLimitError, APITimeoutError, APIConnectionError) as e:
-            logging.warning(f"[OpenAI attempt {attempt+1}/{MAX_RETRIES}] {e}")
-            time.sleep(BACKOFF_SECS * (2 ** attempt))
-        except Exception as e:
-            logging.exception(f"[OpenAI fatal] {e}")
-            break
-    return ""  # give up but keep pipeline alive
+# _retryable_openai_call moved to openai_executions.py
 
 # --------------------------------------------------------------------------- #
 # 1. helper
@@ -317,33 +261,7 @@ DEFAULT_ARTICLE: Dict[str, Any] = {
 # --------------------------------------------------------------------------- #
 # 3.  Low-level helpers                                                       #
 # --------------------------------------------------------------------------- #
-def _retryable_openai_call(
-    *, messages, temperature=0.3, top_p=1.0,
-    response_format: Optional[Dict[str, str]] = None
-) -> str:
-    """OpenAI call with retries; never re-raises."""
-    if not client:
-        logging.error("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
-        return ""
-    
-    for attempt in range(MAX_RETRIES):
-        try:
-            resp = client.chat.completions.create(
-                model= "gpt-4-turbo",
-                messages=messages,
-                temperature=temperature,
-                top_p=top_p,
-                response_format=response_format,
-            )
-            return resp.choices[0].message.content or ""
-        except (RateLimitError, APITimeoutError,
-                APIConnectionError) as e:
-            logging.warning(f"[OpenAI attempt {attempt+1}/{MAX_RETRIES}] {e}")
-            time.sleep(BACKOFF_SECS * (2 ** attempt))
-        except OpenAIError as e:
-            logging.exception(f"[OpenAI fatal] {e}")
-            break
-    return ""
+# _retryable_openai_call moved to openai_executions.py
 
 
 def _safe_json_loads(raw: str) -> Dict[str, Any]:
@@ -418,14 +336,22 @@ def organize_database_articles(article: Any, user_query: str) -> Dict[str, Any]:
         'Return ONLY a JSON object with keys: title, authors, abstract, journal, '
         'id, doi, url, date. Leave unknown fields null.'
     )
-    extraction_raw = _retryable_openai_call(
-        messages=[
-            {"role": "system", "content": extraction_prompt},
-            {"role": "user",   "content": article_str},
-        ],
-        temperature=0.1,
-        response_format={"type": "json_object"},
-    )
+    llm_client = get_llm_client()
+    if llm_client == 'openai':
+        extraction_raw = _retryable_openai_call(
+            messages=[
+                {"role": "system", "content": extraction_prompt},
+                {"role": "user",   "content": article_str},
+            ],
+            temperature=0.1,
+            response_format={"type": "json_object"},
+        )
+    else:
+        # For Gemini, we need to use a different approach since it doesn't support JSON response format
+        extraction_raw = _retryable_gemini_call(
+            prompt=f"{extraction_prompt}\n\nArticle: {article_str}",
+            temperature=0.1
+        )
     meta = _safe_json_loads(extraction_raw)
 
     # 4.3  populate base record --------------------------------------------- #
@@ -446,13 +372,19 @@ def organize_database_articles(article: Any, user_query: str) -> Dict[str, Any]:
         "Classify the text as either 'review' or 'study'. "
         "Respond with exactly one lowercase word: review / study."
     )
-    pub_type_raw = _retryable_openai_call(
-        messages=[
-            {"role": "system", "content": pub_type_prompt},
-            {"role": "user",   "content": article_str},
-        ],
-        temperature=0.0,
-    ).strip().lower()
+    if llm_client == 'openai':
+        pub_type_raw = _retryable_openai_call(
+            messages=[
+                {"role": "system", "content": pub_type_prompt},
+                {"role": "user",   "content": article_str},
+            ],
+            temperature=0.0,
+        ).strip().lower()
+    else:
+        pub_type_raw = _retryable_gemini_call(
+            prompt=f"{pub_type_prompt}\n\nArticle: {article_str}",
+            temperature=0.0
+        ).strip().lower()
     if pub_type_raw in {"review", "study"}:
         article_data["publication_type"] = pub_type_raw
 
@@ -462,13 +394,19 @@ def organize_database_articles(article: Any, user_query: str) -> Dict[str, Any]:
             "Extract the abstract from the text. If absent, generate a concise "
             "abstract (≤150 words) covering objectives, methods, results, conclusion."
         )
-        article_data["abstract"] = _retryable_openai_call(
-            messages=[
-                {"role": "system", "content": abstract_prompt},
-                {"role": "user",   "content": article_str},
-            ],
-            temperature=0.4,
-        )[:4000]
+        if llm_client == 'openai':
+            article_data["abstract"] = _retryable_openai_call(
+                messages=[
+                    {"role": "system", "content": abstract_prompt},
+                    {"role": "user",   "content": article_str},
+                ],
+                temperature=0.4,
+            )[:4000]
+        else:
+            article_data["abstract"] = _retryable_gemini_call(
+                prompt=f"{abstract_prompt}\n\nArticle: {article_str}",
+                temperature=0.4
+            )[:4000]
 
     # 4.6  user-tailored summary -------------------------------------------- #
     summary_prompt = (
@@ -476,36 +414,54 @@ def organize_database_articles(article: Any, user_query: str) -> Dict[str, Any]:
         "Emphasise study design & findings if this is a study, or themes if review.\n\n"
         f"User query: {user_query}"
     )
-    article_data["summary"] = _retryable_openai_call(
-        messages=[
-            {"role": "system", "content": summary_prompt},
-            {"role": "user",   "content": article_data['abstract']},
-        ],
-        temperature=0.5,
-    )
+    if llm_client == 'openai':
+        article_data["summary"] = _retryable_openai_call(
+            messages=[
+                {"role": "system", "content": summary_prompt},
+                {"role": "user",   "content": article_data['abstract']},
+            ],
+            temperature=0.5,
+        )
+    else:
+        article_data["summary"] = _retryable_gemini_call(
+            prompt=f"{summary_prompt}\n\nAbstract: {article_data['abstract']}",
+            temperature=0.5
+        )
 
     # 4.7  fallback title / author extraction -------------------------------- #
     if not article_data["title"]:
         title_prompt = "Generate a concise, descriptive title for the article."
-        article_data["title"] = _retryable_openai_call(
-            messages=[
-                {"role": "system", "content": title_prompt},
-                {"role": "user",   "content": article_str[:2000]},
-            ],
-            temperature=0.6,
-        )[:300]
+        if llm_client == 'openai':
+            article_data["title"] = _retryable_openai_call(
+                messages=[
+                    {"role": "system", "content": title_prompt},
+                    {"role": "user",   "content": article_str[:2000]},
+                ],
+                temperature=0.6,
+            )[:300]
+        else:
+            article_data["title"] = _retryable_gemini_call(
+                prompt=f"{title_prompt}\n\nArticle: {article_str[:2000]}",
+                temperature=0.6
+            )[:300]
 
     if not article_data["author_name"]:
         author_prompt = (
             "Extract author names from the text. If none discovered, return ''."
         )
-        article_data["author_name"] = _retryable_openai_call(
-            messages=[
-                {"role": "system", "content": author_prompt},
-                {"role": "user",   "content": article_str},
-            ],
-            temperature=0.2,
-        )[:500]
+        if llm_client == 'openai':
+            article_data["author_name"] = _retryable_openai_call(
+                messages=[
+                    {"role": "system", "content": author_prompt},
+                    {"role": "user",   "content": article_str},
+                ],
+                temperature=0.2,
+            )[:500]
+        else:
+            article_data["author_name"] = _retryable_gemini_call(
+                prompt=f"{author_prompt}\n\nArticle: {article_str}",
+                temperature=0.2
+            )[:500]
 
     # 4.8  final sanitation – **string-ify everything** ---------------------- #
     article_data = _ensure_fields(article_data, DEFAULT_ARTICLE)
@@ -690,13 +646,20 @@ def generate_summary(text: str):
         "Include relevant background, context, and your interpretation, ensuring the review is rich in detail and clarity.\n\n"
         # f"Text: {text}"
     )
-    summary = _retryable_openai_call(
-        messages=[
-            {"role": "system", "content": summary_prompt},
-            {"role": "user",   "content": text},
-        ],
-        temperature=0.5,
-    )
+    llm_client = get_llm_client()
+    if llm_client == 'openai':
+        summary = _retryable_openai_call(
+            messages=[
+                {"role": "system", "content": summary_prompt},
+                {"role": "user",   "content": text},
+            ],
+            temperature=0.5,
+        )
+    else:
+        summary = _retryable_gemini_call(
+            prompt=f"{summary_prompt}\n\nText: {text}",
+            temperature=0.5
+        )
 
     return summary
 
@@ -737,13 +700,20 @@ def relevance_classifier(article: Dict[str, Any], user_query: str) -> tuple[str,
         "Answer with a single word: yes or no."
     )
     
-    relevance_raw = _retryable_openai_call(
-        messages=[
-            {"role": "system", "content": RELEVANCE_CLASSIFIER_PROMPT},
-            {"role": "user",   "content": f"Question: {user_query}\n\nArticle Content: {content_for_relevance}"},
-        ],
-        temperature=0.1
-    )
+    llm_client = get_llm_client()
+    if llm_client == 'openai':
+        relevance_raw = _retryable_openai_call(
+            messages=[
+                {"role": "system", "content": RELEVANCE_CLASSIFIER_PROMPT},
+                {"role": "user",   "content": f"Question: {user_query}\n\nArticle Content: {content_for_relevance}"},
+            ],
+            temperature=0.1
+        )
+    else:
+        relevance_raw = _retryable_gemini_call(
+            prompt=f"{RELEVANCE_CLASSIFIER_PROMPT}\n\nQuestion: {user_query}\n\nArticle Content: {content_for_relevance}",
+            temperature=0.1
+        )
 
     # 4. Parse the response
     first_word = relevance_raw.split()[0].strip(string.punctuation).lower() if relevance_raw else ""
@@ -840,18 +810,12 @@ def get_article_type(abstract):
     Returns:
     - article_type (str): Either "study" or "review".
     """
-    article_type_response = client.chat.completions.create(
-        model="gpt-4-turbo",
-        messages=[
-            {"role": "system", "content": ARTICLE_TYPE_PROMPT},
-            {"role": "user", "content": f"Abstract: {abstract}"}
-        ],
-        temperature=0.1,
-        top_p=1
-    )
-
-    article_type = article_type_response.choices[0].message.content.strip().lower()
-    return article_type
+    llm_client = get_llm_client()
+    
+    if llm_client == 'openai':
+        return get_article_type_openai(abstract, ARTICLE_TYPE_PROMPT)
+    else:
+        return get_article_type_gemini(abstract, ARTICLE_TYPE_PROMPT)
 
 
 
@@ -871,29 +835,14 @@ def generate_content_from_pdf(pdf_text, content_type="abstract", publication_typ
     Returns:
     - summary (str): A structured summary of the research paper.
     """
-    # Select the appropriate prompt
-    if content_type == "abstract":
-        prompt = ABSTRACT_EXTRACTION_PROMPT
-    elif content_type == "summary":
-        if publication_type == "review":
-            prompt = REVIEW_SUMMARY_PROMPT
-        else:
-            prompt = STUDY_SUMMARY_PROMPT
+    llm_client = get_llm_client()
+    
+    if llm_client == 'openai':
+        return generate_content_from_pdf_openai(pdf_text, content_type, publication_type, 
+                                              ABSTRACT_EXTRACTION_PROMPT, REVIEW_SUMMARY_PROMPT, STUDY_SUMMARY_PROMPT)
     else:
-        raise ValueError("Invalid content_type. Choose 'abstract' or 'summary'.")
-
-    # Make OpenAI API call
-    response = client.chat.completions.create(
-        model="gpt-4-turbo",
-        messages=[
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": f"Paper: {pdf_text}"}
-        ],
-        temperature=0.6,
-        top_p=1
-    )
-
-    return response.choices[0].message.content.strip()
+        return generate_content_from_pdf_gemini(pdf_text, content_type, publication_type, 
+                                              ABSTRACT_EXTRACTION_PROMPT, REVIEW_SUMMARY_PROMPT, STUDY_SUMMARY_PROMPT)
 
 
 def process_pdf_article(file_info, pdf_counter):
@@ -936,7 +885,8 @@ def process_pdf_article(file_info, pdf_counter):
     publication_type = get_article_type(pdf_text)
     abstract = generate_content_from_pdf(pdf_text, content_type="abstract")
     summary = generate_content_from_pdf(pdf_text, content_type="summary", publication_type=publication_type)
-    citation = generate_pdf_ama_citation(metadata, pdf_counter)
+    # citation = generate_pdf_ama_citation(metadata, pdf_counter)  # TODO: Implement this function
+    citation = f"PDF {pdf_counter}"  # Placeholder
 
     return {
         'title': title,
@@ -978,23 +928,12 @@ def section_match(list_of_strings, required_titles):
         ### Identify the most important columns
         list_of_strings_str = ', '.join(list_of_strings)
 
-        relevant_sections_response = client.chat.completions.create(
-            model="gpt-3.5-turbo-0125",
-            messages=[
-                {
-                    "role": "system",
-                    "content": RELEVANT_SECTIONS_PROMPT
-                },
-                {
-                    "role": "user",
-                    "content": list_of_strings_str
-                }
-            ],
-            temperature=0.1,
-            top_p=1
-        )
-
-        relevant_sections = relevant_sections_response.choices[0].message.content
+        llm_client = get_llm_client()
+        
+        if llm_client == 'openai':
+            relevant_sections = section_match_openai(list_of_strings, RELEVANT_SECTIONS_PROMPT)
+        else:
+            relevant_sections = section_match_gemini(list_of_strings, RELEVANT_SECTIONS_PROMPT)
 
         # Split the text into lines
         lines = relevant_sections.split('\n')
@@ -1305,40 +1244,12 @@ def generate_final_response(all_relevant_articles, query):
     Returns:
     - final_output (str): Final response to the user question.
     """
-    if not client:
-        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
-
-    # Format the system prompt with examples
-    # system_prompt_response = FINAL_RESPONSE_PROMPT.format(
-    #     example_1_question=EXAMPLE_1_QUESTION,
-    #     example_1_response=EXAMPLE_1_RESPONSE,
-    #     example_2_question=EXAMPLE_2_QUESTION,
-    #     example_2_response=EXAMPLE_2_RESPONSE
-    # )
-    system_prompt_response = FINAL_RESPONSE_PROMPT
-
-    # Human prompt for OpenAI
-    human_prompt_response = f"""
-    Evidence and Claims: {all_relevant_articles}
-    User Question: {query}
-    """
-
-    # Generate response from OpenAI API
-    output_response = client.chat.completions.create(
-        model="gpt-4-turbo",
-        messages=[
-            {"role": "system", "content": system_prompt_response},
-            {"role": "user", "content": human_prompt_response}
-        ],
-        temperature=0.5,
-        top_p=1
-    )
-
-    # Extract response content
-    output = output_response.choices[0].message.content
-    final_output = f"{output}\n\n{DISCLAIMER_TEXT}"
+    llm_client = get_llm_client()
     
-    return final_output
+    if llm_client == 'openai':
+        return generate_final_response_openai(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
+    else:
+        return generate_final_response_gemini(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
 
 
 """### Write Final Output to Database"""
@@ -1592,7 +1503,7 @@ def replace_invalid_values(obj):
 
 def generate_code_from_content(article_content: str, type: str):
     """
-    Generates a summary of an article using OpenAI's GPT-4 model.
+    Generates a summary of an article using the configured LLM model.
     
     Parameters:
     - article_content (str): The content of the article to summarize
@@ -1600,35 +1511,13 @@ def generate_code_from_content(article_content: str, type: str):
     Returns:
     - str: The generated summary of the article
     """
-    if not client:
-        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
+    llm_client = get_llm_client()
     
     try:
-        # Select the appropriate system prompt based on type
-        if type == "list_search":
-            system_prompt = system_prompt_function_generator_list_search
-        elif type == "id_search":
-            system_prompt = system_prompt_function_generator_id_search
+        if llm_client == 'openai':
+            return generate_code_from_content_openai(article_content, type, system_prompt_function_generator_list_search, system_prompt_function_generator_id_search)
         else:
-            # Default to list_search for unknown types
-            system_prompt = system_prompt_function_generator_list_search
-        
-        response = client.chat.completions.create(
-            model="gpt-4-turbo",
-            messages=[
-                {
-                    "role": "system",
-                    "content": system_prompt
-                },
-                {
-                    "role": "user",
-                    "content": f"Code/: {article_content}"
-                }
-            ],
-            temperature=0.6,
-            top_p=1
-        )
-        return response.choices[0].message.content
+            return generate_code_from_content_gemini(article_content, type, system_prompt_function_generator_list_search, system_prompt_function_generator_id_search)
     except Exception as e:
         print(f"Error generating summary: {e}")
         return None
@@ -1657,92 +1546,37 @@ def generate_prompt_from_content(article_content: str, prompt_type: str):
     Returns:
     - str: The generated prompt based on the content and type
     """
-    if not client:
-        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
+    llm_client = get_llm_client()
     
     try:
-        # Select the appropriate prompt and example based on type
-        if prompt_type == "abstract":
-            system_prompt = ABSTRACT_EXTRACTION_PROMPT
-            example_prompt = ABSTRACT_EXTRACTION_PROMPT_SAMPLE
-        elif prompt_type == "study_summary":
-            system_prompt = STUDY_SUMMARY_PROMPT
-            example_prompt = STUDY_SUMMARY_PROMPT_SAMPLE
-        elif prompt_type == "review_summary":
-            system_prompt = REVIEW_SUMMARY_PROMPT
-            example_prompt = REVIEW_SUMMARY_PROMPT_SAMPLE
-        elif prompt_type == "relevance":
-            system_prompt = RELEVANCE_CLASSIFIER_PROMPT
-            example_prompt = RELEVANCE_CLASSIFIER_PROMPT_SAMPLE
-        elif prompt_type == "article_type":
-            system_prompt = ARTICLE_TYPE_PROMPT
-            example_prompt = ARTICLE_TYPE_PROMPT_SAMPLE
-        elif prompt_type == "final_response":
-            system_prompt = FINAL_RESPONSE_PROMPT
-            example_prompt = FINAL_RESPONSE_PROMPT_SAMPLE
-        elif prompt_type == "relevant_sections":
-            system_prompt = RELEVANT_SECTIONS_PROMPT
-            example_prompt = RELEVANT_SECTIONS_PROMPT_SAMPLE
-        elif prompt_type == "question_validity":
-            system_prompt = DETERMINE_QUESTION_VALIDITY_PROMPT
-            example_prompt = DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE
-        elif prompt_type == "general_query":
-            system_prompt = GENERAL_QUERY_PROMPT
-            example_prompt = GENERAL_QUERY_PROMPT_SAMPLE
-        elif prompt_type == "query_contention":
-            system_prompt = QUERY_CONTENTION_PROMPT
-            example_prompt = QUERY_CONTENTION_PROMPT_SAMPLE
+        # Create system prompts dictionary
+        system_prompts = {
+            "ABSTRACT_EXTRACTION_PROMPT": ABSTRACT_EXTRACTION_PROMPT,
+            "ABSTRACT_EXTRACTION_PROMPT_SAMPLE": ABSTRACT_EXTRACTION_PROMPT_SAMPLE,
+            "STUDY_SUMMARY_PROMPT": STUDY_SUMMARY_PROMPT,
+            "STUDY_SUMMARY_PROMPT_SAMPLE": STUDY_SUMMARY_PROMPT_SAMPLE,
+            "REVIEW_SUMMARY_PROMPT": REVIEW_SUMMARY_PROMPT,
+            "REVIEW_SUMMARY_PROMPT_SAMPLE": REVIEW_SUMMARY_PROMPT_SAMPLE,
+            "RELEVANCE_CLASSIFIER_PROMPT": RELEVANCE_CLASSIFIER_PROMPT,
+            "RELEVANCE_CLASSIFIER_PROMPT_SAMPLE": RELEVANCE_CLASSIFIER_PROMPT_SAMPLE,
+            "ARTICLE_TYPE_PROMPT": ARTICLE_TYPE_PROMPT,
+            "ARTICLE_TYPE_PROMPT_SAMPLE": ARTICLE_TYPE_PROMPT_SAMPLE,
+            "FINAL_RESPONSE_PROMPT": FINAL_RESPONSE_PROMPT,
+            "FINAL_RESPONSE_PROMPT_SAMPLE": FINAL_RESPONSE_PROMPT_SAMPLE,
+            "RELEVANT_SECTIONS_PROMPT": RELEVANT_SECTIONS_PROMPT,
+            "RELEVANT_SECTIONS_PROMPT_SAMPLE": RELEVANT_SECTIONS_PROMPT_SAMPLE,
+            "DETERMINE_QUESTION_VALIDITY_PROMPT": DETERMINE_QUESTION_VALIDITY_PROMPT,
+            "DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE": DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE,
+            "GENERAL_QUERY_PROMPT": GENERAL_QUERY_PROMPT,
+            "GENERAL_QUERY_PROMPT_SAMPLE": GENERAL_QUERY_PROMPT_SAMPLE,
+            "QUERY_CONTENTION_PROMPT": QUERY_CONTENTION_PROMPT,
+            "QUERY_CONTENTION_PROMPT_SAMPLE": QUERY_CONTENTION_PROMPT_SAMPLE,
+        }
+        
+        if llm_client == 'openai':
+            return generate_prompt_from_content_openai(article_content, prompt_type, system_prompts)
         else:
-            raise ValueError(f"Invalid prompt type: {prompt_type}")
-
-        # Augment the system prompt with the expert/master prompt generator instruction and a sample example
-        expert_instruction = (
-            "\n\nInstruction: You are to generate a prompt as an expert in the same domain as the example provided below. "
-            "You are ChatGPT acting as a *prompt-engineer*. Your sole task is to **generate** a detailed classification prompt, based on (a) the EXAMPLE PROMPT provided below and (b) the DOMAIN ARTICLE supplied by the user. "
-            "You are to generate a prompt as an expert in the same domain as the example provided below. "
-            "You need to be as detailed as possible in your prompt. and before starting explain the domain in a few sentences."
-            "Carefully study the example to determine the specific domain it represents. "
-            "Return the complete detailed prompt in the same format as the example. "
-            "You must act as an expert in this exact domain—do not attempt to create a prompt for any other domain, and do not generalize or extrapolate to new areas. "
-            "Your expertise and the prompt you generate should be strictly limited to the domain demonstrated in the example. "
-            "Analyze the example for its structure, style, and level of detail, and use these as a guide for your own prompt. "
-            "However, do not copy the content of the example; instead, create an original prompt that demonstrates deep understanding and mastery of the same domain. "
-            "Your prompt should be actionable, unambiguous, comprehensive, and tailored to the needs and context relevant to the example's domain. "
-            "If the user's input is unclear or incomplete, make reasonable, domain-appropriate assumptions and clearly note them in your prompt. "
-            "Explicitly avoid exploring or referencing any other domains, even if the user requests it. "
-            "Before finalizing, review your generated prompt to ensure it is effective, clear, and ready for use by a true expert in the same domain as the example."
-            "\n\nExample Prompt for the domain Diet and Health is below:\n"
-            f"{example_prompt}\n"
-            "Now you are to generate a prompt for the domain given by user in the user's question based on the example prompt above. "
-            "Do not return a simple true/false or yes/no answer. Instead, provide a detailed, structured prompt as shown in the example."
-        )
-        system_prompt = expert_instruction + system_prompt
-        article_content = """
-        <ARTICLE>
-            You are an expert in identifying questions that require in-depth, research-based answers…
-        </ARTICLE>
-        """
-        print("System Prompt:", system_prompt)  
-        # Make the OpenAI API call
-        response = client.chat.completions.create(
-            model="gpt-4-turbo",
-            messages=[
-                {
-                    "role": "system",
-                    "content": system_prompt
-                },
-                {
-                    "role": "user",
-                    "content": f"Content: {article_content}"
-                }
-            ],
-            temperature=0.6,
-            top_p=1
-        )
-        if not response.choices or not response.choices[0].message.content:
-            raise ValueError("Empty response from OpenAI API")
-            
-        return response.choices[0].message.content
+            return generate_prompt_from_content_gemini(article_content, prompt_type, system_prompts)
     except Exception as e:
         print(f"Error generating prompt: {e}")
         raise  # Re-raise the exception to be handled by the endpoint

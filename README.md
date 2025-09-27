@@ -18,7 +18,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine that co
   2) `./setup_and_run.sh`
   3) `./run_uvicorn.sh`
   4) Open the Configuration page → add API keys → save.
-- Keys: OPENAI_API_KEY, NCBI_API_KEY, ENTREZ_EMAIL. Optional per domain: GNEWS_API_KEY, NEWS_API_KEY, GUARDIAN_API_KEY, ELSEVIER_API_KEY, SPRINGER_API_KEY, WILEY_API_KEY, OXFORD_API_KEY, OXFORD_APP_HEADER, ADS_API_TOKEN.
+- Keys: OPENAI_API_KEY (or GEMINI_API_KEY),. Optional per domain: GNEWS_API_KEY, NEWS_API_KEY, GUARDIAN_API_KEY, ELSEVIER_API_KEY, SPRINGER_API_KEY, WILEY_API_KEY, OXFORD_API_KEY, OXFORD_APP_HEADER, ADS_API_TOKEN.
 - Configure: Frontend, Backend Prompts, Environment, User Flow, Save/Load State.
 
 ## Table of Contents
@@ -62,7 +62,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine. It con
 - State save/restore (DietNerd/NewsNerd/SpaceNerd/CloudNerd patterns)
 
 ### Essential Keys
-- Required: OPENAI_API_KEY, NCBI_API_KEY, ENTREZ_EMAIL
+- Required: OPENAI_API_KEY (or GEMINI_API_KEY), NCBI_API_KEY, ENTREZ_EMAIL
 - Optional by domain: ELSEVIER_API_KEY, SPRINGER_API_KEY, WILEY_API_KEY, OXFORD_API_KEY, OXFORD_APP_HEADER, GNEWS_API_KEY, NEWS_API_KEY, GUARDIAN_API_KEY, ADS_API_TOKEN
 
 ### Docs
@@ -146,7 +146,7 @@ The tool is designed to provide reliable and up-to-date information for individu
 - Frontend: HTML, CSS, JavaScript
 - Backend: FastAPI, Python
 - Databases: MySQL
-- LLM Integration: OpenAI GPT
+- LLM Integration: OpenAI GPT & Google Gemini (configurable)
 
 ## Project Structure
 
@@ -361,6 +361,7 @@ This tab allows you to configure backend parameters such as:
 This tab allows you to update all your API keys and environment variables:
 - **NCBI_API_KEY**: Update your NCBI API key here. [Get API Key](https://support.nlm.nih.gov/kbArticle/?pn=KA-05317)
 - **OPENAI_API_KEY**: Update your OpenAI API key here. [Get API Key](https://openai.com/index/openai-api/)
+- **GEMINI_API_KEY**: Update your Google Gemini API key here. [Get API Key](https://ai.google.dev/)
 - **ELSEVIER_API_KEY**: Update your Elsevier API key here. [Get API Key](https://dev.elsevier.com/apikey/manage)
 - **SPRINGER_API_KEY**: Update your Springer API key here. [Get API Key](https://dev.springernature.com/docs/quick-start/api-access/)
 - **WILEY_API_KEY**: Update your Wiley API key here. [Get API Key](https://onlinelibrary.wiley.com/library-info/resources/text-and-datamining)
@@ -530,7 +531,7 @@ Before you begin, ensure you have the following installed:
 - Virtual environment tool (venv or conda)
 
 Required API Keys:
-- OpenAI API Key
+- OpenAI API Key (or Google Gemini API Key)
 - NCBI API Key
 - Elsevier API Key
 - Springer API Key

@@ -399,13 +399,16 @@ function resetToDefault(field) {
         QUESTION_PLACEHOLDER: 'Ask your research question here...',
         'STYLES.BACKGROUND_COLOR': '#ffffff',
         'STYLES.FONT_FAMILY': "'Roboto', sans-serif",
-        'STYLES.SUBMIT_BUTTON_BG': '#007bff'
+        'STYLES.SUBMIT_BUTTON_BG': '#007bff',
+        'OPENAI_API_KEY': '',
+        'GEMINI_API_KEY': ''
     };
 
     // If a specific field is provided, reset only that field
     if (field) {
         const element = document.getElementById(field.toLowerCase());
         if (element) {
+            // Use fallback to empty string if field is not present
             element.value = defaultConfig[field] || '';
             
             // Special handling for logo preview
@@ -429,7 +432,8 @@ function resetToDefault(field) {
         Object.keys(defaultConfig).forEach(key => {
             const element = document.getElementById(key.toLowerCase());
             if (element) {
-                element.value = defaultConfig[key];
+                // Use fallback to empty string if field is not present
+                element.value = defaultConfig[key] || '';
                 
                 // Special handling for logo preview
                 if (key === 'SITE_LOGO') {
@@ -466,6 +470,9 @@ async function loadEnvConfig() {
         delete initialEnvConfig._optional_keys;
         delete initialEnvConfig._required_keys;
         
+        // Get LLM provider from config (default to OpenAI if not set)
+        const llmProvider = initialEnvConfig['LLM'] || 'OpenAI';
+        
         for (const key in initialEnvConfig) {
             if (initialEnvConfig.hasOwnProperty(key)) {
                 const trimmedKey = key.trim();
@@ -474,7 +481,7 @@ async function loadEnvConfig() {
                     delete initialEnvConfig[key];
                 }
                 
-                // Check if this is a predefined API key (not OpenAI)
+                // Check if this is a predefined API key (not OpenAI or Gemini)
                 const predefinedKeys = [
                     'NCBI_API_KEY', 'ELSEVIER_API_KEY', 'SPRINGER_API_KEY', 
                     'WILEY_API_KEY', 'OXFORD_API_KEY', 'OXFORD_APP_HEADER', 'ENTREZ_EMAIL'
@@ -487,7 +494,7 @@ async function loadEnvConfig() {
                         value: initialEnvConfig[trimmedKey],
                         isPredefined: true
                     });
-                } else if (trimmedKey !== 'OPENAI_API_KEY') {
+                } else if (trimmedKey !== 'OPENAI_API_KEY' && trimmedKey !== 'GEMINI_API_KEY' && trimmedKey !== 'LLM') {
                     // This is a custom API key
                     customApiKeys.push({
                         name: trimmedKey,
@@ -498,8 +505,28 @@ async function loadEnvConfig() {
             }
         }
         
-        // Set values for required keys only (only OpenAI now)
-        document.getElementById('OPENAI_API_KEY').value = initialEnvConfig['OPENAI_API_KEY'.trim()] || '';
+        // Set LLM provider based on config
+        setLLMProvider(llmProvider);
+        
+        // Always set placeholders for both inputs first
+        const openaiInput = document.getElementById('OPENAI_API_KEY');
+        const geminiInput = document.getElementById('GEMINI_API_KEY');
+        
+        if (openaiInput) {
+            openaiInput.placeholder = 'Required - Please enter your OpenAI API key';
+        }
+        if (geminiInput) {
+            geminiInput.placeholder = 'Required - Please enter your Gemini API key';
+        }
+        
+        // Load both API keys from the environment (preserve both)
+        // Use fallback to empty string if API key is not present
+        if (openaiInput) {
+            openaiInput.value = initialEnvConfig['OPENAI_API_KEY'] || '';
+        }
+        if (geminiInput) {
+            geminiInput.value = initialEnvConfig['GEMINI_API_KEY'] || '';
+        }
         
         // Render custom API keys (including predefined ones)
         renderCustomApiKeys();
@@ -675,7 +702,7 @@ function createApiKeyElement(key, index, isPredefined) {
                 ` : ''}
             </div>
             <div class="password-input-wrapper">
-                <input type="password" id="custom_key_${index}" value="${key.value}"
+                <input type="password" id="custom_key_${index}" value="${key.value || ''}"
                        placeholder="${isPredefined ? 'Enter your ' + displayName : 'Enter your API key'}"
                        style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
                 <button type="button" class="visibility-toggle" onclick="toggleVisibilityById('custom_key_${index}', this)" aria-label="Show API key">
@@ -786,10 +813,22 @@ function removeCustomApiKey(index) {
 }
 
 async function updateEnvConfig() {
-    // Create the base config object with only required keys
+    // Get the current LLM provider from the toggle
+    const llmToggle = document.getElementById('modelSwitch');
+    const currentProvider = llmToggle.dataset.side === 'right' ? 'Gemini' : 'OpenAI';
+    
+    // Create the base config object with LLM provider
     const updatedEnvConfig = {
-        OPENAI_API_KEY: document.getElementById('OPENAI_API_KEY').value
+        LLM: currentProvider
     };
+    
+    // Always add both API keys to preserve them (never delete existing keys)
+    // Use fallback to empty string if API key is not present or missing
+    const openaiInput = document.getElementById('OPENAI_API_KEY');
+    const geminiInput = document.getElementById('GEMINI_API_KEY');
+    
+    updatedEnvConfig.OPENAI_API_KEY = openaiInput ? (openaiInput.value || '') : '';
+    updatedEnvConfig.GEMINI_API_KEY = geminiInput ? (geminiInput.value || '') : '';
     
     // Update custom API keys from the DOM
     customApiKeys.forEach((key, index) => {
@@ -804,12 +843,13 @@ async function updateEnvConfig() {
         updatedEnvConfig[key.name] = key.value;
     });
 
-    // Validate required fields
-    const requiredFields = ['OPENAI_API_KEY'];
+    // Validate required fields based on current provider
+    const requiredFields = currentProvider === 'Gemini' ? ['GEMINI_API_KEY'] : ['OPENAI_API_KEY'];
     const missingFields = requiredFields.filter(field => !updatedEnvConfig[field] || updatedEnvConfig[field].trim() === '');
     
     if (missingFields.length > 0) {
-        showNotification('error', `Required fields missing: ${missingFields.join(', ')}`);
+        const providerName = currentProvider === 'Gemini' ? 'Gemini' : 'OpenAI';
+        showNotification('error', `Required ${providerName} API key is missing. Please enter your ${providerName} API key.`);
         return;
     }
 
@@ -821,7 +861,7 @@ async function updateEnvConfig() {
         });
 
         if (response.ok) {
-            showNotification('success', 'Environment Configuration updated successfully!');
+            showNotification('success', `Environment Configuration updated successfully! `);
         } else {
             showNotification('error', 'Error updating environment configuration.');
         }
@@ -833,8 +873,31 @@ async function updateEnvConfig() {
 
 function resetAllEnv() {
     if (initialEnvConfig) {
-        // Reset only required keys
-        document.getElementById('OPENAI_API_KEY').value = initialEnvConfig.OPENAI_API_KEY || '';
+        // Get the original LLM provider
+        const originalProvider = initialEnvConfig['LLM'] || 'OpenAI';
+        
+        // Set the LLM provider
+        setLLMProvider(originalProvider);
+        
+        // Always set placeholders for both inputs first
+        const openaiInput = document.getElementById('OPENAI_API_KEY');
+        const geminiInput = document.getElementById('GEMINI_API_KEY');
+        
+        if (openaiInput) {
+            openaiInput.placeholder = 'Required - Please enter your OpenAI API key';
+        }
+        if (geminiInput) {
+            geminiInput.placeholder = 'Required - Please enter your Gemini API key';
+        }
+        
+        // Reset both API keys (preserve both)
+        // Use fallback to empty string if API key is not present
+        if (openaiInput) {
+            openaiInput.value = initialEnvConfig.OPENAI_API_KEY || '';
+        }
+        if (geminiInput) {
+            geminiInput.value = initialEnvConfig.GEMINI_API_KEY || '';
+        }
         
         // Reset custom API keys (including predefined ones)
         customApiKeys = [];
@@ -844,7 +907,7 @@ function resetAllEnv() {
         ];
         
         for (const key in initialEnvConfig) {
-            if (key !== 'OPENAI_API_KEY' && initialEnvConfig.hasOwnProperty(key)) {
+            if (key !== 'OPENAI_API_KEY' && key !== 'GEMINI_API_KEY' && key !== 'LLM' && initialEnvConfig.hasOwnProperty(key)) {
                 const isPredefined = predefinedKeys.includes(key);
                 customApiKeys.push({
                     name: key,
@@ -1641,6 +1704,50 @@ initRichTextEditor();  // Initialize rich text editor
 addAIButtonStyles();  // Add AI button styles
 initAITooltips();  // Initialize AI tooltips
 initEmojiHandling();  // Initialize emoji handling
+ensurePlaceholders();  // Ensure placeholders are set correctly
+
+// Add event listeners to maintain placeholders
+document.addEventListener('DOMContentLoaded', function() {
+    const llmToggle = document.getElementById('llm_toggle');
+    if (llmToggle) {
+        llmToggle.addEventListener('change', function() {
+            // Small delay to ensure DOM is updated
+            setTimeout(() => {
+                ensurePlaceholders();
+            }, 200);
+        });
+    }
+    
+    // Add mutation observer to watch for input changes
+    const openaiInput = document.getElementById('OPENAI_API_KEY');
+    const geminiInput = document.getElementById('GEMINI_API_KEY');
+    
+    if (openaiInput) {
+        openaiInput.addEventListener('focus', function() {
+            if (!this.value || this.value === '') {
+                this.placeholder = 'Required - Please enter your OpenAI API key';
+            }
+        });
+        openaiInput.addEventListener('blur', function() {
+            if (!this.value || this.value === '') {
+                this.placeholder = 'Required - Please enter your OpenAI API key';
+            }
+        });
+    }
+    
+    if (geminiInput) {
+        geminiInput.addEventListener('focus', function() {
+            if (!this.value || this.value === '') {
+                this.placeholder = 'Required - Please enter your Gemini API key';
+            }
+        });
+        geminiInput.addEventListener('blur', function() {
+            if (!this.value || this.value === '') {
+                this.placeholder = 'Required - Please enter your Gemini API key';
+            }
+        });
+    }
+});
 
 // Toggle password visibility for a given input id
 function toggleVisibilityById(inputId, btn) {
@@ -2061,10 +2168,231 @@ function onQueryContentionToggle() {
     toggleQueryContentionFields(isEnabled);
 }
 
+// Function to toggle LLM provider (OpenAI/Gemini)
+function toggleLLMProvider(event) {
+    // Prevent any default behavior
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    
+    const toggle = document.getElementById('modelSwitch');
+    const openaiSection = document.getElementById('openai_section');
+    const geminiSection = document.getElementById('gemini_section');
+    const openaiInput = document.getElementById('OPENAI_API_KEY');
+    const geminiInput = document.getElementById('GEMINI_API_KEY');
+    const note = document.getElementById('llm_note');
+    
+    // First, ensure both inputs have their placeholders set
+    if (openaiInput) {
+        openaiInput.placeholder = 'Required - Please enter your OpenAI API key';
+    }
+    if (geminiInput) {
+        geminiInput.placeholder = 'Required - Please enter your Gemini API key';
+    }
+    
+    // Toggle the side
+    const currentSide = toggle.dataset.side;
+    const newSide = currentSide === 'left' ? 'right' : 'left';
+    toggle.dataset.side = newSide;
+    toggle.setAttribute('aria-checked', newSide === 'right' ? 'true' : 'false');
+    
+    // Dispatch custom event
+    toggle.dispatchEvent(new CustomEvent('model-change', {
+        bubbles: true,
+        detail: { value: newSide === 'right' ? 'Gemini' : 'OpenAI' }
+    }));
+    
+    if (newSide === 'right') {
+        // Switch to Gemini
+        openaiSection.style.display = 'none';
+        geminiSection.style.display = 'block';
+        
+        // Show note
+        if (note) {
+            note.style.display = 'block';
+            note.style.opacity = '0';
+            note.style.transform = 'translateY(-10px)';
+            setTimeout(() => {
+                note.style.opacity = '1';
+                note.style.transform = 'translateY(0)';
+            }, 50);
+            
+            // Hide note after 3 seconds
+            setTimeout(() => {
+                note.style.opacity = '0';
+                note.style.transform = 'translateY(-10px)';
+                setTimeout(() => {
+                    note.style.display = 'none';
+                }, 300);
+            }, 3000);
+        }
+        
+        // Ensure Gemini input is focused and placeholder is visible
+        setTimeout(() => {
+            if (geminiInput && (!geminiInput.value || geminiInput.value === '')) {
+                geminiInput.focus();
+                geminiInput.blur(); // This will show the placeholder
+            }
+        }, 100);
+    } else {
+        // Switch to OpenAI
+        geminiSection.style.display = 'none';
+        openaiSection.style.display = 'block';
+        
+        // Show note
+        if (note) {
+            note.style.display = 'block';
+            note.style.opacity = '0';
+            note.style.transform = 'translateY(-10px)';
+            setTimeout(() => {
+                note.style.opacity = '1';
+                note.style.transform = 'translateY(0)';
+            }, 50);
+            
+            // Hide note after 3 seconds
+            setTimeout(() => {
+                note.style.opacity = '0';
+                note.style.transform = 'translateY(-10px)';
+                setTimeout(() => {
+                    note.style.display = 'none';
+                }, 300);
+            }, 3000);
+        }
+        
+        // Ensure OpenAI input is focused and placeholder is visible
+        setTimeout(() => {
+            if (openaiInput && (!openaiInput.value || openaiInput.value === '')) {
+                openaiInput.focus();
+                openaiInput.blur(); // This will show the placeholder
+            }
+        }, 100);
+    }
+}
+
+// Helper function to ensure placeholder text is set correctly
+function ensurePlaceholders() {
+    const openaiInput = document.getElementById('OPENAI_API_KEY');
+    const geminiInput = document.getElementById('GEMINI_API_KEY');
+    
+    if (openaiInput) {
+        openaiInput.placeholder = 'Required - Please enter your OpenAI API key';
+        // Force placeholder to show if input is empty or missing
+        if (!openaiInput.value || openaiInput.value === '') {
+            openaiInput.focus();
+            openaiInput.blur();
+        }
+    }
+    if (geminiInput) {
+        geminiInput.placeholder = 'Required - Please enter your Gemini API key';
+        // Force placeholder to show if input is empty or missing
+        if (!geminiInput.value || geminiInput.value === '') {
+            geminiInput.focus();
+            geminiInput.blur();
+        }
+    }
+}
+
+// Function to force placeholder visibility
+function forcePlaceholderVisibility(inputElement) {
+    if (inputElement && (!inputElement.value || inputElement.value === '')) {
+        inputElement.focus();
+        inputElement.blur();
+    }
+}
+
+// Function to set LLM provider based on value
+function setLLMProvider(provider) {
+    const toggle = document.getElementById('modelSwitch');
+    const openaiSection = document.getElementById('openai_section');
+    const geminiSection = document.getElementById('gemini_section');
+    const openaiInput = document.getElementById('OPENAI_API_KEY');
+    const geminiInput = document.getElementById('GEMINI_API_KEY');
+    
+    // Always ensure both inputs have their placeholders set first
+    if (openaiInput) {
+        openaiInput.placeholder = 'Required - Please enter your OpenAI API key';
+    }
+    if (geminiInput) {
+        geminiInput.placeholder = 'Required - Please enter your Gemini API key';
+    }
+    
+    if (provider === 'Gemini') {
+        toggle.dataset.side = 'right';
+        toggle.setAttribute('aria-checked', 'true');
+        openaiSection.style.display = 'none';
+        geminiSection.style.display = 'block';
+        
+        // Ensure Gemini input shows placeholder if empty
+        setTimeout(() => {
+            if (geminiInput && (!geminiInput.value || geminiInput.value === '')) {
+                geminiInput.focus();
+                geminiInput.blur();
+            }
+        }, 100);
+    } else {
+        // Default to OpenAI
+        toggle.dataset.side = 'left';
+        toggle.setAttribute('aria-checked', 'false');
+        openaiSection.style.display = 'block';
+        geminiSection.style.display = 'none';
+        
+        // Ensure OpenAI input shows placeholder if empty
+        setTimeout(() => {
+            if (openaiInput && (!openaiInput.value || openaiInput.value === '')) {
+                openaiInput.focus();
+                openaiInput.blur();
+            }
+        }, 100);
+    }
+}
+
+
+// Initialize the modern toggle with keyboard support
+function initModernToggle() {
+    const toggle = document.getElementById('modelSwitch');
+    
+    if (toggle) {
+        // Add click support
+        toggle.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleLLMProvider(e);
+        });
+        
+        // Add keyboard support
+        toggle.addEventListener('keydown', (e) => {
+            const k = e.key;
+            if (k === ' ' || k === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleLLMProvider(e);
+            } else if (k === 'ArrowLeft') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (toggle.dataset.side === 'right') {
+                    toggleLLMProvider(e);
+                }
+            } else if (k === 'ArrowRight') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (toggle.dataset.side === 'left') {
+                    toggleLLMProvider(e);
+                }
+            }
+        });
+        
+        // Add custom event listener for model changes
+        toggle.addEventListener('model-change', (e) => {
+            console.log('Model changed to:', e.detail.value);
+        });
+    }
+}
 
 // Load saved states when the page loads
 document.addEventListener('DOMContentLoaded', () => {
     loadSavedStates();
+    initModernToggle();
 });
 
 
