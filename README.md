@@ -76,6 +76,11 @@ Comprehensive documentation for Custom-Nerd is available in the following files:
 - [Detailed Project Documentation](Documentation/DETAILED_PROJECT_DOCUMENTATION.md) - Comprehensive project documentation
 - [Installation Case Studies](Documentation/INSTALLATION_CASE_STUDIES.md) - Installation guides and troubleshooting case studies
 
+### Design Specs
+
+- [Backend Documentation](Documentation/Design/Backend_README.md) - Comprehensive backend architecture and implementation details
+- [Frontend Documentation](Documentation/Design/Frontend_README.md) - Frontend architecture, user flow, and configuration management
+
 
 GitHub links to the five guides:
 - [DietNerd (GitHub)](https://github.com/Harsh23Kashyap/customnerd/tree/main/Documentation/nerd%20models/DietNerd.md)
