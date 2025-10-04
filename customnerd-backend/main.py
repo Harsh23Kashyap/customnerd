@@ -595,9 +595,16 @@ async def update_env_config(config: dict):
             from dotenv import load_dotenv
             load_dotenv('variables.env', override=True)
             
-            # Reinitialize OpenAI client
+            # Reinitialize both OpenAI and Gemini clients
             from helper_functions import reinitialize_openai_client
             reinitialize_openai_client()
+            
+            # Also reinitialize Gemini client if available
+            try:
+                from gemini_executions import reinitialize_gemini_client
+                reinitialize_gemini_client()
+            except ImportError:
+                print("Gemini client not available for reinitialization")
         except Exception as reload_error:
             print(f"Warning: Could not reload environment variables: {reload_error}")
         

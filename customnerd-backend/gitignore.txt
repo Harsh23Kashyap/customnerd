@@ -8,5 +8,6 @@ variables.env
 !requirements.txt
 !helper_functions.py
 customnerd-backend/myenv/
-
-
+.DS_Store
+customnerd-backend/customnerdnew.txt
+customnerd-backend/dietnerd.txt

@@ -70,14 +70,19 @@ from gemini_executions import (
     generate_code_from_content_gemini, generate_prompt_from_content_gemini, _retryable_gemini_call
 )
 
-# Get LLM preference from environment
-LLM = os.getenv('LLM', 'OpenAI').strip('"')
-
 def get_llm_client():
     """
     Get the appropriate LLM client based on the LLM environment variable.
+    Dynamically reads the LLM preference from environment variables.
     """
-    if LLM.lower() == 'gemini':
+    # Reload environment variables to get the latest LLM setting
+    from dotenv import load_dotenv
+    load_dotenv('variables.env', override=True)
+    
+    # Get the current LLM preference from environment
+    llm_preference = os.getenv('LLM', 'OpenAI').strip('"')
+    
+    if llm_preference.lower() == 'gemini':
         return 'gemini'
     else:
         return 'openai'

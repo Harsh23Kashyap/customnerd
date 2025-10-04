@@ -1,7 +1,7 @@
 # Backend Documentation
 
 ## TL;DR
-- This FastAPI backend orchestrates a research QA pipeline: validate question → generate PubMed queries → collect articles → normalize/organize → optional full-text and PDF processing → relevance classification → evidence-trim → final answer synthesis → citations → (optional) chat history persist.
+- This FastAPI backend orchestrates a research QA pipeline: validate question → generate Article queries → collect articles → normalize/organize → optional full-text and PDF processing → relevance classification → evidence-trim → final answer synthesis → citations → (optional) chat history persist.
 - Pluggable LLM execution (OpenAI or Gemini) is selected via `LLM` in `variables.env`. All intelligent extraction, summarization, and classification steps route through `helper_functions.py`, which calls into `openai_executions.py` or `gemini_executions.py`.
 - The main user-facing APIs live in `main.py`, which coordinates the entire flow and streams progress updates via Server-Sent Events (SSE).
 
@@ -9,7 +9,7 @@
 ## Overview
 This backend is a Retrieval-Augmented Generation (RAG) system tailored for evidence-grounded answers from biomedical literature. It explains how the system works end‑to‑end, where each file fits in the lifecycle, and how functions participate in the request flow—without low-level implementation details.
 
-What this is (RAG in one sentence): Retrieve relevant documents (PubMed, PDFs) → Augment context with normalization, summaries, and safety checks → Generate a final, referenced answer with an LLM.
+What this is (RAG in one sentence): Retrieve relevant documents (Articles, PDFs) → Augment context with normalization, summaries, and safety checks → Generate a final, referenced answer with an LLM.
 
 
 ## Architecture at a glance
@@ -85,7 +85,7 @@ sequenceDiagram
 
 ## Execution lifecycle (step-by-step)
 1) Ingress and session setup (main.py)
-- Client submits `user_query` and flags for database search, PMID search, and/or PDF uploads to `POST /process_detailed_combined_query`.
+- Client submits `user_query` and flags for database search, ID search, and/or PDF uploads to `POST /process_detailed_combined_query`.
 - The server allocates a `session_id`, initializes a queue for SSE, and spawns a background task `process_detailed_combined_logic(...)` while the client listens on `GET /sse?session_id=...`.
 
 2) Question validity gate (helper_functions.determine_question_validity)
@@ -127,7 +127,7 @@ sequenceDiagram
 
 ## Component roles in the RAG pipeline
 - Retriever
-  - `user_search_apis.collect_articles`: PubMed retrieval from generated queries.
+  - `user_search_apis.collect_articles`: Article retrieval from generated queries.
   - `user_list_search.fetch_articles_by_ids`: ID-specific enrichment.
   - `main.process_pdf_articles_parallel` → `helper_functions.process_pdf_article`: local document ingestion.
 
@@ -323,5 +323,5 @@ Query lifecycle (developer view)
 - `helper_functions.py` centralizes the pipeline steps and shields the rest of the code from model/provider specifics.
 - `openai_executions.py` and `gemini_executions.py` provide drop-in LLM backends; switch via `LLM` in `variables.env`.
 - Prompts live in `openai_prompts.py` and `generic_prompts.py` and can be fetched/updated at runtime.
-- Search is PubMed-first (`user_search_apis.py`), with optional PMID augmentation (`user_list_search.py`) and optional PDF ingestion.
+- Search is Article-first (`user_search_apis.py`), with optional ID augmentation (`user_list_search.py`) and optional PDF ingestion.
 - Final answers always include a disclaimer; references are parsed and mapped back to structured metadata.

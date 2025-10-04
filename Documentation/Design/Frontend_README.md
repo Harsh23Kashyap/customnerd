@@ -3,7 +3,7 @@
 
 ## TL;DR
 
-This frontend is a lightweight, config-driven web client for the CustomNerd family of "Nerd" apps. Users ask a question on `index.html`; `index.js` orchestrates validation and a multi-strategy search flow (PDF upload, PMID list, PubMed), streams progress from the backend via SSE, and renders an answer with formatted references. `user_env.js` and `env.js` inject runtime configuration and endpoints. `config.html`/`config.js` provide an admin UI to edit frontend styling, user flow options, environment keys, and backend prompt settings via REST endpoints. `reference.html`/`reference.js` display details for a selected citation using data cached in `localStorage`. `about.html` and `contact.html` are supporting pages for presentation and feedback.
+This frontend is a lightweight, config-driven web client for the CustomNerd family of "Nerd" apps. Users ask a question on `index.html`; `index.js` orchestrates validation and a multi-strategy search flow (PDF upload, ID list, Article), streams progress from the backend via SSE, and renders an answer with formatted references. `user_env.js` and `env.js` inject runtime configuration and endpoints. `config.html`/`config.js` provide an admin UI to edit frontend styling, user flow options, environment keys, and backend prompt settings via REST endpoints. `reference.html`/`reference.js` display details for a selected citation using data cached in `localStorage`. `about.html` and `contact.html` are supporting pages for presentation and feedback.
 
 ### What to read first
 - Start with `index.html` + `index.js` to understand the core UI and flow.
@@ -43,7 +43,7 @@ This frontend is a lightweight, config-driven web client for the CustomNerd fami
 2) User enters a question and submits
    - `index.js` binds the submit button and Enter key handlers. The submit button is enabled only when input is non-empty.
    - If `USER_FLOW.chat_history.visible` is true, `index.js` first suggests similar historical questions by calling `GET /similar_questions`. If the user chooses a suggestion, the corresponding cached answer is displayed.
-   - Otherwise, `index.js` shows the Search Strategy selector (from user flow helpers) so the user can choose among: PDF upload, PMID list, PubMed search (as configured in `user_env.js`).
+   - Otherwise, `index.js` shows the Search Strategy selector (from user flow helpers) so the user can choose among: PDF upload, ID list, Article search (as configured in `user_env.js`).
 
 3) Pre-checks and process start
    - `index.js` calls `GET /check_valid/{question}` to screen out unsupported question types (e.g., recipes or animal queries) using backend logic.
@@ -141,7 +141,7 @@ The configuration console allows an admin to edit frontend appearance, user flow
 - Backend-adjacent files referred to by the console (for context)
   - `openai_prompts.py`: Centralizes prompt templates used by backend orchestration. Edited through the console for experimentation and tuning.
   - `user_search_apis.py`: Backend integration point for “normal search” (API-driven article collection); visible/editable from the console.
-  - `user_list_search.py`: Backend function for ID-based (PMID) lookups; editable from the console.
+  - `user_list_search.py`: Backend function for ID-based (ID) lookups; editable from the console.
   - `historical_answer.json`: Backend-side cache of past answers; surfaced to users via “Recent Questions” when `chat_history.visible` is enabled.
 
 
@@ -181,7 +181,7 @@ Admin/config (from `config.js`):
 1. Load `user_env.js` → hydrate branding, API base URL, search strategy availability.
 2. User types a question → UI validates → submit enabled.
 3. If chat history is enabled → try `GET /similar_questions` → show chips; else continue.
-4. Show strategy selector; user chooses any mix of: upload PDFs, enter PMIDs, search PubMed.
+4. Show strategy selector; user chooses any mix of: upload PDFs, enter IDs, search Article.
 5. `GET /check_valid` → if not good, display server message; else continue.
 6. `POST /process_detailed_combined_query` with FormData (question, flags, PMIDs, files).
 7. `GET /sse?session_id=...` → stream progress and status to the UI.
