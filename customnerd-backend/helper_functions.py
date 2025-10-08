@@ -1528,61 +1528,29 @@ def generate_code_from_content(article_content: str, type: str):
         return None
 
 
-
-
-def generate_prompt_from_content(article_content: str, prompt_type: str):
-    """
-    Generates a prompt based on the article content and specified prompt type.
-    
-    Parameters:
-    - article_content (str): The content of the article to generate a prompt from
-    - prompt_type (str): The type of prompt to generate. Can be one of:
-        - "final_response": For generating final response to user query
-        - "relevant_sections": For identifying relevant sections in articles
-        - "study_summary": For summarizing study-type articles
-        - "review_summary": For summarizing review-type articles
-        - "question_validity": For determining if a question is valid
-        - "general_query": For generating general PubMed queries
-        - "query_contention": For generating queries around points of contention
-        - "relevance": For determining article relevance
-        - "article_type": For determining if article is study or review
-        - "abstract": For extracting structured abstract details
-    
-    Returns:
-    - str: The generated prompt based on the content and type
-    """
+def generate_prompt_from_content(article_content: str, prompt_type: str, include_rationale: bool = False):
     llm_client = get_llm_client()
-    
-    try:
-        # Create system prompts dictionary
-        system_prompts = {
-            "ABSTRACT_EXTRACTION_PROMPT": ABSTRACT_EXTRACTION_PROMPT,
-            "ABSTRACT_EXTRACTION_PROMPT_SAMPLE": ABSTRACT_EXTRACTION_PROMPT_SAMPLE,
-            "STUDY_SUMMARY_PROMPT": STUDY_SUMMARY_PROMPT,
-            "STUDY_SUMMARY_PROMPT_SAMPLE": STUDY_SUMMARY_PROMPT_SAMPLE,
-            "REVIEW_SUMMARY_PROMPT": REVIEW_SUMMARY_PROMPT,
-            "REVIEW_SUMMARY_PROMPT_SAMPLE": REVIEW_SUMMARY_PROMPT_SAMPLE,
-            "RELEVANCE_CLASSIFIER_PROMPT": RELEVANCE_CLASSIFIER_PROMPT,
-            "RELEVANCE_CLASSIFIER_PROMPT_SAMPLE": RELEVANCE_CLASSIFIER_PROMPT_SAMPLE,
-            "ARTICLE_TYPE_PROMPT": ARTICLE_TYPE_PROMPT,
-            "ARTICLE_TYPE_PROMPT_SAMPLE": ARTICLE_TYPE_PROMPT_SAMPLE,
-            "FINAL_RESPONSE_PROMPT": FINAL_RESPONSE_PROMPT,
-            "FINAL_RESPONSE_PROMPT_SAMPLE": FINAL_RESPONSE_PROMPT_SAMPLE,
-            "RELEVANT_SECTIONS_PROMPT": RELEVANT_SECTIONS_PROMPT,
-            "RELEVANT_SECTIONS_PROMPT_SAMPLE": RELEVANT_SECTIONS_PROMPT_SAMPLE,
-            "DETERMINE_QUESTION_VALIDITY_PROMPT": DETERMINE_QUESTION_VALIDITY_PROMPT,
-            "DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE": DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE,
-            "GENERAL_QUERY_PROMPT": GENERAL_QUERY_PROMPT,
-            "GENERAL_QUERY_PROMPT_SAMPLE": GENERAL_QUERY_PROMPT_SAMPLE,
-            "QUERY_CONTENTION_PROMPT": QUERY_CONTENTION_PROMPT,
-            "QUERY_CONTENTION_PROMPT_SAMPLE": QUERY_CONTENTION_PROMPT_SAMPLE,
-        }
-        
-        if llm_client == 'openai':
-            return generate_prompt_from_content_openai(article_content, prompt_type, system_prompts)
-        else:
-            return generate_prompt_from_content_gemini(article_content, prompt_type, system_prompts)
-    except Exception as e:
-        print(f"Error generating prompt: {e}")
-        raise  # Re-raise the exception to be handled by the endpoint
 
+    system_prompts = {
+        "ABSTRACT_EXTRACTION_PROMPT_SAMPLE": ABSTRACT_EXTRACTION_PROMPT,     # <-- include your example + public rationale here
+        "STUDY_SUMMARY_PROMPT_SAMPLE": STUDY_SUMMARY_PROMPT,
+        "REVIEW_SUMMARY_PROMPT_SAMPLE": REVIEW_SUMMARY_PROMPT,
+        "RELEVANCE_CLASSIFIER_PROMPT_SAMPLE": RELEVANCE_CLASSIFIER_PROMPT,
+        "ARTICLE_TYPE_PROMPT_SAMPLE": ARTICLE_TYPE_PROMPT,
+        "FINAL_RESPONSE_PROMPT_SAMPLE": FINAL_RESPONSE_PROMPT,
+        "RELEVANT_SECTIONS_PROMPT_SAMPLE": RELEVANT_SECTIONS_PROMPT,
+        "DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE": DETERMINE_QUESTION_VALIDITY_PROMPT,
+        "GENERAL_QUERY_PROMPT_SAMPLE": GENERAL_QUERY_PROMPT,
+        "QUERY_CONTENTION_PROMPT_SAMPLE": QUERY_CONTENTION_PROMPT,
+    }
+
+    if llm_client == "openai":
+        return generate_prompt_from_content_openai(
+            article_content=article_content,
+            prompt_type=prompt_type,
+            system_prompts=system_prompts,
+            include_rationale=include_rationale
+        )
+    else:
+        # implement similar Gemini flow
+        return generate_prompt_from_content_gemini(article_content, prompt_type, system_prompts, include_rationale)

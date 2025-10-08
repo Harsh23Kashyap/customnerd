@@ -208,87 +208,126 @@ def generate_code_from_content_gemini(article_content, type, system_prompt_funct
         print(f"Error generating summary: {e}")
         return None
 
-def generate_prompt_from_content_gemini(article_content, prompt_type, system_prompts):
+import json
+import re
+
+def generate_prompt_from_content_gemini(
+    article_content,
+    prompt_type,
+    system_prompts,
+    include_rationale=False
+):
     """
-    Gemini implementation for generating prompt from content.
+    Gemini implementation for generating a domain-specific prompt.
+    Mirrors OpenAI logic: adds public rationale, self-reflection, and structured JSON output.
     """
     if not client:
-        raise ValueError("Gemini client not initialized. Please check your GEMINI_API_KEY in the environment variables.")
-    
-    try:
-        # Select the appropriate prompt and example based on type
-        if prompt_type == "abstract":
-            system_prompt = system_prompts.get("ABSTRACT_EXTRACTION_PROMPT")
-            example_prompt = system_prompts.get("ABSTRACT_EXTRACTION_PROMPT_SAMPLE")
-        elif prompt_type == "study_summary":
-            system_prompt = system_prompts.get("STUDY_SUMMARY_PROMPT")
-            example_prompt = system_prompts.get("STUDY_SUMMARY_PROMPT_SAMPLE")
-        elif prompt_type == "review_summary":
-            system_prompt = system_prompts.get("REVIEW_SUMMARY_PROMPT")
-            example_prompt = system_prompts.get("REVIEW_SUMMARY_PROMPT_SAMPLE")
-        elif prompt_type == "relevance":
-            system_prompt = system_prompts.get("RELEVANCE_CLASSIFIER_PROMPT")
-            example_prompt = system_prompts.get("RELEVANCE_CLASSIFIER_PROMPT_SAMPLE")
-        elif prompt_type == "article_type":
-            system_prompt = system_prompts.get("ARTICLE_TYPE_PROMPT")
-            example_prompt = system_prompts.get("ARTICLE_TYPE_PROMPT_SAMPLE")
-        elif prompt_type == "final_response":
-            system_prompt = system_prompts.get("FINAL_RESPONSE_PROMPT")
-            example_prompt = system_prompts.get("FINAL_RESPONSE_PROMPT_SAMPLE")
-        elif prompt_type == "relevant_sections":
-            system_prompt = system_prompts.get("RELEVANT_SECTIONS_PROMPT")
-            example_prompt = system_prompts.get("RELEVANT_SECTIONS_PROMPT_SAMPLE")
-        elif prompt_type == "question_validity":
-            system_prompt = system_prompts.get("DETERMINE_QUESTION_VALIDITY_PROMPT")
-            example_prompt = system_prompts.get("DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE")
-        elif prompt_type == "general_query":
-            system_prompt = system_prompts.get("GENERAL_QUERY_PROMPT")
-            example_prompt = system_prompts.get("GENERAL_QUERY_PROMPT_SAMPLE")
-        elif prompt_type == "query_contention":
-            system_prompt = system_prompts.get("QUERY_CONTENTION_PROMPT")
-            example_prompt = system_prompts.get("QUERY_CONTENTION_PROMPT_SAMPLE")
-        else:
-            raise ValueError(f"Invalid prompt type: {prompt_type}")
+        raise ValueError("Gemini client not initialized. Please check GEMINI_API_KEY in env variables.")
 
-        # Augment the system prompt with the expert/master prompt generator instruction and a sample example
-        expert_instruction = (
-            "\n\nInstruction: You are to generate a prompt as an expert in the same domain as the example provided below. "
-            "You are ChatGPT acting as a *prompt-engineer*. Your sole task is to **generate** a detailed classification prompt, based on (a) the EXAMPLE PROMPT provided below and (b) the DOMAIN ARTICLE supplied by the user. "
-            "You are to generate a prompt as an expert in the same domain as the example provided below. "
-            "You need to be as detailed as possible in your prompt. and before starting explain the domain in a few sentences."
-            "Carefully study the example to determine the specific domain it represents. "
-            "Return the complete detailed prompt in the same format as the example. "
-            "You must act as an expert in this exact domain—do not attempt to create a prompt for any other domain, and do not generalize or extrapolate to new areas. "
-            "Your expertise and the prompt you generate should be strictly limited to the domain demonstrated in the example. "
-            "Analyze the example for its structure, style, and level of detail, and use these as a guide for your own prompt. "
-            "However, do not copy the content of the example; instead, create an original prompt that demonstrates deep understanding and mastery of the same domain. "
-            "Your prompt should be actionable, unambiguous, comprehensive, and tailored to the needs and context relevant to the example's domain. "
-            "If the user's input is unclear or incomplete, make reasonable, domain-appropriate assumptions and clearly note them in your prompt. "
-            "Explicitly avoid exploring or referencing any other domains, even if the user requests it. "
-            "Before finalizing, review your generated prompt to ensure it is effective, clear, and ready for use by a true expert in the same domain as the example."
-            "\n\nExample Prompt for the domain Diet and Health is below:\n"
-            f"{example_prompt}\n"
-            "Now you are to generate a prompt for the domain given by user in the user's question based on the example prompt above. "
-            "Do not return a simple true/false or yes/no answer. Instead, provide a detailed, structured prompt as shown in the example."
+    try:
+        # Map prompt type → sample key
+        prompt_map = {
+            "abstract": "ABSTRACT_EXTRACTION_PROMPT_SAMPLE",
+            "study_summary": "STUDY_SUMMARY_PROMPT_SAMPLE",
+            "review_summary": "REVIEW_SUMMARY_PROMPT_SAMPLE",
+            "relevance": "RELEVANCE_CLASSIFIER_PROMPT_SAMPLE",
+            "article_type": "ARTICLE_TYPE_PROMPT_SAMPLE",
+            "final_response": "FINAL_RESPONSE_PROMPT_SAMPLE",
+            "relevant_sections": "RELEVANT_SECTIONS_PROMPT_SAMPLE",
+            "question_validity": "DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE",
+            "general_query": "GENERAL_QUERY_PROMPT_SAMPLE",
+            "query_contention": "QUERY_CONTENTION_PROMPT_SAMPLE",
+        }
+
+        sample_key = prompt_map.get(prompt_type)
+        if not sample_key or sample_key not in system_prompts:
+            raise ValueError(f"Invalid or missing example prompt for type '{prompt_type}'")
+
+        example_prompt = system_prompts[sample_key].strip()
+
+        # Public reasoning scaffold — safe “chain of thought style”
+        RATIONALE_TEMPLATE = (
+            "Public Rationale (2–4 bullets):\n"
+            "- Identify domain & task solved by the example prompt.\n"
+            "- Extract key structure (tone, required fields, examples, response format).\n"
+            "- Map those structural elements to the new domain content.\n"
+            "- Generate a complete, clearly structured prompt in the same style.\n"
         )
-        system_prompt = expert_instruction + system_prompt
-        article_content = """
-        <ARTICLE>
-            You are an expert in identifying questions that require in-depth, research-based answers…
-        </ARTICLE>
-        """
-        print("System Prompt:", system_prompt)  
-        
-        full_prompt = f"{system_prompt}\n\nContent: {article_content}"
-        
+
+        # 🧠 System instruction identical to OpenAI version
+        system_instruction = f"""
+You are a professional Prompt Engineer building reusable expert prompts for the Nerd system.
+Study the Example Prompt and its PUBLIC RATIONALE below. 
+Use its style, tone, structure, and purpose to create a new prompt tailored to the user's DOMAIN CONTENT.
+
+EXAMPLE PROMPT:
+{example_prompt}
+
+{RATIONALE_TEMPLATE}
+
+REQUIRED OUTPUT (JSON only):
+{{
+  "rationale": ["short bullet 1","short bullet 2"], 
+  "prompt": "<new prompt text exactly in same structure/format>"
+}}
+
+Rules:
+1. Output must be **only valid JSON**. 
+2. Prompt must mirror the structure, formatting, and tone of the example.
+3. Include 2–4 rationale bullets (public reasoning).
+4. Self-verify before output that:
+   - JSON is valid
+   - The prompt structurally matches example sections
+   - No meta commentary remains
+5. If checks fail, correct and output the fixed JSON.
+"""
+
+        # Compose final content sent to Gemini
+        user_content = f"""
+<DOMAIN_CONTENT>
+{article_content.strip()}
+</DOMAIN_CONTENT>
+
+Generate the JSON output exactly as specified.
+"""
+
+        full_input = f"{system_instruction}\n\n{user_content}"
+
+        # 🔥 Gemini API call (Google Generative Language client)
         response = client.models.generate_content(
             model="gemini-2.5-flash",
-            contents=full_prompt
+            contents=full_input,
+            # generation_config={
+            #     "temperature": 0.2,
+            #     "top_p": 0.95,
+            # }
         )
-        if not response.text:
+
+        raw = response.text.strip()
+        if not raw:
             raise ValueError("Empty response from Gemini API")
-            
-        return response.text
+
+        # Clean Markdown wrappers
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
+
+        # Attempt JSON parse
+        try:
+            parsed = json.loads(cleaned)
+        except Exception:
+            start, end = cleaned.find("{"), cleaned.rfind("}")
+            if start != -1 and end != -1 and end > start:
+                try:
+                    parsed = json.loads(cleaned[start:end+1])
+                except Exception as e:
+                    raise ValueError(f"Failed to parse Gemini JSON. Raw:\n{raw}\n\nErr:{e}")
+            else:
+                raise ValueError(f"Failed to parse Gemini JSON. Raw:\n{raw}")
+
+        if "prompt" not in parsed:
+            raise ValueError(f"Gemini output missing 'prompt' field. Parsed JSON:\n{parsed}")
+
+        return parsed if include_rationale else parsed["prompt"]
+
     except Exception as e:
-        print(f"Error generating prompt: {e}")
-        raise  # Re-raise the exception to be handled by the endpoint
+        print(f"❌ Gemini prompt generation error: {e}")
+        raise

@@ -262,96 +262,135 @@ def generate_code_from_content_openai(article_content, type, system_prompt_funct
         print(f"Error generating summary: {e}")
         return None
 
-def generate_prompt_from_content_openai(article_content, prompt_type, system_prompts):
+import json
+import re
+from typing import Optional
+
+def generate_prompt_from_content_openai(
+    article_content: str,
+    prompt_type: str,
+    system_prompts: dict,
+    include_rationale: bool = False,
+    max_self_retries: int = 1,
+):
     """
-    OpenAI implementation for generating prompt from content.
+    Enhanced OpenAI implementation for generating a domain-specific prompt with a public rationale.
+    Returns: prompt_str or dict {"prompt":..., "rationale":[...]} if include_rationale True.
     """
     if not client:
-        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
-    
-    try:
-        # Select the appropriate prompt and example based on type
-        if prompt_type == "abstract":
-            system_prompt = system_prompts.get("ABSTRACT_EXTRACTION_PROMPT")
-            example_prompt = system_prompts.get("ABSTRACT_EXTRACTION_PROMPT_SAMPLE")
-        elif prompt_type == "study_summary":
-            system_prompt = system_prompts.get("STUDY_SUMMARY_PROMPT")
-            example_prompt = system_prompts.get("STUDY_SUMMARY_PROMPT_SAMPLE")
-        elif prompt_type == "review_summary":
-            system_prompt = system_prompts.get("REVIEW_SUMMARY_PROMPT")
-            example_prompt = system_prompts.get("REVIEW_SUMMARY_PROMPT_SAMPLE")
-        elif prompt_type == "relevance":
-            system_prompt = system_prompts.get("RELEVANCE_CLASSIFIER_PROMPT")
-            example_prompt = system_prompts.get("RELEVANCE_CLASSIFIER_PROMPT_SAMPLE")
-        elif prompt_type == "article_type":
-            system_prompt = system_prompts.get("ARTICLE_TYPE_PROMPT")
-            example_prompt = system_prompts.get("ARTICLE_TYPE_PROMPT_SAMPLE")
-        elif prompt_type == "final_response":
-            system_prompt = system_prompts.get("FINAL_RESPONSE_PROMPT")
-            example_prompt = system_prompts.get("FINAL_RESPONSE_PROMPT_SAMPLE")
-        elif prompt_type == "relevant_sections":
-            system_prompt = system_prompts.get("RELEVANT_SECTIONS_PROMPT")
-            example_prompt = system_prompts.get("RELEVANT_SECTIONS_PROMPT_SAMPLE")
-        elif prompt_type == "question_validity":
-            system_prompt = system_prompts.get("DETERMINE_QUESTION_VALIDITY_PROMPT")
-            example_prompt = system_prompts.get("DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE")
-        elif prompt_type == "general_query":
-            system_prompt = system_prompts.get("GENERAL_QUERY_PROMPT")
-            example_prompt = system_prompts.get("GENERAL_QUERY_PROMPT_SAMPLE")
-        elif prompt_type == "query_contention":
-            system_prompt = system_prompts.get("QUERY_CONTENTION_PROMPT")
-            example_prompt = system_prompts.get("QUERY_CONTENTION_PROMPT_SAMPLE")
-        else:
-            raise ValueError(f"Invalid prompt type: {prompt_type}")
+        raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY.")
 
-        # Augment the system prompt with the expert/master prompt generator instruction and a sample example
-        expert_instruction = (
-            "\n\nInstruction: You are to generate a prompt as an expert in the same domain as the example provided below. "
-            "You are ChatGPT acting as a *prompt-engineer*. Your sole task is to **generate** a detailed classification prompt, based on (a) the EXAMPLE PROMPT provided below and (b) the DOMAIN ARTICLE supplied by the user. "
-            "You are to generate a prompt as an expert in the same domain as the example provided below. "
-            "You need to be as detailed as possible in your prompt. and before starting explain the domain in a few sentences."
-            "Carefully study the example to determine the specific domain it represents. "
-            "Return the complete detailed prompt in the same format as the example. "
-            "You must act as an expert in this exact domain—do not attempt to create a prompt for any other domain, and do not generalize or extrapolate to new areas. "
-            "Your expertise and the prompt you generate should be strictly limited to the domain demonstrated in the example. "
-            "Analyze the example for its structure, style, and level of detail, and use these as a guide for your own prompt. "
-            "However, do not copy the content of the example; instead, create an original prompt that demonstrates deep understanding and mastery of the same domain. "
-            "Your prompt should be actionable, unambiguous, comprehensive, and tailored to the needs and context relevant to the example's domain. "
-            "If the user's input is unclear or incomplete, make reasonable, domain-appropriate assumptions and clearly note them in your prompt. "
-            "Explicitly avoid exploring or referencing any other domains, even if the user requests it. "
-            "Before finalizing, review your generated prompt to ensure it is effective, clear, and ready for use by a true expert in the same domain as the example."
-            "\n\nExample Prompt for the domain Diet and Health is below:\n"
-            f"{example_prompt}\n"
-            "Now you are to generate a prompt for the domain given by user in the user's question based on the example prompt above. "
-            "Do not return a simple true/false or yes/no answer. Instead, provide a detailed, structured prompt as shown in the example."
-        )
-        system_prompt = expert_instruction + system_prompt
-        article_content = """
-        <ARTICLE>
-            You are an expert in identifying questions that require in-depth, research-based answers…
-        </ARTICLE>
-        """
-        print("System Prompt:", system_prompt)  
-        # Make the OpenAI API call
-        response = client.chat.completions.create(
-            model="gpt-4-turbo",
-            messages=[
-                {
-                    "role": "system",
-                    "content": system_prompt
-                },
-                {
-                    "role": "user",
-                    "content": f"Content: {article_content}"
-                }
-            ],
-            temperature=0.6,
-            top_p=1
-        )
-        if not response.choices or not response.choices[0].message.content:
-            raise ValueError("Empty response from OpenAI API")
-            
-        return response.choices[0].message.content
-    except Exception as e:
-        print(f"Error generating prompt: {e}")
-        raise  # Re-raise the exception to be handled by the endpoint
+    # mapping of prompt types -> sample keys in system_prompts
+    prompt_map = {
+        "abstract": "ABSTRACT_EXTRACTION_PROMPT_SAMPLE",
+        "study_summary": "STUDY_SUMMARY_PROMPT_SAMPLE",
+        "review_summary": "REVIEW_SUMMARY_PROMPT_SAMPLE",
+        "relevance": "RELEVANCE_CLASSIFIER_PROMPT_SAMPLE",
+        "article_type": "ARTICLE_TYPE_PROMPT_SAMPLE",
+        "final_response": "FINAL_RESPONSE_PROMPT_SAMPLE",
+        "relevant_sections": "RELEVANT_SECTIONS_PROMPT_SAMPLE",
+        "question_validity": "DETERMINE_QUESTION_VALIDITY_PROMPT_SAMPLE",
+        "general_query": "GENERAL_QUERY_PROMPT_SAMPLE",
+        "query_contention": "QUERY_CONTENTION_PROMPT_SAMPLE",
+    }
+
+    sample_key = prompt_map.get(prompt_type)
+    if not sample_key or sample_key not in system_prompts:
+        raise ValueError(f"Invalid or missing example prompt for type '{prompt_type}'")
+
+    example_prompt = system_prompts[sample_key].strip()
+
+    # Public rationale template that explains why the example has certain parts.
+    # This is NOT internal chain-of-thought — it's a short, shareable plan the model can follow.
+    RATIONALE_TEMPLATE = (
+        "Public Rationale (2-4 bullets):\n"
+        "- Identify domain & main goal of the example prompt (what task it solves).\n"
+        "- Extract the structural pieces we must replicate (tone, required fields, output format).\n"
+        "- Map example pieces to the new domain content (which sections change, which stay).\n"
+        "- Produce final prompt that mirrors example structure and enforces exact output rules.\n"
+    )
+
+    # High-level system instruction that asks model to produce JSON only
+    system_prompt = f"""
+You are a professional Prompt Engineer building *reusable, expert-level prompts* for the Nerd system.
+Study the Example Prompt and its PUBLIC RATIONALE below. Use that structure, tone, examples, and format exactly — but produce an original prompt tailored to the user's DOMAIN CONTENT provided.
+
+EXAMPLE PROMPT (style + format reference):
+{example_prompt}
+
+{RATIONALE_TEMPLATE}
+
+REQUIREMENTS for your OUTPUT:
+1. Output MUST be valid JSON only (no surrounding commentary). The JSON schema:
+   {{
+     "rationale": ["short bullet 1", "short bullet 2"],   // optional; include up to 4 bullets (public, non-sensitive)
+     "prompt": "<the new prompt text EXACTLY in the same style/format as the example>"
+   }}
+2. "prompt" MUST start with the new prompt text and match the example's structure (sections, examples, tone).
+3. If include_rationale=False, you may still produce rationale inside the JSON but the caller will ignore it.
+4. After composing the prompt, run a 1-line self-check inside the generation (model-internal) that verifies:
+   - Format preserved (same sections),
+   - Output is only the JSON object (no extra text),
+   - Prompt follows the domain constraints.
+   If any check fails, automatically revise and produce the corrected JSON.
+5. Temperature should be low for determinism (we will pass low temperature from the client).
+
+Now read the user-supplied DOMAIN CONTENT and generate the JSON described above.
+"""
+
+    # Build user message with domain content and caller preferences
+    user_message = f"""
+<DOMAIN_CONTENT>
+{article_content.strip()}
+</DOMAIN_CONTENT>
+
+Return ONLY the JSON described in the system instructions.
+"""
+
+    # single-call self-revision approach; low temperature for repeatability
+    response = client.chat.completions.create(
+        model="gpt-4-turbo",
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message},
+        ],
+        temperature=0.2,
+        top_p=0.95,
+        presence_penalty=0,
+        frequency_penalty=0,
+        # optionally set max_tokens to a limit you prefer
+    )
+
+    raw = response.choices[0].message.content.strip()
+
+    # try to extract JSON robustly (some models add backticks — strip them)
+    # remove leading/trailing backticks or markdown fences
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
+
+    # Some models might escape quotes; attempt JSON loads with a couple heuristics
+    parsed = None
+    try:
+        parsed = json.loads(cleaned)
+    except Exception:
+        # heuristic: find first '{' and last '}' and try to parse substring
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end != -1 and end > start:
+            substring = cleaned[start:end+1]
+            try:
+                parsed = json.loads(substring)
+            except Exception as e:
+                # give helpful debug (will be logged in server error)
+                raise ValueError(f"Failed to parse JSON output from LLM. Raw output:\n{raw}\n\nParse error: {e}")
+        else:
+            raise ValueError(f"Failed to parse JSON output from LLM. Raw output:\n{raw}")
+
+    # Validate minimal schema
+    if "prompt" not in parsed:
+        raise ValueError(f"LLM JSON missing required 'prompt' field. Parsed JSON:\n{parsed}")
+
+    # Return depending on include_rationale
+    if include_rationale:
+        return parsed
+    else:
+        return parsed["prompt"]
