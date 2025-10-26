@@ -221,7 +221,7 @@ h2 {
 
 .tab-button.active {
     background: var(--accent-text-color, #007bff);
-    color: white;
+    color: var(--text-color, #ffffff);
     border-color: rgba(255, 255, 255, 0.4);
     box-shadow: 
         0 8px 30px rgba(0, 123, 255, 0.5),
@@ -430,7 +430,7 @@ textarea {
     background: transparent !important;
     border: none !important;
     cursor: pointer;
-    color: #6b7280 !important;
+    color: var(--text-color, #6b7280) !important;
     padding: 0 !important;
     margin: 0 !important;
     border-radius: 0 !important;
@@ -448,7 +448,7 @@ textarea {
 .visibility-toggle:hover {
     background: transparent !important;
     border: none !important;
-    color: #6b7280 !important;
+    color: var(--text-color, #6b7280) !important;
     box-shadow: none !important;
     transform: translateY(-80%) !important;
 }
@@ -456,7 +456,7 @@ textarea {
 .visibility-toggle:focus {
     background: transparent !important;
     border: none !important;
-    color: #6b7280 !important;
+    color: var(--text-color, #6b7280) !important;
     box-shadow: none !important;
     outline: none !important;
     transform: translateY(-80%) !important;
@@ -465,7 +465,7 @@ textarea {
 .visibility-toggle:active {
     background: transparent !important;
     border: none !important;
-    color: #6b7280 !important;
+    color: var(--text-color, #6b7280) !important;
     box-shadow: none !important;
     transform: translateY(-80%) !important;
 }
@@ -478,7 +478,7 @@ textarea {
 /* Button Styling */
 button {
     background: linear-gradient(135deg, var(--accent-text-color, #007bff), var(--accent-border-color, #0056b3));
-    color: white;
+    color: var(--text-color, #ffffff);
     border: none;
     padding: 15px 30px;
     border-radius: 12px;
@@ -1167,8 +1167,6 @@ button[onclick="addCustomApiKey()"]:active {
     justify-content: center;
     margin-bottom: 32px;
     padding: 24px;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(20px);
 
 }
 
@@ -1335,7 +1333,7 @@ button[onclick="addCustomApiKey()"]:active {
     border: none !important;
     padding: 0 !important;
     margin: 0 !important;
-    color: #6b7280 !important;
+    color: var(--text-color, #6b7280) !important;
     cursor: pointer;
     z-index: 2;
     width: 20px;
@@ -1350,7 +1348,7 @@ button[onclick="addCustomApiKey()"]:active {
 }
 
 .visibility-toggle:hover {
-    color: #6b7280 !important;
+    color: var(--text-color, #6b7280) !important;
     background: transparent !important;
     border: none !important;
     transform: translateY(-80%) !important;
@@ -1366,7 +1364,7 @@ button[onclick="addCustomApiKey()"]:active {
 }
 
 .visibility-toggle:active {
-    color: #6b7280 !important;
+    color: var(--text-color, #6b7280) !important;
     background: transparent !important;
     border: none !important;
     transform: translateY(-80%) !important;
@@ -1407,7 +1405,7 @@ button[onclick="addCustomApiKey()"]:active {
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 12px;
     padding: 12px 24px;
-    color: white;
+    color: var(--text-color, #ffffff);
     font-weight: 600;
     font-size: 14px;
     transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
@@ -2408,7 +2406,7 @@ button[onclick*="remove"] {
     border: none;
     border-radius: 16px;
     background: linear-gradient(135deg, var(--accent-text-color, #007bff), #0056b3);
-    color: white;
+    color: var(--text-color, #ffffff);
     font-size: 16px;
     font-weight: 700;
     cursor: pointer;
@@ -2715,7 +2713,7 @@ button[onclick*="remove"] {
     background: #dc3545;
     border: none;
     border-radius: 50%;
-    color: white;
+    color: var(--text-color, #ffffff);
             display: flex;
             align-items: center;
     justify-content: center;
@@ -2768,7 +2766,7 @@ button[onclick*="remove"] {
 
 .format-btn:hover {
     background: var(--accent-text-color, #007bff);
-    color: white;
+    color: var(--text-color, #ffffff);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
 }
@@ -3033,7 +3031,7 @@ input[type="color"]:focus {
 
 .emoji-category.active {
     background: var(--accent-text-color, #007bff);
-    color: white;
+    color: var(--text-color, #ffffff);
 }
 
 .emoji-picker-body {
@@ -3342,7 +3340,7 @@ input[type="color"]:focus {
             transform: translateX(-50%);
             width: 250px;
     background: rgba(0, 0, 0, 0.9);
-    color: white;
+    color: var(--text-color, #ffffff);
             text-align: center;
     padding: 12px;
     border-radius: 8px;
@@ -3788,7 +3786,7 @@ input[type="color"]:focus {
 
 .modal-button.cancel {
     background: linear-gradient(135deg, #6c757d, #495057);
-    color: white;
+    color: var(--text-color, #ffffff);
     box-shadow: 0 4px 16px rgba(108, 117, 125, 0.3);
 }
 
@@ -3800,7 +3798,7 @@ input[type="color"]:focus {
 
 .modal-button.confirm {
     background: linear-gradient(135deg, #dc3545, #c82333);
-    color: white;
+    color: var(--text-color, #ffffff);
     box-shadow: 0 4px 16px rgba(220, 53, 69, 0.3);
 }
 
@@ -3887,7 +3885,7 @@ input[type="color"]:focus {
 
 #flowModal .modal-header {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
+    color: var(--text-color, #ffffff);
     padding: 32px;
     border-radius: 24px 24px 0 0;
     display: flex;
@@ -4282,7 +4280,7 @@ input[type="color"]:focus {
 /* Enhanced Primary Button */
 .primary-button {
     background: linear-gradient(135deg, var(--accent-text-color, #007bff), var(--accent-border-color, #0056b3));
-    color: white;
+    color: var(--text-color, #ffffff);
     border: none;
     padding: 16px 32px;
     border-radius: 12px;
@@ -4319,7 +4317,7 @@ input[type="color"]:focus {
 /* Enhanced Hard Reset Button */
 .hard-reset-button {
     background: linear-gradient(135deg, #dc3545, #c82333);
-    color: white;
+    color: var(--text-color, #ffffff);
     border: none;
     padding: 16px 32px;
     border-radius: 12px;

@@ -12,34 +12,490 @@ let customApiKeys = [];  // Array to store custom API keys
 
 // Dynamic Color Detection and Page Transitions
 function updateGlassElementColors() {
-    const body = document.body;
-    const computedStyle = window.getComputedStyle(body);
-    const backgroundColor = computedStyle.backgroundColor;
+    const bodyBgColor = window.getComputedStyle(document.body).backgroundColor;
+    const container = document.querySelector('.container');
+    const containerBgColor = container ? window.getComputedStyle(container).backgroundColor : null;
+    const root = document.documentElement;
     
-    // Calculate luminance to determine if background is light or dark
-    const rgb = backgroundColor.match(/\d+/g);
-    if (rgb && rgb.length >= 3) {
-        const r = parseInt(rgb[0]);
-        const g = parseInt(rgb[1]);
-        const b = parseInt(rgb[2]);
+    console.log('Config theme detection - Body background:', bodyBgColor);
+    console.log('Config theme detection - Container background:', containerBgColor);
+    console.log('Config theme detection - Expected background from user_env.js:', window.env?.FRONTEND_FLOW?.STYLES?.BACKGROUND_COLOR);
+    
+    // Check if the expected background color from user_env.js is dark
+    const expectedBgColor = window.env?.FRONTEND_FLOW?.STYLES?.BACKGROUND_COLOR;
+    let isDarkTheme = false;
+    
+    if (expectedBgColor) {
+        // Parse the expected background color to determine if it's dark
+        if (expectedBgColor.toLowerCase() === '#000000' || expectedBgColor.toLowerCase() === 'black') {
+            isDarkTheme = true;
+            console.log('Config theme detection - Expected background is black, forcing dark theme');
+        } else if (expectedBgColor.startsWith('#')) {
+            // Parse hex color
+            const hex = expectedBgColor.replace('#', '');
+            const r = parseInt(hex.substr(0, 2), 16);
+            const g = parseInt(hex.substr(2, 2), 16);
+            const b = parseInt(hex.substr(4, 2), 16);
         const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            isDarkTheme = luminance < 0.5;
+            console.log('Config theme detection - Expected background luminance:', luminance, 'isDark:', isDarkTheme);
+        }
+    }
+    
+    // Use container background if available, otherwise use body background
+    const bgColor = containerBgColor && containerBgColor !== 'rgba(0, 0, 0, 0)' ? containerBgColor : bodyBgColor;
+    console.log('Config theme detection - Using background:', bgColor);
+    
+    // Use the expected background color to determine theme, not the actual detected background
+    if (isDarkTheme) {
+        console.log('Config theme detection - Using expected dark background, applying dark theme');
+        const submitButtonColor = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
+        
+        // Apply dark theme (light text)
+        root.style.setProperty('--text-color', '#ffffff');
+        root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
+        root.style.setProperty('--accent-text-color', submitButtonColor);
+        root.style.setProperty('--accent-border-color', submitButtonColor + '66');
+        
+        // Update toggle button colors for dark theme
+        root.style.setProperty('--active', '#ffffff');
+        root.style.setProperty('--inactive', '#ffffff');
+        root.style.setProperty('--pill', 'rgba(255, 255, 255, 0.1)');
+        root.style.setProperty('--pill-border', 'rgba(255, 255, 255, 0.3)');
+        
+        // Add CSS rule to force dark text on light background sections
+        const style = document.createElement('style');
+        style.textContent = `
+            .predefined-api-keys h5,
+            .predefined-api-keys p,
+            .predefined-api-keys span,
+            .predefined-api-keys div,
+            .predefined-api-keys strong,
+            .predefined-api-keys small,
+            .custom-api-keys-section h4,
+            .custom-api-keys-section h5,
+            .custom-api-keys-section p,
+            .custom-api-keys-section span,
+            .custom-api-keys-section div,
+            .custom-api-keys-section strong,
+            .custom-api-keys-section small,
+            .modern-key-btn,
+            .predefined-key-btn {
+                color: #1a202c !important;
+            }
+            
+            /* More specific targeting for stubborn elements */
+            .custom-api-keys-section h4[style*="color"],
+            .predefined-api-keys h5[style*="color"],
+            .predefined-api-keys p[style*="color"],
+            .custom-api-keys-section p[style*="color"] {
+                color: #1a202c !important;
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Also add a delayed application to catch any dynamically loaded content
+        setTimeout(() => {
+            const stubbornElements = document.querySelectorAll('.custom-api-keys-section h4, .predefined-api-keys h5, .predefined-api-keys p, .custom-api-keys-section p');
+            stubbornElements.forEach(el => {
+                el.style.setProperty('color', '#1a202c', 'important');
+            });
+        }, 100);
+        
+        // Add an even more aggressive CSS rule that targets everything
+        const aggressiveStyle = document.createElement('style');
+        aggressiveStyle.textContent = `
+            .predefined-api-keys *,
+            .custom-api-keys-section *,
+            .backend-files-tab *,
+            .tab-content *,
+            .code-note * {
+                color: #1a202c !important;
+            }
+        `;
+        document.head.appendChild(aggressiveStyle);
+        
+        // Force apply to all elements in these sections
+        setTimeout(() => {
+            const allElements = document.querySelectorAll('.predefined-api-keys *, .custom-api-keys-section *, .backend-files-tab *, .tab-content *, .code-note *');
+            console.log('Config theme detection - Found all elements in API sections:', allElements.length);
+            allElements.forEach(el => {
+                el.style.setProperty('color', '#1a202c', 'important');
+            });
+        }, 200);
+        
+        // Also set text color directly on elements as fallback
+        document.body.style.color = '#ffffff';
+        const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span, label, button');
+        console.log('Config theme detection - Found text elements:', textElements.length);
+        textElements.forEach(el => {
+            if (!el.classList.contains('config-link')) {
+                el.style.color = '#ffffff';
+            }
+        });
+        
+        // Keep input fields and textareas with dark text for readability
+        const inputElements = document.querySelectorAll('input, textarea');
+        console.log('Config theme detection - Found input elements:', inputElements.length);
+        inputElements.forEach(el => {
+            el.style.color = '#1a202c'; // Dark text for inputs
+            el.style.backgroundColor = 'rgba(255, 255, 255, 0.9)'; // Light background for inputs
+        });
+        
+        // Handle predefined API key buttons - they have light backgrounds so need dark text
+        const predefinedKeyButtons = document.querySelectorAll('.predefined-key-btn, .modern-key-btn');
+        console.log('Config theme detection - Found predefined API key buttons:', predefinedKeyButtons.length);
+        predefinedKeyButtons.forEach(el => {
+            el.style.color = '#1a202c'; // Dark text for light background buttons
+        });
+        
+        // Handle custom API key sections - they have light backgrounds so need dark text
+        const customApiSections = document.querySelectorAll('.custom-api-keys-section, .predefined-api-keys');
+        console.log('Config theme detection - Found custom API sections:', customApiSections.length);
+        customApiSections.forEach(section => {
+            // Set dark text for all text elements within these sections
+            const textElements = section.querySelectorAll('h4, h5, h6, p, span, div, strong, small');
+            textElements.forEach(el => {
+                el.style.color = '#1a202c !important'; // Dark text for light background sections with !important
+            });
+        });
+        
+        // Specifically target the "Common Publisher API Keys" heading and other predefined elements
+        const predefinedHeadings = document.querySelectorAll('.predefined-api-keys h5, .predefined-api-keys p');
+        console.log('Config theme detection - Found predefined headings:', predefinedHeadings.length);
+        predefinedHeadings.forEach(el => {
+            el.style.color = '#1a202c !important'; // Force dark text with !important
+        });
+        
+        // Target all elements with inline color styles that might be overriding our theme
+        const allElementsWithInlineStyles = document.querySelectorAll('[style*="color"]');
+        console.log('Config theme detection - Found elements with inline color styles:', allElementsWithInlineStyles.length);
+        allElementsWithInlineStyles.forEach(el => {
+            // Check if this element is within a light background section
+            const isInLightSection = el.closest('.predefined-api-keys, .custom-api-keys-section, .modern-key-btn, .predefined-key-btn');
+            if (isInLightSection) {
+                el.style.color = '#1a202c !important'; // Dark text for light background sections
+            }
+        });
+        
+        // Handle custom API key form elements
+        const customApiFormElements = document.querySelectorAll('#custom_key_name, #custom_key_value, .custom-api-keys-section input, .custom-api-keys-section label');
+        console.log('Config theme detection - Found custom API form elements:', customApiFormElements.length);
+        customApiFormElements.forEach(el => {
+            el.style.color = '#1a202c'; // Dark text for form elements
+        });
+    } else {
+        // Parse RGB values from computed style (handles both rgb and rgba) for fallback
+        const rgbMatch = bgColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)/);
+        if (rgbMatch) {
+            const r = parseInt(rgbMatch[1]);
+            const g = parseInt(rgbMatch[2]);
+            const b = parseInt(rgbMatch[3]);
+            
+            console.log('Config theme detection - RGB values:', r, g, b);
+            
+            // Calculate luminance to determine if background is dark or light
+            const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            console.log('Config theme detection - Luminance:', luminance);
+            console.log('Config theme detection - Is dark background?', luminance < 0.5);
         
         // Get submit button color from user_env.js
-        const submitButtonBg = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
-        
-        if (luminance > 0.5) {
-            // Light background
-            document.documentElement.style.setProperty('--text-color', '#1a202c');
-            document.documentElement.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.2)');
-            document.documentElement.style.setProperty('--accent-text-color', submitButtonBg);
-            document.documentElement.style.setProperty('--accent-border-color', submitButtonBg + '40');
+            const submitButtonColor = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
+            
+            if (luminance < 0.5) {
+                console.log('Config theme detection - Applying dark theme (light text)');
+                // Dark background - use light colors
+                root.style.setProperty('--text-color', '#ffffff');
+                root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
+                root.style.setProperty('--accent-text-color', submitButtonColor);
+                root.style.setProperty('--accent-border-color', submitButtonColor + '66'); // Add transparency
+                
+                // Update toggle button colors for dark theme
+                root.style.setProperty('--active', '#ffffff');
+                root.style.setProperty('--inactive', '#ffffff');
+                root.style.setProperty('--pill', 'rgba(255, 255, 255, 0.1)');
+                root.style.setProperty('--pill-border', 'rgba(255, 255, 255, 0.3)');
+                
+                // Add CSS rule to force dark text on light background sections
+                const style = document.createElement('style');
+                style.textContent = `
+                    .predefined-api-keys h5,
+                    .predefined-api-keys p,
+                    .predefined-api-keys span,
+                    .predefined-api-keys div,
+                    .predefined-api-keys strong,
+                    .predefined-api-keys small,
+                    .custom-api-keys-section h4,
+                    .custom-api-keys-section h5,
+                    .custom-api-keys-section p,
+                    .custom-api-keys-section span,
+                    .custom-api-keys-section div,
+                    .custom-api-keys-section strong,
+                    .custom-api-keys-section small,
+                    .modern-key-btn,
+                    .predefined-key-btn {
+                        color: #1a202c !important;
+                    }
+                    
+                    /* More specific targeting for stubborn elements */
+                    .custom-api-keys-section h4[style*="color"],
+                    .predefined-api-keys h5[style*="color"],
+                    .predefined-api-keys p[style*="color"],
+                    .custom-api-keys-section p[style*="color"] {
+                        color: #1a202c !important;
+                    }
+                `;
+                document.head.appendChild(style);
+                
+                // Also add a delayed application to catch any dynamically loaded content
+                setTimeout(() => {
+                    const stubbornElements = document.querySelectorAll('.custom-api-keys-section h4, .predefined-api-keys h5, .predefined-api-keys p, .custom-api-keys-section p');
+                    stubbornElements.forEach(el => {
+                        el.style.setProperty('color', '#1a202c', 'important');
+                    });
+                }, 100);
+                
+                // Add an even more aggressive CSS rule that targets everything
+                const aggressiveStyle = document.createElement('style');
+                aggressiveStyle.textContent = `
+                    .predefined-api-keys *,
+                    .custom-api-keys-section *,
+                    .backend-files-tab *,
+                    .tab-content *,
+                    .code-note * {
+                        color: #1a202c !important;
+                    }
+                `;
+                document.head.appendChild(aggressiveStyle);
+                
+                // Force apply to all elements in these sections
+                setTimeout(() => {
+                    const allElements = document.querySelectorAll('.predefined-api-keys *, .custom-api-keys-section *, .backend-files-tab *, .tab-content *, .code-note *');
+                    console.log('Config theme detection - Found all elements in API sections:', allElements.length);
+                    allElements.forEach(el => {
+                        el.style.setProperty('color', '#1a202c', 'important');
+                    });
+                }, 200);
+                
+                // Also set text color directly on elements as fallback
+                document.body.style.color = '#ffffff';
+                const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span, label, button');
+                console.log('Config theme detection - Found text elements:', textElements.length);
+                textElements.forEach(el => {
+                    if (!el.classList.contains('config-link')) {
+                        el.style.color = '#ffffff';
+                    }
+                });
+                
+                // Keep input fields and textareas with dark text for readability
+                const inputElements = document.querySelectorAll('input, textarea');
+                console.log('Config theme detection - Found input elements:', inputElements.length);
+                inputElements.forEach(el => {
+                    el.style.color = '#1a202c'; // Dark text for inputs
+                    el.style.backgroundColor = 'rgba(255, 255, 255, 0.9)'; // Light background for inputs
+                });
+                
+                // Handle predefined API key buttons - they have light backgrounds so need dark text
+                const predefinedKeyButtons = document.querySelectorAll('.predefined-key-btn, .modern-key-btn');
+                console.log('Config theme detection - Found predefined API key buttons:', predefinedKeyButtons.length);
+                predefinedKeyButtons.forEach(el => {
+                    el.style.color = '#1a202c'; // Dark text for light background buttons
+                });
+                
+                // Handle custom API key sections - they have light backgrounds so need dark text
+                const customApiSections = document.querySelectorAll('.custom-api-keys-section, .predefined-api-keys');
+                console.log('Config theme detection - Found custom API sections:', customApiSections.length);
+                customApiSections.forEach(section => {
+                    // Set dark text for all text elements within these sections
+                    const textElements = section.querySelectorAll('h4, h5, h6, p, span, div, strong, small');
+                    textElements.forEach(el => {
+                        el.style.color = '#1a202c !important'; // Dark text for light background sections with !important
+                    });
+                });
+                
+                // Specifically target the "Common Publisher API Keys" heading and other predefined elements
+                const predefinedHeadings = document.querySelectorAll('.predefined-api-keys h5, .predefined-api-keys p');
+                console.log('Config theme detection - Found predefined headings:', predefinedHeadings.length);
+                predefinedHeadings.forEach(el => {
+                    el.style.color = '#1a202c !important'; // Force dark text with !important
+                });
+                
+                // Target all elements with inline color styles that might be overriding our theme
+                const allElementsWithInlineStyles = document.querySelectorAll('[style*="color"]');
+                console.log('Config theme detection - Found elements with inline color styles:', allElementsWithInlineStyles.length);
+                allElementsWithInlineStyles.forEach(el => {
+                    // Check if this element is within a light background section
+                    const isInLightSection = el.closest('.predefined-api-keys, .custom-api-keys-section, .modern-key-btn, .predefined-key-btn');
+                    if (isInLightSection) {
+                        el.style.color = '#1a202c !important'; // Dark text for light background sections
+                    }
+                });
+                
+                // Handle custom API key form elements
+                const customApiFormElements = document.querySelectorAll('#custom_key_name, #custom_key_value, .custom-api-keys-section input, .custom-api-keys-section label');
+                console.log('Config theme detection - Found custom API form elements:', customApiFormElements.length);
+                customApiFormElements.forEach(el => {
+                    el.style.color = '#1a202c'; // Dark text for form elements
+                });
         } else {
-            // Dark background
-            document.documentElement.style.setProperty('--text-color', '#ffffff');
-            document.documentElement.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.1)');
-            document.documentElement.style.setProperty('--accent-text-color', submitButtonBg);
-            document.documentElement.style.setProperty('--accent-border-color', submitButtonBg + '40');
+                console.log('Config theme detection - Applying light theme (dark text)');
+                // Light background - use dark colors
+                root.style.setProperty('--text-color', '#1a202c');
+                root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.2)');
+                root.style.setProperty('--accent-text-color', submitButtonColor);
+                root.style.setProperty('--accent-border-color', submitButtonColor + '4D'); // Add transparency
+                
+                // Also set text color directly on elements as fallback
+                document.body.style.color = '#1a202c';
+                const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span, input, textarea, label, button');
+                console.log('Config theme detection - Found text elements:', textElements.length);
+                textElements.forEach(el => {
+                    if (!el.classList.contains('config-link')) {
+                        el.style.color = '#1a202c';
+                    }
+                });
+            }
+        } else {
+            console.log('Config theme detection - No RGB match found, using fallback');
+        // Fallback: check if background color is set to black
+        if (bgColor.includes('rgb(0, 0, 0)') || bgColor.includes('rgba(0, 0, 0') || bgColor.includes('black')) {
+            console.log('Config theme detection - Fallback: Black background detected, applying light text');
+            root.style.setProperty('--text-color', '#ffffff');
+            root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
+            root.style.setProperty('--accent-text-color', window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff');
+            root.style.setProperty('--accent-border-color', (window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff') + '66');
+            
+            // Update toggle button colors for dark theme
+            root.style.setProperty('--active', '#ffffff');
+            root.style.setProperty('--inactive', '#ffffff');
+            root.style.setProperty('--pill', 'rgba(255, 255, 255, 0.1)');
+            root.style.setProperty('--pill-border', 'rgba(255, 255, 255, 0.3)');
+            
+            // Add CSS rule to force dark text on light background sections
+            const style = document.createElement('style');
+            style.textContent = `
+                .predefined-api-keys h5,
+                .predefined-api-keys p,
+                .predefined-api-keys span,
+                .predefined-api-keys div,
+                .predefined-api-keys strong,
+                .predefined-api-keys small,
+                .custom-api-keys-section h4,
+                .custom-api-keys-section h5,
+                .custom-api-keys-section p,
+                .custom-api-keys-section span,
+                .custom-api-keys-section div,
+                .custom-api-keys-section strong,
+                .custom-api-keys-section small,
+                .modern-key-btn,
+                .predefined-key-btn {
+                    color: #1a202c !important;
+                }
+                
+                /* More specific targeting for stubborn elements */
+                .custom-api-keys-section h4[style*="color"],
+                .predefined-api-keys h5[style*="color"],
+                .predefined-api-keys p[style*="color"],
+                .custom-api-keys-section p[style*="color"] {
+                    color: #1a202c !important;
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // Also add a delayed application to catch any dynamically loaded content
+            setTimeout(() => {
+                const stubbornElements = document.querySelectorAll('.custom-api-keys-section h4, .predefined-api-keys h5, .predefined-api-keys p, .custom-api-keys-section p');
+                stubbornElements.forEach(el => {
+                    el.style.setProperty('color', '#1a202c', 'important');
+                });
+            }, 100);
+            
+            // Add an even more aggressive CSS rule that targets everything
+            const aggressiveStyle = document.createElement('style');
+            aggressiveStyle.textContent = `
+                .predefined-api-keys *,
+                .custom-api-keys-section *,
+                .backend-files-tab *,
+                .tab-content *,
+                .code-note * {
+                    color: #1a202c !important;
+                }
+            `;
+            document.head.appendChild(aggressiveStyle);
+            
+            // Force apply to all elements in these sections
+            setTimeout(() => {
+                const allElements = document.querySelectorAll('.predefined-api-keys *, .custom-api-keys-section *, .backend-files-tab *, .tab-content *, .code-note *');
+                console.log('Config theme detection - Fallback: Found all elements in API sections:', allElements.length);
+                allElements.forEach(el => {
+                    el.style.setProperty('color', '#1a202c', 'important');
+                });
+            }, 200);
+            
+            // Also set text color directly on elements as fallback
+            document.body.style.color = '#ffffff';
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span, label, button');
+            console.log('Config theme detection - Fallback: Found text elements:', textElements.length);
+            textElements.forEach(el => {
+                if (!el.classList.contains('config-link')) {
+                    el.style.color = '#ffffff';
+                }
+            });
+            
+            // Keep input fields and textareas with dark text for readability
+            const inputElements = document.querySelectorAll('input, textarea');
+            console.log('Config theme detection - Fallback: Found input elements:', inputElements.length);
+            inputElements.forEach(el => {
+                el.style.color = '#1a202c'; // Dark text for inputs
+                el.style.backgroundColor = 'rgba(255, 255, 255, 0.9)'; // Light background for inputs
+            });
+            
+            // Handle predefined API key buttons - they have light backgrounds so need dark text
+            const predefinedKeyButtons = document.querySelectorAll('.predefined-key-btn, .modern-key-btn');
+            console.log('Config theme detection - Fallback: Found predefined API key buttons:', predefinedKeyButtons.length);
+            predefinedKeyButtons.forEach(el => {
+                el.style.color = '#1a202c'; // Dark text for light background buttons
+            });
+            
+            // Handle custom API key sections - they have light backgrounds so need dark text
+            const customApiSections = document.querySelectorAll('.custom-api-keys-section, .predefined-api-keys');
+            console.log('Config theme detection - Fallback: Found custom API sections:', customApiSections.length);
+            customApiSections.forEach(section => {
+                // Set dark text for all text elements within these sections
+                const textElements = section.querySelectorAll('h4, h5, h6, p, span, div, strong, small');
+                textElements.forEach(el => {
+                    el.style.color = '#1a202c !important'; // Dark text for light background sections with !important
+                });
+            });
+            
+            // Specifically target the "Common Publisher API Keys" heading and other predefined elements
+            const predefinedHeadings = document.querySelectorAll('.predefined-api-keys h5, .predefined-api-keys p');
+            console.log('Config theme detection - Fallback: Found predefined headings:', predefinedHeadings.length);
+            predefinedHeadings.forEach(el => {
+                el.style.color = '#1a202c !important'; // Force dark text with !important
+            });
+            
+            // Target all elements with inline color styles that might be overriding our theme
+            const allElementsWithInlineStyles = document.querySelectorAll('[style*="color"]');
+            console.log('Config theme detection - Fallback: Found elements with inline color styles:', allElementsWithInlineStyles.length);
+            allElementsWithInlineStyles.forEach(el => {
+                // Check if this element is within a light background section
+                const isInLightSection = el.closest('.predefined-api-keys, .custom-api-keys-section, .modern-key-btn, .predefined-key-btn');
+                if (isInLightSection) {
+                    el.style.color = '#1a202c !important'; // Dark text for light background sections
+                }
+            });
+            
+            // Handle custom API key form elements
+            const customApiFormElements = document.querySelectorAll('#custom_key_name, #custom_key_value, .custom-api-keys-section input, .custom-api-keys-section label');
+            console.log('Config theme detection - Fallback: Found custom API form elements:', customApiFormElements.length);
+            customApiFormElements.forEach(el => {
+                el.style.color = '#1a202c'; // Dark text for form elements
+            });
+        } else {
+            console.log('Config theme detection - Fallback: No black background detected');
         }
+    }
     }
 }
 
@@ -253,10 +709,70 @@ function applySiteBranding() {
         
         // Set background color
         const backgroundColor = window.env?.FRONTEND_FLOW?.STYLES?.BACKGROUND_COLOR || '#f0f8ff';
-        document.body.style.backgroundColor = backgroundColor;
+        console.log('Config background setting - Setting background to:', backgroundColor);
         
-        // Update glass element colors
+        // Force override any existing background colors with !important via CSS FIRST
+        const style = document.createElement('style');
+        style.textContent = `
+            html { 
+                background-color: ${backgroundColor} !important; 
+                background: ${backgroundColor} !important;
+            }
+            body { 
+                background-color: ${backgroundColor} !important; 
+                background: ${backgroundColor} !important;
+            }
+            .container { 
+                background-color: ${backgroundColor} !important; 
+                background: ${backgroundColor} !important;
+            }
+            .config-content { 
+                background-color: ${backgroundColor} !important; 
+                background: ${backgroundColor} !important;
+            }
+            .tab-content { 
+                background-color: ${backgroundColor} !important; 
+                background: ${backgroundColor} !important;
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Also set via JavaScript
+        document.documentElement.style.backgroundColor = backgroundColor;
+        document.body.style.backgroundColor = backgroundColor;
+        document.documentElement.style.setProperty('--background-color', backgroundColor);
+        
+        // Apply background color to all major containers
+        const containers = document.querySelectorAll('.container, .config-content, .tab-content, .config-section');
+        containers.forEach(container => {
+            container.style.backgroundColor = backgroundColor;
+            container.style.background = backgroundColor;
+        });
+        
+        // Update glass element colors with longer delay to ensure background is fully applied
+        setTimeout(() => {
+            console.log('Config background setting - Calling updateGlassElementColors after delay');
+            
+            // Force refresh the background color one more time before theme detection
+            const currentBgColor = window.env?.FRONTEND_FLOW?.STYLES?.BACKGROUND_COLOR;
+            if (currentBgColor) {
+                // Apply to all major elements
+                document.documentElement.style.backgroundColor = currentBgColor;
+                document.body.style.backgroundColor = currentBgColor;
+                
+                // Apply to all containers
+                const allContainers = document.querySelectorAll('.container, .config-content, .tab-content, .config-section, .save-state-section, .load-state-section, .delete-state-section');
+                allContainers.forEach(container => {
+                    container.style.backgroundColor = currentBgColor;
+                    container.style.background = currentBgColor;
+                });
+                
+                console.log('Config background setting - Force refreshed background to:', currentBgColor);
+                console.log('Config background setting - Applied to', allContainers.length, 'containers');
+            }
+            
         updateGlassElementColors();
+        }, 500);
         
         // Set logo
         const logoElement = document.getElementById('site-logo');
