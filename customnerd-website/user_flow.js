@@ -15,8 +15,8 @@ const referenceSection = window.env.USER_FLOW.reference_section;
  */
 function generateSearchStrategyHTML(question) {
   let html = `
-    <h3 style="font-size: 24px; margin-bottom: 20px;">Choose an article search strategy:</h3>
-    <h4 style="font-size: 18px; margin-bottom: 15px;">Choose all that apply:</h4>
+    <h3>Choose an article search strategy:</h3>
+    <h4>Choose all that apply:</h4>
   `;
   
   // Add each search strategy
@@ -24,13 +24,13 @@ function generateSearchStrategyHTML(question) {
     if (!strategy.visible) return;
 
     html += `
-      <div style="margin-bottom: 20px;">
-        <input type="checkbox" id="${strategy.id}" name="search-strategy" style="transform: scale(1.2);" ${strategy.defaultChecked ? 'checked' : ''}>
-        <label for="${strategy.id}" style="font-size: 16px; margin-left: 10px;">${strategy.label}</label>
+      <div class="strategy-option">
+        <div class="strategy-checkbox">
+          <input type="checkbox" id="${strategy.id}" name="search-strategy" ${strategy.defaultChecked ? 'checked' : ''}>
+        </div>
+        <label for="${strategy.id}" class="strategy-label">${strategy.label}</label>
         ${strategy.tooltip ? `
-          <span class="tooltip" data-tooltip="${strategy.tooltip}" 
-              style="font-size: 16px; margin-left: 10px; border: 1px solid black; border-radius: 50%; 
-              display: inline-block; width: 20px; height: 20px; text-align: center; line-height: 20px;">?</span>
+          <span class="strategy-tooltip" data-tooltip="${strategy.tooltip}">?</span>
         ` : ''}
       </div>
     `;
@@ -39,18 +39,11 @@ function generateSearchStrategyHTML(question) {
     if (strategy.type === 'file-upload') {
       html += `
         <div id="${strategy.id}-area" style="display: none; margin-bottom: 20px;">
-          <p style="font-size: 14px; margin-bottom: 10px;">(Only PDF files allowed)</p>
+          <p style="font-size: 14px; margin-bottom: 10px; color: var(--text-color, #1a202c); opacity: 0.8;">(Only PDF files allowed)</p>
           <input type="file" id="${strategy.id}-file-input" accept="${strategy.accept}" style="display: none;" ${strategy.multiple ? 'multiple' : ''}>
           <div style="display: flex; justify-content: center; align-items: flex-start; gap: 24px; margin-top: 16px;">
-            <div id="${strategy.id}-drop-area" 
-                style="width: 280px; height: 180px; border: 2px dashed #007bff; border-radius: 16px;
-                display: flex; flex-direction: column; align-items: center; justify-content: center; 
-                box-sizing: border-box; background-color: #f8fafc;
-                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; position: relative;
-                overflow: hidden;">
-                <div style="width: 48px; height: 48px; background-color: #007bff;
-                    border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;
-                    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);">
+            <div id="${strategy.id}-drop-area" class="file-upload-area" style="width: 280px; height: 180px;">
+                <div class="file-upload-icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="color: white;">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         <polyline points="14,2 14,8 20,8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -59,26 +52,24 @@ function generateSearchStrategyHTML(question) {
                         <polyline points="10,9 9,9 8,9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </div>
-                <button type="button" onclick="document.getElementById('${strategy.id}-file-input').click()" 
-                    style="background-color: #007bff; color: white; 
-                    border: none; border-radius: 12px; padding: 12px 24px; font-size: 14px; font-weight: 600;
-                    cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
-                    margin-bottom: 8px; letter-spacing: 0.5px;">
+                <button type="button" onclick="document.getElementById('${strategy.id}-file-input').click()" class="file-upload-button">
                     Choose Files
                 </button>
-                <p style="margin: 0; color: #888; font-size: 13px; font-weight: 500;">or drag & drop here</p>
+                <p style="margin: 0; color: var(--text-color, #1a202c); font-size: 13px; font-weight: 500; opacity: 0.8;">or drag & drop here</p>
             </div>
             <div id="${strategy.id}-file-list" 
                 style="display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; 
                 gap: 12px; max-width: 400px; max-height: 180px; overflow-y: auto; padding: 8px;
-                background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;"></div>
+                background: transparent; backdrop-filter: blur(20px); border-radius: 12px; 
+                border: 1px solid var(--border-color, rgba(255, 255, 255, 0.2));
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3);"></div>
           </div>
         </div>
       `;
     } else if (strategy.type === 'text-input') {
       html += `
         <div id="${strategy.id}-input-container" style="display: none; margin-top: 10px;">
-          <input type="text" id="${strategy.id}-input" placeholder="${strategy.tooltip}" style="width: 100%;">
+          <input type="text" id="${strategy.id}-input" placeholder="${strategy.tooltip}" class="strategy-text-input">
         </div>
       `;
     }
@@ -87,57 +78,10 @@ function generateSearchStrategyHTML(question) {
   // Add submit button
   html += `
     <div style="display: flex; justify-content: center; margin-top: 20px;">
-      <button id="confirm-submit" class="button-style">Submit</button>
+      <button id="confirm-submit" class="search-strategy-submit">Submit</button>
     </div>
   `;
 
-  // Add styles
-  html += `
-    <style>
-      .button-style {
-        width: 300px;
-        height: 50px;
-        background-color: #007bff;
-        color: #fff;
-        border: none;
-        border-radius: 10px;
-        cursor: pointer;
-        font-size: 16px;
-        font-weight: bold;
-        transition: background-color 0.3s ease;
-      }
-      .button-style:hover {
-        background-color: #0056b3;
-      }
-      .tooltip {
-        position: relative;
-        cursor: pointer;
-      }
-      .tooltip::after {
-        content: attr(data-tooltip);
-        position: absolute;
-        bottom: 125%;
-        left: 50%;
-        transform: translateX(-50%);
-        background-color: rgba(128, 128, 128, 0.9);
-        color: #fff;
-        padding: 5px 10px;
-        border-radius: 4px;
-        width: 500px;
-        display: block;
-        white-space: pre-wrap;
-        word-wrap: break-word;
-        opacity: 0;
-        visibility: hidden;
-        transition: opacity 0.3s, visibility 0.3s;
-        z-index: 1000;
-      }
-      .tooltip:hover::after {
-        opacity: 1;
-        visibility: visible;
-      }
-    </style>
-  `;
 
   return html;
 }
@@ -172,6 +116,13 @@ function setupSearchStrategyEventListeners(question) {
 
   // Submit button event listener
   document.getElementById('confirm-submit').addEventListener('click', async () => {
+    // Trigger submit animation
+    const submitButton = document.getElementById('confirm-submit');
+    submitButton.classList.add('submitting');
+    setTimeout(() => {
+      submitButton.classList.remove('submitting');
+    }, 600);
+    
     handleProcessQuery(question);
   });
 
@@ -197,19 +148,22 @@ function setupFileUploadHandlers() {
     dropArea.addEventListener('dragover', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      dropArea.style.backgroundColor = '#f0f0f0';
+      dropArea.style.borderColor = 'var(--accent-text-color, #007bff)';
+      dropArea.style.boxShadow = '0 8px 24px rgba(0, 123, 255, 0.2), 0 0 0 1px var(--accent-text-color, #007bff), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
     });
 
     dropArea.addEventListener('dragleave', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      dropArea.style.backgroundColor = '';
+      dropArea.style.borderColor = 'var(--accent-border-color, rgba(0, 123, 255, 0.3))';
+      dropArea.style.boxShadow = '0 4px 16px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
     });
 
     dropArea.addEventListener('drop', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      dropArea.style.backgroundColor = '';
+      dropArea.style.borderColor = 'var(--accent-border-color, rgba(0, 123, 255, 0.3))';
+      dropArea.style.boxShadow = '0 4px 16px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
       handleFileSelect(e, strategy, fileList);
     });
   });
@@ -228,19 +182,38 @@ function handleFileSelect(e, strategy, fileList) {
       const fileElement = document.createElement('div');
       fileElement.className = 'pdf-file';
       fileElement.style.margin = '5px';
-      fileElement.style.padding = '5px';
+      fileElement.style.padding = '8px 12px';
       fileElement.style.display = 'flex';
       fileElement.style.alignItems = 'center';
       fileElement.style.maxWidth = '140px';
+      fileElement.style.background = 'transparent';
+      fileElement.style.backdropFilter = 'blur(20px)';
+      fileElement.style.border = '1px solid var(--border-color, rgba(255, 255, 255, 0.2))';
+      fileElement.style.borderRadius = '8px';
+      fileElement.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+      fileElement.style.transition = 'all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
       fileElement.innerHTML = `
-        <i class="fas fa-file-pdf" style="color: #E4F8AC; margin-right: 5px;"></i>
-        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 5px;">${file.name}</span>
-        <span class="delete-file" style="margin-left: auto; cursor: pointer;">
-          <i class="fas fa-trash" style="color: red; transition: color 0.3s;"></i>
+        <i class="fas fa-file-pdf" style="color: #dc3545; margin-right: 8px; font-size: 16px;"></i>
+        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 8px; color: var(--text-color, #1a202c); font-size: 13px; font-weight: 500;">${file.name}</span>
+        <span class="delete-file" style="margin-left: auto; cursor: pointer; padding: 4px; border-radius: 4px; transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);">
+          <i class="fas fa-trash" style="color: #dc3545; font-size: 12px;"></i>
         </span>
       `;
       fileElement.file = file;
       fileList.appendChild(fileElement);
+
+      // Add hover effects
+      fileElement.addEventListener('mouseenter', () => {
+        fileElement.style.transform = 'translateY(-2px)';
+        fileElement.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+        fileElement.style.borderColor = 'var(--accent-border-color, rgba(0, 123, 255, 0.4))';
+      });
+      
+      fileElement.addEventListener('mouseleave', () => {
+        fileElement.style.transform = 'translateY(0)';
+        fileElement.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+        fileElement.style.borderColor = 'var(--border-color, rgba(255, 255, 255, 0.2))';
+      });
 
       fileElement.querySelector('.delete-file').addEventListener('click', () => {
         fileList.removeChild(fileElement);

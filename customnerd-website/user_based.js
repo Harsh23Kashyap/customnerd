@@ -90,6 +90,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (submitButton) {
         submitButton.style.backgroundColor = window.env.FRONTEND_FLOW.STYLES.SUBMIT_BUTTON_BG;
     }
+    
+    // Update glass element colors based on new background
+    if (typeof updateGlassElementColors === 'function') {
+        updateGlassElementColors();
+    }
 
     // Load Example Questions
     // let exampleQuestionsContainer = document.getElementById("example-questions");

@@ -751,14 +751,68 @@ const getAnswer = async (question) => {
 };
 
 /**
+ * Detects background color and sets appropriate text colors for glass elements
+ */
+function updateGlassElementColors() {
+    const bodyBgColor = window.getComputedStyle(document.body).backgroundColor;
+    const root = document.documentElement;
+    
+    // Parse RGB values from computed style
+    const rgbMatch = bodyBgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+    if (rgbMatch) {
+        const r = parseInt(rgbMatch[1]);
+        const g = parseInt(rgbMatch[2]);
+        const b = parseInt(rgbMatch[3]);
+        
+        // Calculate luminance to determine if background is dark or light
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        
+        // Get submit button color from user_env.js
+        const submitButtonColor = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
+        
+        if (luminance < 0.5) {
+            // Dark background - use light colors
+            root.style.setProperty('--text-color', '#ffffff');
+            root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
+            root.style.setProperty('--accent-text-color', submitButtonColor);
+            root.style.setProperty('--accent-border-color', submitButtonColor + '66'); // Add transparency
+        } else {
+            // Light background - use dark colors
+            root.style.setProperty('--text-color', '#1a202c');
+            root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.2)');
+            root.style.setProperty('--accent-text-color', submitButtonColor);
+            root.style.setProperty('--accent-border-color', submitButtonColor + '4D'); // Add transparency
+        }
+    }
+}
+
+/**
+ * Triggers the smooth color change animation for the submit button
+ */
+function triggerSubmitAnimation() {
+    const submitButton = document.getElementById('submit');
+    
+    // Add smooth color change animation
+    submitButton.classList.add('submitting');
+    
+    // Remove animation class after animation completes
+    setTimeout(() => {
+        submitButton.classList.remove('submitting');
+        submitButton.style.backgroundColor = "#ccc";  // Grey out button
+        submitButton.style.cursor = "not-allowed";
+    }, 600);
+}
+
+/**
  * Handles the click event of the submit button.
  * 
  * @returns {Promise<void>} A Promise that resolves when the function completes.
  */
 document.getElementById('submit').addEventListener('click', async () => {
     const submitButton = document.getElementById('submit');
-    submitButton.style.backgroundColor = "#ccc";  // Grey out button
-    submitButton.style.cursor = "not-allowed";
+    
+    // Trigger smooth color change animation
+    triggerSubmitAnimation();
 
     const question = document.getElementById('question').value.trim();
     console.log("question: " + question);
@@ -977,24 +1031,19 @@ function renderSimilarSuggestions(items, originalQuestion) {
  * Show search strategy selection (PMID, PDF, PubMed)
  */
 function displaySearchStrategy(question) {
-    // Remove existing confirmation container if any
-    const existingContainer = document.getElementById('confirmation-container');
+    // Remove existing search strategy container if any
+    const existingContainer = document.getElementById('search-strategy-container');
     if (existingContainer) existingContainer.remove();
 
-    const confirmationContainer = document.createElement('div');
-    confirmationContainer.id = 'confirmation-container';
-    confirmationContainer.style.padding = '40px';
-    confirmationContainer.style.border = '1px solid #ccc';
-    confirmationContainer.style.marginTop = '30px';
-    confirmationContainer.style.backgroundColor = 'white';
-    confirmationContainer.style.width = '80%';
-    confirmationContainer.style.maxWidth = '800px';
-    confirmationContainer.style.margin = '30px auto';
+    // Create search strategy container directly
+    const searchStrategyContainer = document.createElement('div');
+    searchStrategyContainer.id = 'search-strategy-container';
+    searchStrategyContainer.className = 'search-strategy-container';
 
     // Use the generateSearchStrategyHTML function from user_flow.js
-    confirmationContainer.innerHTML = window.generateSearchStrategyHTML(question);
+    searchStrategyContainer.innerHTML = window.generateSearchStrategyHTML(question);
 
-    document.getElementById('container').appendChild(confirmationContainer);
+    document.getElementById('container').appendChild(searchStrategyContainer);
 
     // Set up event listeners using the function from user_flow.js
     window.setupSearchStrategyEventListeners(question);
@@ -1008,7 +1057,7 @@ async function handleProcessQuery(question) {
     console.log("Processing query with selected search options...");
 
     // Hide search strategy selection
-    document.getElementById('confirmation-container').style.display = 'none';
+    document.getElementById('search-strategy-container').style.display = 'none';
 
     // Show results section
     const resultsElement = document.getElementById('results');
@@ -1102,6 +1151,9 @@ document.getElementById('generate-pdf-button').addEventListener('click', async(e
     const originalHTML = button.innerHTML;
     
     try {
+        // Trigger download animation
+        button.classList.add('downloading');
+        
         // Show loading state
         button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
         button.disabled = true;
@@ -1114,7 +1166,8 @@ document.getElementById('generate-pdf-button').addEventListener('click', async(e
         setTimeout(() => {
             button.innerHTML = originalHTML;
             button.disabled = false;
-            button.style.backgroundColor = '#1e7e34';
+            button.style.backgroundColor = '';
+            button.classList.remove('downloading');
         }, 2000);
         
     } catch (error) {
@@ -1126,7 +1179,8 @@ document.getElementById('generate-pdf-button').addEventListener('click', async(e
         setTimeout(() => {
             button.innerHTML = originalHTML;
             button.disabled = false;
-            button.style.backgroundColor = '#1e7e34';
+            button.style.backgroundColor = '';
+            button.classList.remove('downloading');
         }, 3000);
     }
 });
@@ -1145,10 +1199,154 @@ document.getElementById('question').addEventListener('keydown', (event) => {
     }
 });
 
+// Resize functionality for answer and references sections
+let isResizing = false;
+let startY = 0;
+let startHeight = 0;
+let minHeight = 200; // Minimum height for the sections
+let maxHeight = 800; // Maximum height for the sections
+
+function initializeResizeHandle() {
+    const resizeHandle = document.getElementById('resize-handle');
+    const output = document.getElementById('output');
+    const references = document.getElementById('references');
+    const siteLogo = document.getElementById('site-logo');
+    
+    if (!resizeHandle || !output || !references) return;
+    
+    // Set initial height
+    const initialHeight = 600;
+    output.style.height = `${initialHeight}px`;
+    references.style.height = `${initialHeight}px`;
+    
+    resizeHandle.addEventListener('mousedown', function(e) {
+        isResizing = true;
+        startY = e.clientY;
+        startHeight = parseInt(output.style.height) || initialHeight;
+        
+        // Reset container height to allow proper expansion
+        const container = document.getElementById('container');
+        if (container) {
+            container.style.minHeight = 'calc(100vh - 40px)';
+        }
+        
+        document.body.style.cursor = 'ns-resize';
+        document.body.style.userSelect = 'none';
+        
+        e.preventDefault();
+    });
+    
+    document.addEventListener('mousemove', function(e) {
+        if (!isResizing) return;
+        
+        const deltaY = e.clientY - startY; // Positive because dragging down increases height
+        let newHeight = startHeight + deltaY;
+        
+        // Constrain height within limits
+        newHeight = Math.max(minHeight, Math.min(maxHeight, newHeight));
+        
+        // Update both sections
+        output.style.height = `${newHeight}px`;
+        references.style.height = `${newHeight}px`;
+        
+        // Ensure the page expands to accommodate the larger content
+        const container = document.getElementById('container');
+        if (container) {
+            // Calculate the new minimum height needed
+            const currentHeight = Math.max(newHeight, 600); // Use the new height or minimum
+            const additionalHeight = currentHeight - 600; // Extra height beyond default
+            container.style.minHeight = `calc(100vh + ${additionalHeight}px)`;
+        }
+        
+        // Handle logo visibility based on height - subtle big tech style
+        if (siteLogo) {
+            const logoRect = siteLogo.getBoundingClientRect();
+            const resultsRect = document.getElementById('results').getBoundingClientRect();
+            
+            // Subtle opacity changes for smooth blending
+            if (resultsRect.top - logoRect.bottom < 50) {
+                siteLogo.style.opacity = '0.2';
+                siteLogo.style.transform = 'scale(0.95)';
+            } else if (resultsRect.top - logoRect.bottom < 100) {
+                siteLogo.style.opacity = '0.4';
+                siteLogo.style.transform = 'scale(0.98)';
+            } else {
+                siteLogo.style.opacity = '0.85'; // Back to default subtle opacity
+                siteLogo.style.transform = 'scale(1)';
+            }
+        }
+    });
+    
+    document.addEventListener('mouseup', function() {
+        if (isResizing) {
+            isResizing = false;
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+        }
+    });
+    
+    // Prevent text selection while dragging
+    resizeHandle.addEventListener('selectstart', function(e) {
+        e.preventDefault();
+    });
+}
+
+/**
+ * Handles smooth page transitions for navigation links
+ */
+function handleNavigationTransition(event) {
+    const link = event.currentTarget;
+    const href = link.getAttribute('href');
+    
+    // Only handle internal links
+    if (href && (href.endsWith('.html') || href === 'index.html' || href === '/')) {
+        event.preventDefault();
+        
+        // Add loading animation to the clicked link
+        link.classList.add('nav-loading');
+        
+        // Add fade out effect to current page
+        document.body.classList.add('page-exit');
+        
+        // Navigate after fade out completes
+        setTimeout(() => {
+            window.location.href = href;
+        }, 300);
+    }
+}
+
+/**
+ * Initialize page transition effects
+ */
+function initializePageTransitions() {
+    // Add transition class to body on page load
+    document.body.classList.add('page-transition');
+    
+    // Remove transition class after page loads
+    setTimeout(() => {
+        document.body.classList.add('loaded');
+    }, 100);
+    
+    // Add click handlers to navigation links
+    const navLinks = document.querySelectorAll('.toolbar a');
+    navLinks.forEach(link => {
+        link.addEventListener('click', handleNavigationTransition);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const questionInput = document.getElementById('question');
     const submitButton = document.getElementById('submit');
     const exampleQuestions = document.querySelectorAll('.example-question');
+    
+    // Initialize resize handle
+    initializeResizeHandle();
+    
+    // Update glass element colors based on background
+    updateGlassElementColors();
+    
+    // Initialize page transitions
+    initializePageTransitions();
 
     // Initialize submit button disabled state and keep it in sync with input
     const updateSubmitState = () => {

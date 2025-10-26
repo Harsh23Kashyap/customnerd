@@ -20,6 +20,42 @@ function setLogoWithFallback(logoElement, primaryLogoPath, altText) {
 }
 
 /**
+ * Detects background color and sets appropriate text colors for glass elements
+ */
+function updateGlassElementColors() {
+    const bodyBgColor = window.getComputedStyle(document.body).backgroundColor;
+    const root = document.documentElement;
+    
+    // Parse RGB values from computed style
+    const rgbMatch = bodyBgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+    if (rgbMatch) {
+        const r = parseInt(rgbMatch[1]);
+        const g = parseInt(rgbMatch[2]);
+        const b = parseInt(rgbMatch[3]);
+        
+        // Calculate luminance to determine if background is dark or light
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        
+        // Get submit button color from user_env.js
+        const submitButtonColor = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
+        
+        if (luminance < 0.5) {
+            // Dark background - use light colors
+            root.style.setProperty('--text-color', '#ffffff');
+            root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
+            root.style.setProperty('--accent-text-color', submitButtonColor);
+            root.style.setProperty('--accent-border-color', submitButtonColor + '66'); // Add transparency
+        } else {
+            // Light background - use dark colors
+            root.style.setProperty('--text-color', '#1a202c');
+            root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.2)');
+            root.style.setProperty('--accent-text-color', submitButtonColor);
+            root.style.setProperty('--accent-border-color', submitButtonColor + '4D'); // Add transparency
+        }
+    }
+}
+
+/**
  * Apply site branding and styling from user_env.js configuration
  * This ensures consistent styling with the main site
  */
@@ -57,23 +93,8 @@ function applySiteBranding() {
         redirectButton.style.backgroundColor = window.env.FRONTEND_FLOW.STYLES.SUBMIT_BUTTON_BG;
     }
 
-    // Update toolbar link styles to match site theme
-    let toolbarLinks = document.querySelectorAll('.toolbar a');
-    toolbarLinks.forEach(link => {
-        link.style.borderColor = window.env.FRONTEND_FLOW.STYLES.SUBMIT_BUTTON_BG;
-    });
-
-    // Apply hover effects for toolbar links that match the site theme
-    toolbarLinks.forEach(link => {
-        link.addEventListener('mouseenter', function() {
-            this.style.backgroundColor = window.env.FRONTEND_FLOW.STYLES.SUBMIT_BUTTON_BG;
-            this.style.color = '#ffffff';
-        });
-        link.addEventListener('mouseleave', function() {
-            this.style.backgroundColor = '#ffffff';
-            this.style.color = '#333';
-        });
-    });
+    // Update glass element colors based on new background
+    updateGlassElementColors();
 }
 
 /**
@@ -288,6 +309,47 @@ function extractCitationNumber(citation) {
 
 
 /**
+ * Initialize page transitions and modern interactions
+ */
+function initializePageTransitions() {
+    document.body.classList.add('page-transition');
+    setTimeout(() => {
+        document.body.classList.add('loaded');
+    }, 100);
+    
+    // Add navigation link transitions
+    const navLinks = document.querySelectorAll('.toolbar a');
+    navLinks.forEach(link => {
+        link.addEventListener('click', function(event) {
+            const href = this.getAttribute('href');
+            if (href && (href.endsWith('.html') || href === 'index.html' || href === '/')) {
+                event.preventDefault();
+                this.classList.add('nav-loading');
+                document.body.classList.add('page-exit');
+                setTimeout(() => {
+                    window.location.href = href;
+                }, 300);
+            }
+        });
+    });
+}
+
+/**
+ * Add modern button animations
+ */
+function addButtonAnimations() {
+    const redirectButton = document.getElementById('redirect-button');
+    if (redirectButton) {
+        redirectButton.addEventListener('click', function() {
+            this.classList.add('clicking');
+            setTimeout(() => {
+                this.classList.remove('clicking');
+            }, 200);
+        });
+    }
+}
+
+/**
  * Executes when the window has finished loading.
  * Calls the functions to load reference content and set up the redirect button.
  *
@@ -297,5 +359,7 @@ window.onload = () => {
     applySiteBranding(); // Apply branding on load
     loadReferenceContent();
     setupRedirectButton();
+    initializePageTransitions();
+    addButtonAnimations();
 };
 

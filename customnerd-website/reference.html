@@ -4,42 +4,41 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reference</title>
+    
+    <!-- Stylesheets -->
     <link rel="stylesheet" type="text/css" href="reference.css">
-    <style>
-        .toolbar {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-        }
-        .toolbar a {
-            margin-left: 15px;
-            text-decoration: none;
-            color: #333;
-            font-weight: bold;
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
 <body>
+    <!-- Navigation Bar -->
     <div class="toolbar">
-        <a href="index.html">Home</a>
-        <a href="about.html">About</a>
-        <a href="contact.html">Contact</a>
+        <a href="index.html"><i class="fas fa-home"></i> Home</a>
+        <a href="config.html"><i class="fas fa-cog"></i> Configuration</a>
+        <a href="about.html"><i class="fas fa-info-circle"></i> About</a>
+        <a href="contact.html"><i class="fas fa-envelope"></i> Contact</a>
     </div>
-    <!-- <div id="ownership">
-        <p>Professor Dennis Shasha @ New York University</p>
-        <p>Shela Wu @ New York University</p>
-        <p>Zubair Yacub @ University of Illinois Urbana Champaign</p>
-    </div> -->
+
+    <!-- Main Container -->
     <div id="container">
-        <img alt="Site Logo" class="logo">
+        <!-- Logo -->
+        <a href="index.html"><img id="site-logo" class="logo"></a>
+        
+        <!-- Header Section -->
         <div class="header">
             <h1>Article Analysis</h1>
             <div class="button-container">
-                <button id="redirect-button">Read Article</button>
+                <button id="redirect-button">
+                    <i class="fas fa-external-link-alt"></i> Read Article
+                </button>
             </div>
         </div>
+        
+        <!-- Reference Content -->
         <div id="reference-content"></div>
     </div>
+    
+    <!-- Scripts -->
     <script src="user_env.js"></script>
     <script src="reference.js"></script>
 </body>

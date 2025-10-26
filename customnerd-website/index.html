@@ -12,10 +12,10 @@
 <body>
     <!-- Navigation Bar -->
     <div class="toolbar">
-        <a href="index.html">Home</a>
-        <a href="config.html">Configuration</a>
-        <a href="about.html">About</a>
-        <a href="contact.html">Contact</a>
+        <a href="index.html"><i class="fas fa-home"></i> Home</a>
+        <a href="config.html"><i class="fas fa-cog"></i> Configuration</a>
+        <a href="about.html"><i class="fas fa-info-circle"></i> About</a>
+        <a href="contact.html"><i class="fas fa-envelope"></i> Contact</a>
     </div>
 
     <!-- Main Container -->
@@ -42,11 +42,18 @@
 
         <!-- Answer Output -->
         <div id="results" class="hidden">
-            <div id="output">
-                <textarea readonly placeholder="Answer will load here..."></textarea>
+            <!-- Resize Handle -->
+            <div id="resize-handle" class="resize-handle">
+                <div class="resize-handle-bar"></div>
+                <div class="resize-handle-text">Drag to resize</div>
             </div>
-            <div id="references">
-                <textarea id="references" readonly placeholder="References will appear here..."></textarea>
+            <div class="results-content">
+                <div id="output">
+                    <textarea readonly placeholder="Answer will load here..."></textarea>
+                </div>
+                <div id="references">
+                    <textarea id="references" readonly placeholder="References will appear here..."></textarea>
+                </div>
             </div>
         </div>
 
