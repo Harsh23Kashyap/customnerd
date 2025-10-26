@@ -7,6 +7,8 @@
 
 ![Custom-Nerd Logo](customnerd-website/assets/custom_nerd_default_logo.png)
 
+![Custom-Nerd Homepage Design](customnerd-website/assets/HomePage.png)
+
 Custom-Nerd is a modular, configuration-driven research assistant engine that connects domain-specific data sources with an LLM-powered processing pipeline to collect, filter, and synthesize evidence-based answers (with citations) in real time. It adapts to new domains via configuration—not code changes—using pluggable search integrations, prompt sets, and environment keys.
 
 ## TL;DR
