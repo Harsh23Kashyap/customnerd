@@ -68,7 +68,7 @@ function generateSearchStrategyHTML(question) {
       `;
     } else if (strategy.type === 'text-input') {
       html += `
-        <div id="${strategy.id}-input-container" style="display: none; margin-top: 10px;">
+        <div id="${strategy.id}-input-container" style="display: none; margin-top: 10px; max-width: 450px; margin-left: auto; margin-right: auto;">
           <input type="text" id="${strategy.id}-input" placeholder="${strategy.tooltip}" class="strategy-text-input">
         </div>
       `;

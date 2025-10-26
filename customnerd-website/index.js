@@ -13,8 +13,6 @@ To find a local expert near you, use this website: https://www.eatright.org/find
  * @throws {Error} If the network response is not ok.
  */
 async function check_valid(userQuery) {
-    console.log(baseURL)
-    console.log("Checking valid");
     try {
         const response = await fetch(`${baseURL}/check_valid/${userQuery}`, {
             method: 'GET',
@@ -28,7 +26,6 @@ async function check_valid(userQuery) {
             throw new Error('Network response was not ok');
         }
         const result = await response.json();
-        console.log('Check if valid response:', result);
         return result;
     } catch (error) {
         console.error('Error in query_generation:', error);
@@ -75,7 +72,6 @@ const generate = async (question) => {
  * @throws {Error} If the network response is not ok.
  */
 const get_sim = async (question) => {
-    console.log("Getting Sim")
     try {
         const queryUrl = `${baseURL}/db_sim_search/${encodeURIComponent(question)}`;
         const response = await fetch(queryUrl, {
@@ -564,8 +560,6 @@ const generatePDF = () => {
         // Save the PDF
         doc.save(filename);
         
-        console.log('PDF generated successfully:', filename);
-        
     } catch (error) {
         console.error('Error generating PDF:', error);
         alert('Error generating PDF. Please try again.');
@@ -600,12 +594,10 @@ async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubme
             answerElement.innerText += `Got session_id: ${sessionId}\nAnalyzing the user question...\n`;
             const eventSource = new EventSource(`${baseURL}/sse?session_id=${sessionId}`);
             eventSource.onmessage = (event) => {
-                const data = JSON.parse(event.data);                   
-                console.log("data: " + data);
+                const data = JSON.parse(event.data);
                 if (data.update) {
                     answerElement.innerText += `${data.update}\n`;
                     if (data.update.end_output) {
-                        console.log("Storing the generated answer...");
                         localStorage.setItem('generatedAnswer', JSON.stringify(data.update)); // Store answer
                         eventSource.close();
                         resolve();
@@ -635,7 +627,6 @@ async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubme
  * @return {Promise<string>} The answer.
  */
 const getAnswer = async (question) => {
-    console.log("getting answer");
     // **Check if an answer was already generated and stored**
     const storedAnswer = localStorage.getItem('generatedAnswer');
     if (storedAnswer) {
@@ -693,10 +684,6 @@ const getAnswer = async (question) => {
         
         // If no meaningful references found, set referencesContent to indicate no references
         if (!hasActualReferences) {
-            if (referencesContent) {
-                // Log what we removed for debugging
-                console.log("Removed reference section (no actual references found):", referencesContent);
-            }
             referencesContent = "No references to be shown.";
         }
         
@@ -815,7 +802,6 @@ document.getElementById('submit').addEventListener('click', async () => {
     triggerSubmitAnimation();
 
     const question = document.getElementById('question').value.trim();
-    console.log("question: " + question);
 
     const answerElement = document.getElementById('output');
     const referencesElement = document.getElementById('references');
@@ -1054,8 +1040,6 @@ function displaySearchStrategy(question) {
  * Process the query after selecting the search strategy
  */
 async function handleProcessQuery(question) {
-    console.log("Processing query with selected search options...");
-
     // Hide search strategy selection
     document.getElementById('search-strategy-container').style.display = 'none';
 
@@ -1101,11 +1085,9 @@ async function handleProcessQuery(question) {
         await runGeneration(question, uploadArticles, insertPMIDs, searchPubmed, pmids, pdfFiles);
 
         // Fetch the answer
-        console.log("Fetching the answer...");
         const answer = await getAnswer(question);
 
         if (answer) {
-            console.log("Retrieved Answer:", answer);
 
             // **Update the UI with the answer**
             resultsElement.classList.remove('hidden');

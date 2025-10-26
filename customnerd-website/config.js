@@ -10,6 +10,298 @@ let initialBackendFilesConfig;  // Variable to store the initial backend files c
 let hardBackupPrompts;  // Variable to store the hard backup prompts
 let customApiKeys = [];  // Array to store custom API keys
 
+// Dynamic Color Detection and Page Transitions
+function updateGlassElementColors() {
+    const body = document.body;
+    const computedStyle = window.getComputedStyle(body);
+    const backgroundColor = computedStyle.backgroundColor;
+    
+    // Calculate luminance to determine if background is light or dark
+    const rgb = backgroundColor.match(/\d+/g);
+    if (rgb && rgb.length >= 3) {
+        const r = parseInt(rgb[0]);
+        const g = parseInt(rgb[1]);
+        const b = parseInt(rgb[2]);
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        
+        // Get submit button color from user_env.js
+        const submitButtonBg = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
+        
+        if (luminance > 0.5) {
+            // Light background
+            document.documentElement.style.setProperty('--text-color', '#1a202c');
+            document.documentElement.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.2)');
+            document.documentElement.style.setProperty('--accent-text-color', submitButtonBg);
+            document.documentElement.style.setProperty('--accent-border-color', submitButtonBg + '40');
+        } else {
+            // Dark background
+            document.documentElement.style.setProperty('--text-color', '#ffffff');
+            document.documentElement.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.1)');
+            document.documentElement.style.setProperty('--accent-text-color', submitButtonBg);
+            document.documentElement.style.setProperty('--accent-border-color', submitButtonBg + '40');
+        }
+    }
+}
+
+// Color validation and formatting
+function validateAndFormatColor(color) {
+    if (!color) return '#007bff'; // Default color
+    
+    // Remove any whitespace
+    color = color.trim();
+    
+    // If it doesn't start with #, add it
+    if (!color.startsWith('#')) {
+        color = '#' + color;
+    }
+    
+    // Validate hex color format
+    const hexPattern = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/;
+    if (!hexPattern.test(color)) {
+        return '#007bff'; // Return default if invalid
+    }
+    
+    return color;
+}
+
+// Validate color format for typing (more lenient)
+function validateColorFormat(color) {
+    if (!color) return { isValid: false, message: 'Color is required' };
+    
+    // Remove any whitespace
+    color = color.trim();
+    
+    // Must start with #
+    if (!color.startsWith('#')) {
+        return { isValid: false, message: 'Color must start with #' };
+    }
+    
+    // Check if it's a valid hex format (3 or 6 characters after #)
+    const hexPattern = /^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/;
+    if (!hexPattern.test(color)) {
+        return { isValid: false, message: 'Invalid hex color format (use #RGB or #RRGGBB)' };
+    }
+    
+    return { isValid: true, message: '' };
+}
+
+// Show error message below input
+function showColorError(input, message) {
+    // Find the input-group container (parent of the input)
+    const inputGroup = input.closest('.input-group');
+    if (!inputGroup) return;
+    
+    // Remove existing error (check both inside input group and after it)
+    const existingError = inputGroup.querySelector('.color-error') || 
+                        inputGroup.nextSibling?.classList?.contains('color-error') ? inputGroup.nextSibling : null;
+    if (existingError) {
+        existingError.remove();
+    }
+    
+    if (message) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'color-error';
+        errorDiv.textContent = message;
+        
+        // Append error after the input group, not inside it
+        inputGroup.parentNode.insertBefore(errorDiv, inputGroup.nextSibling);
+    }
+}
+
+// Initialize color pickers with values from user_env.js
+function initializeColorPickers() {
+    try {
+        // Get colors from user_env.js
+        const backgroundColor = window.env?.FRONTEND_FLOW?.STYLES?.BACKGROUND_COLOR || '#f0f8ff';
+        const submitButtonBg = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
+        
+        // Validate and format colors
+        const validBgColor = validateAndFormatColor(backgroundColor);
+        const validSubmitColor = validateAndFormatColor(submitButtonBg);
+        
+        // Set background color picker (after validation is set up)
+        setTimeout(() => {
+            const bgColorInput = document.getElementById('background_color');
+            const bgColorPicker = document.getElementById('background_color_picker');
+            if (bgColorInput) {
+                bgColorInput.value = validBgColor;
+            }
+            if (bgColorPicker) {
+                bgColorPicker.value = validBgColor;
+            }
+            
+            // Set submit button color picker
+            const submitColorInput = document.getElementById('submit_button_bg');
+            const submitColorPicker = document.getElementById('submit_button_bg_picker');
+            if (submitColorInput) {
+                submitColorInput.value = validSubmitColor;
+            }
+            if (submitColorPicker) {
+                submitColorPicker.value = validSubmitColor;
+            }
+        }, 100);
+        
+        console.log('Color pickers initialized:', { validBgColor, validSubmitColor });
+        
+    } catch (error) {
+        console.error('Error initializing color pickers:', error);
+    }
+}
+
+// Add color picker validation
+function addColorPickerValidation() {
+    // Background color text input validation
+    const bgColorInput = document.getElementById('background_color');
+    const bgColorPicker = document.getElementById('background_color_picker');
+    
+    if (bgColorInput) {
+        // Ensure input starts with #
+        bgColorInput.value = '#';
+        
+        bgColorInput.addEventListener('input', function() {
+            // Prevent deletion of #
+            if (!this.value.startsWith('#')) {
+                this.value = '#' + this.value;
+            }
+            
+            const validation = validateColorFormat(this.value);
+            
+            if (validation.isValid) {
+                showColorError(this, '');
+                // Update the background color immediately
+                document.body.style.backgroundColor = this.value;
+                updateGlassElementColors();
+                // Sync with color picker
+                if (bgColorPicker) {
+                    bgColorPicker.value = this.value;
+                }
+            } else {
+                showColorError(this, validation.message);
+            }
+        });
+        
+        bgColorInput.addEventListener('change', function() {
+            const validatedColor = validateAndFormatColor(this.value);
+            this.value = validatedColor;
+            showColorError(this, '');
+            
+            // Update the background color immediately
+            document.body.style.backgroundColor = validatedColor;
+            updateGlassElementColors();
+            // Sync with color picker
+            if (bgColorPicker) {
+                bgColorPicker.value = validatedColor;
+            }
+        });
+    }
+    
+    // Submit button color text input validation
+    const submitColorInput = document.getElementById('submit_button_bg');
+    const submitColorPicker = document.getElementById('submit_button_bg_picker');
+    
+    if (submitColorInput) {
+        // Ensure input starts with #
+        submitColorInput.value = '#';
+        
+        submitColorInput.addEventListener('input', function() {
+            // Prevent deletion of #
+            if (!this.value.startsWith('#')) {
+                this.value = '#' + this.value;
+            }
+            
+            const validation = validateColorFormat(this.value);
+            
+            if (validation.isValid) {
+                showColorError(this, '');
+                // Update glass element colors to reflect the new submit button color
+                updateGlassElementColors();
+                // Sync with color picker
+                if (submitColorPicker) {
+                    submitColorPicker.value = this.value;
+                }
+            } else {
+                showColorError(this, validation.message);
+            }
+        });
+        
+        submitColorInput.addEventListener('change', function() {
+            const validatedColor = validateAndFormatColor(this.value);
+            this.value = validatedColor;
+            showColorError(this, '');
+            
+            // Update glass element colors to reflect the new submit button color
+            updateGlassElementColors();
+            // Sync with color picker
+            if (submitColorPicker) {
+                submitColorPicker.value = validatedColor;
+            }
+        });
+    }
+}
+
+function applySiteBranding() {
+    try {
+        // Set page title
+        const siteName = window.env?.FRONTEND_FLOW?.SITE_NAME || 'Custom Nerd';
+        document.title = `Configuration — ${siteName}`;
+        
+        // Set favicon
+        const favicon = document.querySelector('link[rel="icon"]') || document.createElement('link');
+        favicon.rel = 'icon';
+        favicon.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚙️</text></svg>';
+        document.head.appendChild(favicon);
+        
+        // Set background color
+        const backgroundColor = window.env?.FRONTEND_FLOW?.STYLES?.BACKGROUND_COLOR || '#f0f8ff';
+        document.body.style.backgroundColor = backgroundColor;
+        
+        // Update glass element colors
+        updateGlassElementColors();
+        
+        // Set logo
+        const logoElement = document.getElementById('site-logo');
+        if (logoElement) {
+            logoElement.src = 'assets/Custom Nerd Logo BGFREE.png';
+            logoElement.alt = 'Custom Nerd Logo';
+        }
+        
+        // Initialize color pickers with values from user_env.js
+        initializeColorPickers();
+        
+    } catch (error) {
+        console.error('Error applying site branding:', error);
+    }
+}
+
+function initializePageTransitions() {
+    // Add page entry animation
+    document.body.classList.add('page-transition');
+    
+    // Add navigation link loading states
+    const navLinks = document.querySelectorAll('.toolbar a');
+    navLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            if (this.href && !this.href.includes('#')) {
+                this.classList.add('nav-loading');
+                document.body.classList.add('page-exit');
+            }
+        });
+    });
+}
+
+function addButtonAnimations() {
+    // Add clicking animation to all buttons
+    const buttons = document.querySelectorAll('button');
+    buttons.forEach(button => {
+        button.addEventListener('click', function() {
+            this.classList.add('clicking');
+            setTimeout(() => {
+                this.classList.remove('clicking');
+            }, 200);
+        });
+    });
+}
+
 // Frontend Configuration Functions
 async function loadConfig() {
     try {
@@ -670,11 +962,15 @@ function createApiKeyElement(key, index, isPredefined) {
     keyElement.className = 'custom-api-key-item';
     keyElement.style.display = 'flex';
     keyElement.style.alignItems = 'center';
-    keyElement.style.marginBottom = '10px';
-    keyElement.style.padding = '10px';
-    keyElement.style.backgroundColor = isPredefined ? '#f8f9fa' : '#f5f5f5';
-    keyElement.style.borderRadius = '4px';
-    keyElement.style.border = isPredefined ? '1px solid #dee2e6' : '1px solid #ccc';
+    keyElement.style.marginBottom = '12px';
+    keyElement.style.padding = '16px 20px';
+    keyElement.style.background = 'rgba(255, 255, 255, 0.08)';
+    keyElement.style.backdropFilter = 'blur(20px)';
+    keyElement.style.borderRadius = '12px';
+    keyElement.style.border = '1px solid rgba(255, 255, 255, 0.15)';
+    keyElement.style.transition = 'all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+    keyElement.style.position = 'relative';
+    keyElement.style.overflow = 'hidden';
     
     const displayName = key.displayName || key.name;
     const keyType = isPredefined ? 'predefined' : 'custom';
@@ -723,7 +1019,7 @@ function createApiKeyElement(key, index, isPredefined) {
     keyElement.innerHTML = `
         <div style="flex: 8;">
             <div style="display: flex; align-items: center; margin-bottom: 5px;">
-                <label style="font-weight: bold; color: ${isPredefined ? '#495057' : '#212529'}; margin-right: 10px;">
+                <label style="font-weight: 600; color: #2d3748; margin-right: 12px; font-size: 15px; letter-spacing: -0.01em;">
                     ${displayName}
                     ${isPredefined ? '<span style="color: #6c757d; font-size: 0.8em; font-weight: normal;"> (Predefined)</span>' : ''}
                 </label>
@@ -734,20 +1030,73 @@ function createApiKeyElement(key, index, isPredefined) {
                     </span>
                 ` : ''}
             </div>
-            <div class="password-input-wrapper">
+            <div class="password-input-wrapper" style="position: relative; width: 100%;">
                 <input type="password" id="custom_key_${index}" value="${key.value || ''}"
                        placeholder="${isPredefined ? 'Enter your ' + displayName : 'Enter your API key'}"
-                       style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
-                <button type="button" class="visibility-toggle" onclick="toggleVisibilityById('custom_key_${index}', this)" aria-label="Show API key">
+                       style="width: 100%; padding: 16px 20px; background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 12px; color: #2d3748; font-size: 14px; transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); box-sizing: border-box;">
+                            <button type="button" class="visibility-toggle" onclick="toggleVisibilityById('custom_key_${index}', this)" aria-label="Show API key" style="position: absolute; right: 12px; top: 50%; transform: translateY(-80%); background: transparent !important; border: none !important; padding: 0 !important; margin: 0 !important; color: #6b7280 !important; cursor: pointer; z-index: 2; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; box-shadow: none !important; outline: none !important; border-radius: 0 !important; transition: none !important;">
                     <i class="fas fa-eye"></i>
                 </button>
             </div>
         </div>
         <button type="button" onclick="removeCustomApiKey(${index})" 
-                style="flex: 1; margin-left: 10px; background-color: #dc3545; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer;">
+                style="flex: 1; margin-left: 12px; background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(20px); border: 1px solid rgba(239, 68, 68, 0.2); color: rgba(220, 38, 38, 0.8); padding: 12px 16px; border-radius: 8px; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px;">
             <i class="fas fa-trash"></i>
         </button>
     `;
+    
+    // Add hover effects for modern glass morphism
+    keyElement.addEventListener('mouseenter', function() {
+        this.style.background = 'rgba(255, 255, 255, 0.12)';
+        this.style.borderColor = 'rgba(255, 255, 255, 0.25)';
+        this.style.transform = 'translateY(-2px)';
+        this.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.1)';
+    });
+    
+    keyElement.addEventListener('mouseleave', function() {
+        this.style.background = 'rgba(255, 255, 255, 0.08)';
+        this.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+        this.style.transform = 'translateY(0)';
+        this.style.boxShadow = 'none';
+    });
+    
+    // Add focus effects for input
+    const input = keyElement.querySelector('input');
+    if (input) {
+        input.addEventListener('focus', function() {
+            this.style.background = 'rgba(255, 255, 255, 0.18)';
+            this.style.borderColor = 'rgba(59, 130, 246, 0.5)';
+            this.style.boxShadow = '0 0 0 4px rgba(59, 130, 246, 0.1), 0 8px 32px rgba(59, 130, 246, 0.1)';
+            this.style.transform = 'translateY(-1px)';
+        });
+        
+        input.addEventListener('blur', function() {
+            this.style.background = 'rgba(255, 255, 255, 0.12)';
+            this.style.borderColor = 'rgba(255, 255, 255, 0.25)';
+            this.style.boxShadow = 'none';
+            this.style.transform = 'translateY(0)';
+        });
+    }
+    
+    // Add hover effects for delete button
+    const deleteButton = keyElement.querySelector('button[onclick*="removeCustomApiKey"]');
+    if (deleteButton) {
+        deleteButton.addEventListener('mouseenter', function() {
+            this.style.background = 'rgba(255, 255, 255, 0.12)';
+            this.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+            this.style.color = 'rgba(185, 28, 28, 0.9)';
+            this.style.transform = 'translateY(-1px)';
+            this.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.1)';
+        });
+        
+        deleteButton.addEventListener('mouseleave', function() {
+            this.style.background = 'rgba(255, 255, 255, 0.08)';
+            this.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+            this.style.color = 'rgba(220, 38, 38, 0.8)';
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = 'none';
+        });
+    }
     
     return keyElement;
 }
@@ -1021,6 +1370,11 @@ function showNotification(type, message) {
     `;
     
     document.body.appendChild(notification);
+    
+    // Trigger slide-in animation
+    setTimeout(() => {
+        notification.style.transform = 'translateX(0)';
+    }, 10);
     
     // Set different durations based on notification type
     const duration = type === 'info' ? 8000 : 3000; // 8 seconds for info, 3 seconds for others
@@ -1318,30 +1672,27 @@ function showTemporaryMessage(element, message) {
         existingMessage.remove();
     }
     
-    // Create message element
+    // Create message element with modern glass morphism
     const messageElement = document.createElement('div');
-    messageElement.className = 'temporary-message';
-    messageElement.textContent = message;
-    messageElement.style.position = 'absolute';
-    messageElement.style.left = '50%';
-    messageElement.style.transform = 'translateX(-50%)';
-    messageElement.style.marginTop = '10px';
-    messageElement.style.padding = '8px 15px';
-    messageElement.style.backgroundColor = 'rgba(40, 167, 69, 0.9)';
-    messageElement.style.color = 'white';
-    messageElement.style.borderRadius = '20px';
-    messageElement.style.fontSize = '14px';
-    messageElement.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.1)';
-    messageElement.style.zIndex = '1000';
-    messageElement.style.animation = 'fadeInOut 10s forwards';
+    messageElement.className = 'temporary-message modern-temp-message';
+    messageElement.innerHTML = `
+        <div class="temp-message-content">
+            <div class="temp-message-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <span class="temp-message-text">${message}</span>
+        </div>
+    `;
     
     // Add the message after the button
     element.parentNode.appendChild(messageElement);
     
-    // Remove the message after 10 seconds
+    // Remove the message after 5 seconds
     setTimeout(() => {
+        if (messageElement.parentNode) {
         messageElement.remove();
-    }, 10000);
+        }
+    }, 5000);
 }
 
 // Function to create particle effect
@@ -1419,7 +1770,8 @@ function addAIButtonStyles() {
             background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%);
             border: none;
             color: white;
-            padding: 10px 20px;
+            padding: 12px 32px !important;
+            min-width: 180px !important;
             border-radius: 8px;
             cursor: pointer;
             font-size: 14px;
@@ -1594,8 +1946,12 @@ function showModal(title, message, onConfirm) {
                 ${message}
             </div>
             <div class="modal-footer">
-                <button class="modal-button cancel">Cancel</button>
-                <button class="modal-button confirm">Confirm Reset</button>
+                <button class="modal-button cancel">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="modal-button confirm">
+                    <i class="fas fa-check"></i> Confirm Reset
+                </button>
             </div>
         </div>
     `;
@@ -1603,29 +1959,52 @@ function showModal(title, message, onConfirm) {
     // Add to document
     document.body.appendChild(modalOverlay);
     
-    // Show modal with animation
-    setTimeout(() => {
+    // Show modal with smooth animation
+    requestAnimationFrame(() => {
         modalOverlay.classList.add('active');
-    }, 10);
+    });
     
-    // Handle button clicks
+    // Handle button clicks with enhanced animations
     const cancelButton = modalOverlay.querySelector('.cancel');
     const confirmButton = modalOverlay.querySelector('.confirm');
     
-    cancelButton.addEventListener('click', () => {
-        modalOverlay.classList.remove('active');
+    const closeModal = () => {
+        modalOverlay.classList.add('closing');
         setTimeout(() => {
             modalOverlay.remove();
-        }, 300);
+        }, 400);
+    };
+    
+    cancelButton.addEventListener('click', (e) => {
+        e.target.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+            closeModal();
+        }, 150);
     });
     
-    confirmButton.addEventListener('click', () => {
-        modalOverlay.classList.remove('active');
+    confirmButton.addEventListener('click', (e) => {
+        e.target.style.transform = 'scale(0.95)';
         setTimeout(() => {
-            modalOverlay.remove();
+            closeModal();
             onConfirm();
-        }, 300);
+        }, 150);
     });
+    
+    // Close on overlay click
+    modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) {
+            closeModal();
+        }
+    });
+    
+    // Close on Escape key
+    const handleEscape = (e) => {
+        if (e.key === 'Escape') {
+            closeModal();
+            document.removeEventListener('keydown', handleEscape);
+        }
+    };
+    document.addEventListener('keydown', handleEscape);
 }
 
 // Function to perform hard reset of configuration
@@ -1661,6 +2040,16 @@ function previewLogo(event) {
     const file = event.target.files[0];
     const previewContainer = document.getElementById('logo_preview');
     const previewImage = document.getElementById('preview_image');
+    const fileNameElement = document.getElementById('file_name');
+    const fileSizeElement = document.getElementById('file_size');
+    
+    console.log('previewLogo called with file:', file);
+    console.log('Elements found:', {
+        previewContainer: !!previewContainer,
+        previewImage: !!previewImage,
+        fileNameElement: !!fileNameElement,
+        fileSizeElement: !!fileSizeElement
+    });
     
     if (file) {
         // Check if file is an image
@@ -1679,10 +2068,54 @@ function previewLogo(event) {
             return;
         }
 
+        // Display file information immediately
+        console.log('Setting file name:', file.name);
+        console.log('Setting file size:', formatFileSize(file.size));
+        
+        if (fileNameElement) {
+            fileNameElement.textContent = file.name;
+            fileNameElement.style.color = '#1a202c';
+            fileNameElement.style.fontSize = '14px';
+            fileNameElement.style.fontWeight = '500';
+            fileNameElement.style.backgroundColor = 'transparent';
+            console.log('File name set successfully');
+        } else {
+            console.error('fileNameElement not found');
+        }
+        
+        if (fileSizeElement) {
+            fileSizeElement.textContent = formatFileSize(file.size);
+            fileSizeElement.style.color = '#4a5568';
+            fileSizeElement.style.fontSize = '12px';
+            fileSizeElement.style.fontWeight = '400';
+            fileSizeElement.style.backgroundColor = 'transparent';
+            console.log('File size set successfully');
+        } else {
+            console.error('fileSizeElement not found');
+        }
+        
+        // Show the preview container immediately to display file info
+        if (previewContainer) {
+            previewContainer.style.display = 'block';
+            previewContainer.style.visibility = 'visible';
+            previewContainer.style.opacity = '1';
+            previewContainer.style.position = 'relative';
+            previewContainer.style.zIndex = '999';
+            previewContainer.classList.add('logo-preview-visible');
+            console.log('Preview container shown');
+            console.log('Preview container display:', previewContainer.style.display);
+            console.log('Preview container visibility:', previewContainer.style.visibility);
+            console.log('Preview container classes:', previewContainer.className);
+            console.log('Preview container computed style:', window.getComputedStyle(previewContainer).display);
+            console.log('Preview container offsetHeight:', previewContainer.offsetHeight);
+            console.log('Preview container offsetWidth:', previewContainer.offsetWidth);
+        } else {
+            console.error('previewContainer not found');
+        }
+
         const reader = new FileReader();
         reader.onload = function(e) {
             previewImage.src = e.target.result;
-            previewContainer.style.display = 'block';
         };
         reader.readAsDataURL(file);
     } else {
@@ -1690,34 +2123,326 @@ function previewLogo(event) {
     }
 }
 
+// Helper function to format file size
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
 function removeLogo() {
     const fileInput = document.getElementById('site_logo');
     const previewContainer = document.getElementById('logo_preview');
     const previewImage = document.getElementById('preview_image');
+    const fileNameElement = document.getElementById('file_name');
+    const fileSizeElement = document.getElementById('file_size');
     
     // Clear the file input
     fileInput.value = '';
     
+    // Clear file info
+    if (fileNameElement) {
+        fileNameElement.textContent = '';
+    }
+    if (fileSizeElement) {
+        fileSizeElement.textContent = '';
+    }
+    
     // Clear and hide the preview
     previewImage.src = '';
     previewContainer.style.display = 'none';
+    previewContainer.style.visibility = 'hidden';
+    previewContainer.style.opacity = '0';
+    previewContainer.classList.remove('logo-preview-visible');
     
     showNotification('info', 'Logo removed successfully');
 }
 
-// Initialize emoji handling
+// Initialize emoji picker
 function initEmojiHandling() {
     const siteIconInput = document.getElementById('site_icon');
-    const emojiPreview = document.getElementById('emoji_preview');
-
-    // Update preview when emoji is entered
-    siteIconInput.addEventListener('input', function() {
-        emojiPreview.textContent = this.value;
+    const emojiPickerBtn = document.getElementById('emoji-picker-btn');
+    const emojiPicker = document.getElementById('emoji-picker');
+    const emojiGrid = document.getElementById('emoji-grid');
+    
+    // Emoji categories and their emojis
+    const emojiCategories = {
+        recent: [],
+        smileys: ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '🙃', '😉', '😊', '😇', '🥰', '😍', '🤩', '😘', '😗', '😚', '😙', '😋', '😛', '😜', '🤪', '😝', '🤑', '🤗', '🤭', '🤫', '🤔', '🤐', '🤨', '😐', '😑', '😶', '😏', '😒', '🙄', '😬', '🤥', '😔', '😪', '🤤', '😴', '😷', '🤒', '🤕', '🤢', '🤮', '🤧', '🥵', '🥶', '🥴', '😵', '🤯', '🤠', '🥳', '😎', '🤓', '🧐'],
+        people: ['👶', '🧒', '👦', '👧', '🧑', '👨', '👩', '🧓', '👴', '👵', '👤', '👥', '🫂', '👪', '👨‍👩‍👧', '👨‍👩‍👧‍👦', '👨‍👨‍👦', '👩‍👩‍👦', '👨‍👦', '👨‍👦‍👦', '👨‍👧', '👨‍👧‍👦', '👩‍👦', '👩‍👦‍👦', '👩‍👧', '👩‍👧‍👦', '👨‍👨‍👧', '👩‍👩‍👧', '👨‍👨‍👧‍👦', '👩‍👩‍👧‍👦'],
+        animals: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🙈', '🙉', '🙊', '🐒', '🦍', '🦧', '🐕', '🐩', '🦮', '🐕‍🦺', '🐈', '🐈‍⬛', '🦄', '🐎', '🦓', '🦌', '🐂', '🐃', '🐄', '🐷', '🐖', '🐗', '🐏', '🐑', '🐐', '🐪', '🐫', '🦙', '🦒', '🐘', '🦏', '🦛', '🐘', '🦏', '🦛', '🐭', '🐁', '🐀', '🐹', '🐰', '🦝', '🦨', '🦡', '🦫', '🦦', '🦥', '🐿️', '🦔'],
+        food: ['🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅', '🍆', '🥑', '🥦', '🥬', '🥒', '🌶️', '🫑', '🌽', '🥕', '🫒', '🧄', '🧅', '🥔', '🍠', '🥐', '🥖', '🍞', '🥨', '🥯', '🧀', '🥚', '🍳', '🧈', '🥞', '🧇', '🥓', '🥩', '🍗', '🍖', '🦴', '🌭', '🍔', '🍟', '🍕'],
+        travel: ['🚗', '🚕', '🚙', '🚌', '🚎', '🏎️', '🚓', '🚑', '🚒', '🚐', '🛻', '🚚', '🚛', '🚜', '🏍️', '🛵', '🚲', '🛴', '🛹', '🛼', '🚁', '✈️', '🛩️', '🛫', '🛬', '🪂', '💺', '🚀', '🛸', '🚉', '🚊', '🚝', '🚞', '🚋', '🚃', '🚋', '🚞', '🚝', '🚄', '🚅', '🚈', '🚂', '🚆', '🚇', '🚊', '🚉', '✈️', '🛫', '🛬', '🪂', '💺', '🚀', '🛸'],
+        activities: ['⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🎱', '🪀', '🏓', '🏸', '🏒', '🏑', '🥍', '🏏', '🪃', '🥅', '⛳', '🪁', '🏹', '🎣', '🤿', '🥊', '🥋', '🎽', '🛹', '🛷', '⛸️', '🥌', '🎿', '⛷️', '🏂', '🪂', '🏋️‍♀️', '🏋️', '🏋️‍♂️', '🤼‍♀️', '🤼', '🤼‍♂️', '🤸‍♀️', '🤸', '🤸‍♂️', '⛹️‍♀️', '⛹️', '⛹️‍♂️', '🤺', '🤾‍♀️', '🤾', '🤾‍♂️', '🏌️‍♀️', '🏌️', '🏌️‍♂️', '🏇', '🧘‍♀️', '🧘', '🧘‍♂️', '🏄‍♀️', '🏄', '🏄‍♂️', '🏊‍♀️', '🏊', '🏊‍♂️', '🤽‍♀️', '🤽', '🤽‍♂️', '🚣‍♀️', '🚣', '🚣‍♂️', '🧗‍♀️', '🧗', '🧗‍♂️', '🚵‍♀️', '🚵', '🚵‍♂️', '🚴‍♀️', '🚴', '🚴‍♂️', '🏆', '🥇', '🥈', '🥉', '🏅', '🎖️', '🏵️', '🎗️', '🎫', '🎟️', '🎪', '🤹', '🤹‍♀️', '🤹‍♂️', '🎭', '🩰', '🎨', '🎬', '🎤', '🎧', '🎼', '🎵', '🎶', '🪘', '🥁', '🎸', '🪕', '🎺', '🎷', '🪗', '🎹', '🎻', '🪈', '🎲', '♠️', '♥️', '♦️', '♣️', '🃏', '🀄', '🎴', '🎯', '🎳', '🎮', '🕹️', '🎰', '🧩'],
+        objects: ['📱', '📲', '☎️', '📞', '📟', '📠', '🔋', '🔌', '💻', '🖥️', '🖨️', '⌨️', '🖱️', '🖲️', '💽', '💾', '💿', '📀', '🧮', '🎥', '📷', '📸', '📹', '🎞️', '📽️', '🎬', '📺', '📻', '🎙️', '🎚️', '🎛️', '🧭', '⏱️', '⏲️', '⏰', '🕰️', '⌛', '⏳', '📡', '🔋', '🔌', '💡', '🔦', '🕯️', '🪔', '🧯', '🛢️', '💸', '💵', '💴', '💶', '💷', '🪙', '💰', '💳', '💎', '⚖️', '🧰', '🔧', '🔨', '⚒️', '🛠️', '⛏️', '🪓', '🪚', '🔩', '⚙️', '🪤', '🧱', '⛓️', '🧲', '🔫', '💣', '🧨', '🪓', '🔪', '🗡️', '⚔️', '🛡️', '🚬', '⚰️', '🪦', '⚱️', '🏺', '🔮', '📿', '🧿', '💈', '⚗️', '🔭', '🔬', '🕳️', '🩹', '🩺', '💊', '💉', '🧬', '🦠', '🧫', '🧪', '🌡️', '🧹', '🧺', '🧻', '🚽', '🚰', '🚿', '🛁', '🛀', '🧴', '🧷', '🧸', '🧵', '🧶', '🪡', '🪢', '🧽', '🪣', '🧼', '🪥', '🪒', '🧴', '🧷', '🧸', '🧵', '🧶', '🪡', '🪢', '🧽', '🪣', '🧼', '🪥', '🪒'],
+        symbols: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '☮️', '✝️', '☪️', '🕉️', '☸️', '✡️', '🔯', '🕎', '☯️', '☦️', '🛐', '⛎', '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓', '🆔', '⚛️', '🉑', '☢️', '☣️', '📴', '📳', '🈶', '🈚', '🈸', '🈺', '🈷️', '✴️', '🆚', '💮', '🉐', '㊙️', '㊗️', '🈴', '🈵', '🈹', '🈲', '🅰️', '🅱️', '🆎', '🆑', '🅾️', '🆘', '❌', '⭕', '🛑', '⛔', '📛', '🚫', '💯', '💢', '♨️', '🚷', '🚯', '🚳', '🚱', '🔞', '📵', '🚭', '❗', '❕', '❓', '❔', '‼️', '⁉️', '🔅', '🔆', '〽️', '⚠️', '🚸', '🔱', '⚜️', '🔰', '♻️', '✅', '🈯', '💹', '❇️', '✳️', '❎', '🌐', '💠', 'Ⓜ️', '🌀', '💤', '🏧', '🚾', '♿', '🅿️', '🈳', '🈂️', '🛂', '🛃', '🛄', '🛅', '🚹', '🚺', '🚼', '🚻', '🚮', '🎦', '📶', '🈁', '🔣', '🔤', 'ℹ️', '🔡', '🔠', '🆖', '🆗', '🆙', '🆒', '🆕', '🆓', '0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'],
+        flags: ['🏳️', '🏴', '🏁', '🚩', '🏳️‍🌈', '🏳️‍⚧️', '🏴‍☠️', '🇦🇨', '🇦🇩', '🇦🇪', '🇦🇫', '🇦🇬', '🇦🇮', '🇦🇱', '🇦🇲', '🇦🇴', '🇦🇶', '🇦🇷', '🇦🇸', '🇦🇹', '🇦🇺', '🇦🇼', '🇦🇽', '🇦🇿', '🇧🇦', '🇧🇧', '🇧🇩', '🇧🇪', '🇧🇫', '🇧🇬', '🇧🇭', '🇧🇮', '🇧🇯', '🇧🇱', '🇧🇲', '🇧🇳', '🇧🇴', '🇧🇶', '🇧🇷', '🇧🇸', '🇧🇹', '🇧🇻', '🇧🇼', '🇧🇾', '🇧🇿', '🇨🇦', '🇨🇨', '🇨🇩', '🇨🇫', '🇨🇬', '🇨🇭', '🇨🇮', '🇨🇰', '🇨🇱', '🇨🇲', '🇨🇳', '🇨🇴', '🇨🇵', '🇨🇷', '🇨🇺', '🇨🇻', '🇨🇼', '🇨🇽', '🇨🇾', '🇨🇿', '🇩🇪', '🇩🇬', '🇩🇯', '🇩🇰', '🇩🇲', '🇩🇴', '🇩🇿', '🇪🇦', '🇪🇨', '🇪🇪', '🇪🇬', '🇪🇭', '🇪🇷', '🇪🇸', '🇪🇹', '🇪🇺', '🇫🇮', '🇫🇯', '🇫🇰', '🇫🇲', '🇫🇴', '🇫🇷', '🇬🇦', '🇬🇧', '🇬🇩', '🇬🇪', '🇬🇫', '🇬🇬', '🇬🇭', '🇬🇮', '🇬🇱', '🇬🇲', '🇬🇳', '🇬🇵', '🇬🇶', '🇬🇷', '🇬🇸', '🇬🇹', '🇬🇺', '🇬🇼', '🇬🇾', '🇭🇰', '🇭🇲', '🇭🇳', '🇭🇷', '🇭🇹', '🇭🇺', '🇮🇨', '🇮🇩', '🇮🇪', '🇮🇱', '🇮🇲', '🇮🇳', '🇮🇴', '🇮🇶', '🇮🇷', '🇮🇸', '🇮🇹', '🇯🇪', '🇯🇲', '🇯🇴', '🇯🇵', '🇰🇪', '🇰🇬', '🇰🇭', '🇰🇮', '🇰🇲', '🇰🇳', '🇰🇵', '🇰🇷', '🇰🇼', '🇰🇾', '🇰🇿', '🇱🇦', '🇱🇧', '🇱🇨', '🇱🇮', '🇱🇰', '🇱🇷', '🇱🇸', '🇱🇹', '🇱🇺', '🇱🇻', '🇱🇾', '🇲🇦', '🇲🇨', '🇲🇩', '🇲🇪', '🇲🇫', '🇲🇬', '🇲🇭', '🇲🇰', '🇲🇱', '🇲🇲', '🇲🇳', '🇲🇴', '🇲🇵', '🇲🇶', '🇲🇷', '🇲🇸', '🇲🇹', '🇲🇺', '🇲🇻', '🇲🇼', '🇲🇽', '🇲🇾', '🇲🇿', '🇳🇦', '🇳🇨', '🇳🇪', '🇳🇫', '🇳🇬', '🇳🇮', '🇳🇱', '🇳🇴', '🇳🇵', '🇳🇷', '🇳🇺', '🇳🇿', '🇴🇲', '🇵🇦', '🇵🇪', '🇵🇫', '🇵🇬', '🇵🇭', '🇵🇰', '🇵🇱', '🇵🇲', '🇵🇳', '🇵🇷', '🇵🇸', '🇵🇹', '🇵🇼', '🇵🇾', '🇶🇦', '🇷🇪', '🇷🇴', '🇷🇸', '🇷🇺', '🇷🇼', '🇸🇦', '🇸🇧', '🇸🇨', '🇸🇩', '🇸🇪', '🇸🇬', '🇸🇭', '🇸🇮', '🇸🇯', '🇸🇰', '🇸🇱', '🇸🇲', '🇸🇳', '🇸🇴', '🇸🇷', '🇸🇸', '🇸🇹', '🇸🇻', '🇸🇽', '🇸🇾', '🇸🇿', '🇹🇦', '🇹🇨', '🇹🇩', '🇹🇫', '🇹🇬', '🇹🇭', '🇹🇯', '🇹🇰', '🇹🇱', '🇹🇲', '🇹🇳', '🇹🇴', '🇹🇷', '🇹🇹', '🇹🇻', '🇹🇼', '🇹🇿', '🇺🇦', '🇺🇬', '🇺🇲', '🇺🇳', '🇺🇸', '🇺🇾', '🇺🇿', '🇻🇦', '🇻🇨', '🇻🇪', '🇻🇬', '🇻🇮', '🇻🇳', '🇻🇺', '🇼🇫', '🇼🇸', '🇽🇰', '🇾🇪', '🇾🇹', '🇿🇦', '🇿🇲', '🇿🇼']
+    };
+    
+    let currentCategory = 'recent';
+    
+    // Toggle emoji picker
+    emojiPickerBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        emojiPicker.classList.toggle('show');
+        if (emojiPicker.classList.contains('show')) {
+            loadEmojis(currentCategory);
+        }
     });
-
-    // Initialize preview with current value
-    emojiPreview.textContent = siteIconInput.value;
+    
+    // Close emoji picker when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!emojiPicker.contains(e.target) && !emojiPickerBtn.contains(e.target)) {
+            emojiPicker.classList.remove('show');
+        }
+    });
+    
+    // Category switching
+    document.querySelectorAll('.emoji-category').forEach(category => {
+        category.addEventListener('click', function() {
+            document.querySelectorAll('.emoji-category').forEach(c => c.classList.remove('active'));
+            this.classList.add('active');
+            currentCategory = this.dataset.category;
+            loadEmojis(currentCategory);
+        });
+    });
+    
+    // Load emojis for a category
+    function loadEmojis(category) {
+        emojiGrid.innerHTML = '';
+        const emojis = emojiCategories[category] || [];
+        
+        emojis.forEach(emoji => {
+            const emojiItem = document.createElement('div');
+            emojiItem.className = 'emoji-item';
+            emojiItem.textContent = emoji;
+            emojiItem.addEventListener('click', function() {
+                siteIconInput.value = emoji;
+                emojiPicker.classList.remove('show');
+                
+                // Add to recent emojis
+                if (category !== 'recent') {
+                    if (!emojiCategories.recent.includes(emoji)) {
+                        emojiCategories.recent.unshift(emoji);
+                        if (emojiCategories.recent.length > 20) {
+                            emojiCategories.recent.pop();
+                        }
+                    }
+                }
+            });
+            emojiGrid.appendChild(emojiItem);
+        });
+    }
+    
+    // Initialize with recent emojis
+    loadEmojis('recent');
 }
+
+// Modern UI Enhancements
+function addModernUIEnhancements() {
+    // Add loading states to all buttons
+    const buttons = document.querySelectorAll('button');
+    buttons.forEach(button => {
+        if (!button.classList.contains('ai-prompt-btn')) {
+            button.addEventListener('click', function() {
+                if (this.type === 'submit' || this.onclick) {
+                    this.classList.add('loading');
+                    setTimeout(() => {
+                        this.classList.remove('loading');
+                    }, 2000);
+                }
+            });
+        }
+    });
+    
+    // Add smooth transitions to form elements
+    const inputs = document.querySelectorAll('input, textarea, select');
+    inputs.forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentElement.classList.add('focused');
+        });
+        
+        input.addEventListener('blur', function() {
+            this.parentElement.classList.remove('focused');
+        });
+    });
+    
+    // Add hover effects to cards
+    const cards = document.querySelectorAll('.card, .section');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.3s ease';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+}
+
+// Enhanced notification system
+function showEnhancedNotification(type, message, duration = 3000) {
+    // Remove existing notifications
+    const existingNotifications = document.querySelectorAll('.enhanced-notification');
+    existingNotifications.forEach(notification => notification.remove());
+    
+    const notification = document.createElement('div');
+    notification.className = `enhanced-notification ${type}`;
+    
+    const icon = type === 'success' ? 'fa-check-circle' : 
+                 type === 'error' ? 'fa-exclamation-circle' : 
+                 type === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle';
+    
+    notification.innerHTML = `
+        <div class="notification-content">
+            <div class="notification-icon">
+                <i class="fas ${icon}"></i>
+            </div>
+            <div class="notification-text">
+                <div class="notification-title">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                <div class="notification-message">${message}</div>
+            </div>
+            <button class="notification-close" onclick="this.parentElement.parentElement.remove()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="notification-progress"></div>
+    `;
+    
+    // Use CSS classes instead of inline styles for glass morphism
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 10000;
+        transform: translateX(100%);
+        transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    `;
+    
+    // CSS styles are now handled by config.css
+    
+    document.body.appendChild(notification);
+    
+    // Animate in
+    setTimeout(() => {
+        notification.style.transform = 'translateX(0)';
+    }, 10);
+    
+    // Auto remove after duration
+    setTimeout(() => {
+        notification.style.transform = 'translateX(100%)';
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.remove();
+            }
+        }, 400);
+    }, duration);
+}
+
+// Override the original showNotification function
+const originalShowNotification = showNotification;
+showNotification = function(type, message) {
+    showEnhancedNotification(type, message);
+};
+
+// Add keyboard shortcuts
+function addKeyboardShortcuts() {
+    document.addEventListener('keydown', function(e) {
+        // Ctrl/Cmd + S to save
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            e.preventDefault();
+            const activeTab = document.querySelector('.tab-button.active');
+            if (activeTab) {
+                const tabId = activeTab.getAttribute('onclick').match(/openTab\('([^']+)'\)/);
+                if (tabId) {
+                    if (tabId[1] === 'frontend-tab') {
+                        updateConfig();
+                    } else if (tabId[1] === 'backend-tab') {
+                        updateBackendConfig();
+                    } else if (tabId[1] === 'env-tab') {
+                        updateEnvConfig();
+                    } else if (tabId[1] === 'backend-files-tab') {
+                        updateBackendFilesConfig();
+                    }
+                }
+            }
+        }
+        
+        // Ctrl/Cmd + R to reset
+        if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+            e.preventDefault();
+            const activeTab = document.querySelector('.tab-button.active');
+            if (activeTab) {
+                const tabId = activeTab.getAttribute('onclick').match(/openTab\('([^']+)'\)/);
+                if (tabId) {
+                    if (tabId[1] === 'frontend-tab') {
+                        resetFrontendToDefault();
+                    } else if (tabId[1] === 'backend-tab') {
+                        resetBackendToDefault();
+                    } else if (tabId[1] === 'env-tab') {
+                        resetAllEnv();
+                    } else if (tabId[1] === 'backend-files-tab') {
+                        resetAllBackendFiles();
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Add font preview functionality
+function addFontPreview() {
+    const fontSelect = document.getElementById('font_family');
+    const fontPreview = document.getElementById('font-preview');
+    const fontPreviewText = document.getElementById('font-preview-text');
+    
+    if (fontSelect && fontPreview && fontPreviewText) {
+        // Show preview on change
+        fontSelect.addEventListener('change', function() {
+            const selectedFont = this.value;
+            fontPreviewText.style.fontFamily = selectedFont;
+            fontPreview.style.display = 'block';
+            
+            // Add smooth transition
+            fontPreviewText.style.transition = 'all 0.3s ease';
+        });
+        
+        // Show preview on focus
+        fontSelect.addEventListener('focus', function() {
+            const selectedFont = this.value;
+            fontPreviewText.style.fontFamily = selectedFont;
+            fontPreview.style.display = 'block';
+        });
+        
+        // Hide preview on blur (with delay)
+        fontSelect.addEventListener('blur', function() {
+            setTimeout(() => {
+                if (document.activeElement !== fontSelect) {
+                    fontPreview.style.display = 'none';
+                }
+            }, 200);
+        });
+        
+        // Initialize with current font
+        const currentFont = fontSelect.value;
+        if (currentFont) {
+            fontPreviewText.style.fontFamily = currentFont;
+        }
+    }
+}
+
+// Initialize all enhancements
+document.addEventListener('DOMContentLoaded', function() {
+    addModernUIEnhancements();
+    addKeyboardShortcuts();
+    addColorPickerValidation();
+    addFontPreview();
+});
 
 // Load the frontend configuration when the page loads
 loadConfig();
@@ -2141,47 +2866,97 @@ function toggleDeleteSection() {
 
 // Function to toggle query contention fields visibility and state
 function toggleQueryContentionFields(enabled) {
+    console.log('toggleQueryContentionFields called with enabled:', enabled);
     const queryContentionTextarea = document.getElementById('QUERY_CONTENTION_PROMPT');
     const queryContentionLabel = document.querySelector('label[for="QUERY_CONTENTION_PROMPT"]');
     const queryContentionResetBtn = document.querySelector('button[data-target="QUERY_CONTENTION_PROMPT"]');
     const checkbox = document.getElementById('query_contention_enabled');
     const checkboxLabel = document.querySelector('label[for="query_contention_enabled"]');
-    const checkmark = checkboxLabel.querySelector('span');
+    const icon = document.getElementById('query_contention_icon');
+    const aiButtonContainer = queryContentionTextarea?.closest('.input-group')?.querySelector('.ai-button-container');
     
-    if (queryContentionTextarea && queryContentionLabel && queryContentionResetBtn) {
+    console.log('Elements found:', {
+        textarea: !!queryContentionTextarea,
+        label: !!queryContentionLabel,
+        resetBtn: !!queryContentionResetBtn,
+        icon: !!icon
+    });
+    
+    if (queryContentionTextarea && queryContentionLabel) {
         if (enabled) {
-            // Enable the field
+            // Enable the field - show tick
             queryContentionTextarea.disabled = false;
+            queryContentionTextarea.readOnly = false;
             queryContentionTextarea.style.opacity = '1';
             queryContentionTextarea.style.backgroundColor = '';
+            queryContentionTextarea.style.filter = '';
+            queryContentionTextarea.style.color = '';
+            queryContentionTextarea.style.cursor = '';
             queryContentionLabel.style.opacity = '1';
+            queryContentionLabel.style.color = '';
+            if (queryContentionResetBtn) {
             queryContentionResetBtn.disabled = false;
             queryContentionResetBtn.style.opacity = '1';
-            
-            // Show checkmark
-            if (checkmark) {
-                checkmark.style.opacity = '1';
             }
-            if (checkboxLabel) {
-                checkboxLabel.style.backgroundColor = '#007bff';
-                checkboxLabel.style.borderColor = '#007bff';
+            
+            // Update icon to white tick
+            if (icon) {
+                icon.textContent = '✓';
+                console.log('Icon updated to tick:', icon.textContent);
+                console.log('Icon element:', icon);
+            } else {
+                console.log('Icon element not found!');
+            }
+            
+            // CSS will handle the checkbox label styling
+            
+            // Remove disabled class from container
+            const container = queryContentionTextarea.closest('.input-group');
+            if (container) {
+                container.classList.remove('query-contention-disabled');
+            }
+            
+            // Enable AI button
+            if (aiButtonContainer) {
+                const aiButton = aiButtonContainer.querySelector('.ai-prompt-btn');
+                if (aiButton) {
+                    aiButton.disabled = false;
+                    aiButton.style.opacity = '1';
+                    aiButton.style.cursor = '';
+                }
             }
         } else {
-            // Disable and grey out the field
+            // Disable the field - show red cross
             queryContentionTextarea.disabled = true;
-            queryContentionTextarea.style.opacity = '0.5';
-            queryContentionTextarea.style.backgroundColor = '#f5f5f5';
-            queryContentionLabel.style.opacity = '0.5';
+            queryContentionTextarea.readOnly = true;
+            queryContentionLabel.style.opacity = '0.4';
+            if (queryContentionResetBtn) {
             queryContentionResetBtn.disabled = true;
-            queryContentionResetBtn.style.opacity = '0.5';
-            
-            // Hide checkmark
-            if (checkmark) {
-                checkmark.style.opacity = '0';
             }
-            if (checkboxLabel) {
-                checkboxLabel.style.backgroundColor = '#fff';
-                checkboxLabel.style.borderColor = '#ced4da';
+            
+            // Update icon to red cross
+            if (icon) {
+                icon.textContent = '✗';
+                console.log('Icon updated to cross:', icon.textContent);
+                console.log('Icon element:', icon);
+            } else {
+                console.log('Icon element not found for cross!');
+            }
+            
+            // CSS will handle the checkbox label styling
+            
+            // Add disabled class to the entire section container
+            const sectionContainer = queryContentionTextarea.closest('.input-group');
+            if (sectionContainer) {
+                sectionContainer.classList.add('query-contention-disabled');
+            }
+            
+            // Disable AI button
+            if (aiButtonContainer) {
+                const aiButton = aiButtonContainer.querySelector('.ai-prompt-btn');
+                if (aiButton) {
+                    aiButton.disabled = true;
+                }
             }
         }
     }
@@ -2189,9 +2964,53 @@ function toggleQueryContentionFields(enabled) {
 
 // Function to handle query contention toggle change
 function onQueryContentionToggle() {
-    const isEnabled = document.getElementById('query_contention_enabled').checked;
+    console.log('Query contention toggle called');
+    const checkbox = document.getElementById('query_contention_enabled');
+    const isEnabled = checkbox.checked;
+    console.log('Is enabled:', isEnabled);
+    console.log('Checkbox element:', checkbox);
+    console.log('Checkbox checked state:', checkbox.checked);
+    
+    // Force a small delay to ensure the checkbox state is updated
+    setTimeout(() => {
     toggleQueryContentionFields(isEnabled);
+    }, 10);
 }
+
+// Add event listener for direct testing
+document.addEventListener('DOMContentLoaded', function() {
+    const checkbox = document.getElementById('query_contention_enabled');
+    if (checkbox) {
+        console.log('Checkbox found, adding click listener');
+        checkbox.addEventListener('click', function(e) {
+            console.log('Checkbox clicked directly');
+            setTimeout(() => {
+                onQueryContentionToggle();
+            }, 10);
+        });
+        
+        // Test CSS selectors
+        const label = document.querySelector('label[for="query_contention_enabled"]');
+        const icon = document.getElementById('query_contention_icon');
+        console.log('CSS Test - Label found:', !!label);
+        console.log('CSS Test - Icon found:', !!icon);
+        console.log('CSS Test - Checkbox checked:', checkbox.checked);
+        
+        // Test CSS selector manually
+        if (label) {
+            console.log('CSS Test - Label styles:', {
+                backgroundColor: getComputedStyle(label).backgroundColor,
+                borderColor: getComputedStyle(label).borderColor
+            });
+        }
+        if (icon) {
+            console.log('CSS Test - Icon styles:', {
+                color: getComputedStyle(icon).color,
+                content: icon.textContent
+            });
+        }
+    }
+});
 
 // Function to toggle LLM provider (OpenAI/Gemini)
 function toggleLLMProvider(event) {
@@ -2425,11 +3244,34 @@ document.addEventListener('DOMContentLoaded', () => {
 async function generateAIPrompt(promptType) {
     const button = event.currentTarget;
     const spinner = button.querySelector('.ai-button-spinner');
+    const icon = button.querySelector('i');
     const originalText = button.querySelector('span').textContent;
+    const originalIcon = icon.className;
+    
+    // Fun icon animation sequence
+    const iconSequence = [
+        'fas fa-robot',
+        'fas fa-brain',
+        'fas fa-magic',
+        'fas fa-sparkles',
+        'fas fa-wand-magic-sparkles',
+        'fas fa-crystal-ball',
+        'fas fa-lightbulb',
+        'fas fa-rocket',
+        'fas fa-star',
+        'fas fa-robot'
+    ];
+    
+    let iconIndex = 0;
+    const iconInterval = setInterval(() => {
+        icon.className = iconSequence[iconIndex];
+        iconIndex = (iconIndex + 1) % iconSequence.length;
+    }, 600);
     
     try {
         // Show loading state
         button.disabled = true;
+        button.classList.add('generating');
         spinner.style.display = 'block';
         button.querySelector('span').textContent = 'Generating...';
         
@@ -2493,8 +3335,13 @@ async function generateAIPrompt(promptType) {
         console.error('Error generating prompt:', error);
         showTemporaryMessage(button, 'Failed to generate prompt. Please try again.');
     } finally {
+        // Stop icon animation and restore original icon
+        clearInterval(iconInterval);
+        icon.className = originalIcon;
+        
         // Reset button state
         button.disabled = false;
+        button.classList.remove('generating');
         spinner.style.display = 'none';
         button.querySelector('span').textContent = originalText;
     }
