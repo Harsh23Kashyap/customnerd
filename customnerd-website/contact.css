@@ -246,8 +246,9 @@ textarea:focus {
 input[type="text"]::placeholder,
 input[type="email"]::placeholder,
 textarea::placeholder {
-    color: rgba(0, 0, 0, 0.6);
+    color: var(--text-color, rgba(0, 0, 0, 0.6));
     font-style: italic;
+    opacity: 0.6;
 }
 
 textarea {
@@ -261,7 +262,7 @@ button[type="submit"] {
     width: 100%;
     padding: 18px 30px;
     background: linear-gradient(135deg, var(--accent-text-color, #007bff), var(--accent-border-color, #0056b3));
-    color: white;
+    color: var(--text-color, #ffffff);
     border: none;
     border-radius: 15px;
     cursor: pointer;

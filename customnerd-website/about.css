@@ -267,7 +267,7 @@ p {
 
 .team-icon i {
     font-size: 32px;
-    color: white;
+    color: var(--text-color, #ffffff);
 }
 
 .team-member:hover .team-icon {
@@ -340,7 +340,7 @@ p {
     gap: 10px;
     padding: 16px 32px;
     background: var(--accent-text-color, #007bff);
-    color: white;
+    color: var(--text-color, #ffffff);
     text-decoration: none;
     border-radius: 16px;
     font-size: 1.1em;

@@ -24,10 +24,16 @@ function setLogoWithFallback(logoElement, primaryLogoPath, altText) {
  */
 function updateGlassElementColors() {
     const bodyBgColor = window.getComputedStyle(document.body).backgroundColor;
+    const container = document.getElementById('container');
+    const containerBgColor = container ? window.getComputedStyle(container).backgroundColor : null;
     const root = document.documentElement;
     
-    // Parse RGB values from computed style
-    const rgbMatch = bodyBgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+    
+    // Use container background if available, otherwise use body background
+    const bgColor = containerBgColor && containerBgColor !== 'rgba(0, 0, 0, 0)' ? containerBgColor : bodyBgColor;
+    
+    // Parse RGB values from computed style (handles both rgb and rgba)
+    const rgbMatch = bgColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)/);
     if (rgbMatch) {
         const r = parseInt(rgbMatch[1]);
         const g = parseInt(rgbMatch[2]);
@@ -45,12 +51,53 @@ function updateGlassElementColors() {
             root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
             root.style.setProperty('--accent-text-color', submitButtonColor);
             root.style.setProperty('--accent-border-color', submitButtonColor + '66'); // Add transparency
+            
+            // Also set text color directly on elements as fallback
+            document.body.style.color = '#ffffff';
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span');
+            textElements.forEach(el => {
+                if (!el.classList.contains('team-icon') && !el.classList.contains('contact-link')) {
+                    el.style.color = '#ffffff';
+                }
+            });
+            
+            // Special handling for features list - they have light background so need dark text
+            const featuresListItems = document.querySelectorAll('.features-list li');
+            featuresListItems.forEach(el => {
+                el.style.color = '#1a202c'; // Dark text for light background
+            });
         } else {
             // Light background - use dark colors
             root.style.setProperty('--text-color', '#1a202c');
             root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.2)');
             root.style.setProperty('--accent-text-color', submitButtonColor);
             root.style.setProperty('--accent-border-color', submitButtonColor + '4D'); // Add transparency
+            
+            // Also set text color directly on elements as fallback
+            document.body.style.color = '#1a202c';
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span');
+            textElements.forEach(el => {
+                if (!el.classList.contains('team-icon') && !el.classList.contains('contact-link')) {
+                    el.style.color = '#1a202c';
+                }
+            });
+        }
+    } else {
+        // Fallback: check if background color is set to black
+        if (bgColor.includes('rgb(0, 0, 0)') || bgColor.includes('rgba(0, 0, 0') || bgColor.includes('black')) {
+            root.style.setProperty('--text-color', '#ffffff');
+            root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
+            root.style.setProperty('--accent-text-color', window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff');
+            root.style.setProperty('--accent-border-color', (window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff') + '66');
+            
+            // Also set text color directly on elements as fallback
+            document.body.style.color = '#ffffff';
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span');
+            textElements.forEach(el => {
+                if (!el.classList.contains('team-icon') && !el.classList.contains('contact-link')) {
+                    el.style.color = '#ffffff';
+                }
+            });
         }
     }
 }
@@ -89,9 +136,23 @@ function applySiteBranding() {
     if (container) {
         container.style.backgroundColor = window.env.FRONTEND_FLOW.STYLES.BACKGROUND_COLOR;
     }
+    
+    // Set CSS custom property for background color
+    document.documentElement.style.setProperty('--background-color', window.env.FRONTEND_FLOW.STYLES.BACKGROUND_COLOR);
+    
+    // Force override any existing background colors with !important via CSS
+    const style = document.createElement('style');
+    style.textContent = `
+        body { background-color: ${window.env.FRONTEND_FLOW.STYLES.BACKGROUND_COLOR} !important; }
+        #container { background-color: ${window.env.FRONTEND_FLOW.STYLES.BACKGROUND_COLOR} !important; }
+    `;
+    document.head.appendChild(style);
 
     // Update glass element colors based on new background
-    updateGlassElementColors();
+    // Add a delay to ensure background color is applied
+    setTimeout(() => {
+        updateGlassElementColors();
+    }, 200);
 
     // Apply Button Styles to contact link
     let contactLink = document.querySelector('.contact-link');

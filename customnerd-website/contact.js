@@ -35,11 +35,27 @@ function applySiteBranding() {
         if (backgroundColor) {
             document.body.style.backgroundColor = backgroundColor;
             document.documentElement.style.setProperty('--background-color', backgroundColor);
+            
+            // Apply background color to container
+            let container = document.getElementById("container");
+            if (container) {
+                container.style.backgroundColor = backgroundColor;
+            }
+            
+            // Force override any existing background colors with !important via CSS
+            const style = document.createElement('style');
+            style.textContent = `
+                body { background-color: ${backgroundColor} !important; }
+                #container { background-color: ${backgroundColor} !important; }
+            `;
+            document.head.appendChild(style);
         }
     }
     
-    // Update glass element colors
-    updateGlassElementColors();
+    // Update glass element colors with delay to ensure background is applied
+    setTimeout(() => {
+        updateGlassElementColors();
+    }, 200);
 }
 
 // Function to set logo with fallback
@@ -56,33 +72,74 @@ function setLogoWithFallback() {
 
 // Function to update glass element colors based on background
 function updateGlassElementColors() {
-    const body = document.body;
-    const bodyStyle = window.getComputedStyle(body);
-    const backgroundColor = bodyStyle.backgroundColor;
+    const bodyBgColor = window.getComputedStyle(document.body).backgroundColor;
+    const container = document.getElementById('container');
+    const containerBgColor = container ? window.getComputedStyle(container).backgroundColor : null;
+    const root = document.documentElement;
     
-    // Calculate luminance to determine if background is light or dark
-    const rgb = backgroundColor.match(/\d+/g);
-    if (rgb && rgb.length >= 3) {
-        const r = parseInt(rgb[0]);
-        const g = parseInt(rgb[1]);
-        const b = parseInt(rgb[2]);
+    // Use container background if available, otherwise use body background
+    const bgColor = containerBgColor && containerBgColor !== 'rgba(0, 0, 0, 0)' ? containerBgColor : bodyBgColor;
+    
+    // Parse RGB values from computed style (handles both rgb and rgba)
+    const rgbMatch = bgColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)/);
+    if (rgbMatch) {
+        const r = parseInt(rgbMatch[1]);
+        const g = parseInt(rgbMatch[2]);
+        const b = parseInt(rgbMatch[3]);
+        
+        // Calculate luminance to determine if background is dark or light
         const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
         
         // Get submit button color from user_env.js
-        const submitButtonBg = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
+        const submitButtonColor = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
         
-        if (luminance > 0.5) {
-            // Light background - use dark text
-            document.documentElement.style.setProperty('--text-color', '#333333');
-            document.documentElement.style.setProperty('--border-color', 'rgba(0, 0, 0, 0.2)');
-            document.documentElement.style.setProperty('--accent-text-color', submitButtonBg);
-            document.documentElement.style.setProperty('--accent-border-color', submitButtonBg);
+        if (luminance < 0.5) {
+            // Dark background - use light colors
+            root.style.setProperty('--text-color', '#ffffff');
+            root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
+            root.style.setProperty('--accent-text-color', submitButtonColor);
+            root.style.setProperty('--accent-border-color', submitButtonColor + '66'); // Add transparency
+            
+            // Also set text color directly on elements as fallback
+            document.body.style.color = '#ffffff';
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span, input, textarea');
+            textElements.forEach(el => {
+                if (!el.classList.contains('contact-link')) {
+                    el.style.color = '#ffffff';
+                }
+            });
         } else {
-            // Dark background - use light text
-            document.documentElement.style.setProperty('--text-color', '#ffffff');
-            document.documentElement.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.2)');
-            document.documentElement.style.setProperty('--accent-text-color', submitButtonBg);
-            document.documentElement.style.setProperty('--accent-border-color', submitButtonBg);
+            // Light background - use dark colors
+            root.style.setProperty('--text-color', '#1a202c');
+            root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.2)');
+            root.style.setProperty('--accent-text-color', submitButtonColor);
+            root.style.setProperty('--accent-border-color', submitButtonColor + '4D'); // Add transparency
+            
+            // Also set text color directly on elements as fallback
+            document.body.style.color = '#1a202c';
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span, input, textarea');
+            textElements.forEach(el => {
+                if (!el.classList.contains('contact-link')) {
+                    el.style.color = '#1a202c';
+                }
+            });
+        }
+    } else {
+        // Fallback: check if background color is set to black
+        if (bgColor.includes('rgb(0, 0, 0)') || bgColor.includes('rgba(0, 0, 0') || bgColor.includes('black')) {
+            root.style.setProperty('--text-color', '#ffffff');
+            root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
+            root.style.setProperty('--accent-text-color', window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff');
+            root.style.setProperty('--accent-border-color', (window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff') + '66');
+            
+            // Also set text color directly on elements as fallback
+            document.body.style.color = '#ffffff';
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, a, span, input, textarea');
+            textElements.forEach(el => {
+                if (!el.classList.contains('contact-link')) {
+                    el.style.color = '#ffffff';
+                }
+            });
         }
     }
 }
