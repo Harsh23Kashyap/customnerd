@@ -1099,7 +1099,7 @@ async def history_recent(limit: int = 3, first: bool = False):
         raise HTTPException(status_code=500, detail="Could not fetch recent history")
 
 @app.get("/similar_questions")
-async def similar_questions(query: str, threshold: float = 0.3, limit: int = 3):
+async def similar_questions(query: str, threshold: float = 0.2, limit: int = 3):
     try:
         history_path = "historical_answer.json"
         if not os.path.exists(history_path) or os.path.getsize(history_path) == 0:
@@ -1115,7 +1115,7 @@ async def similar_questions(query: str, threshold: float = 0.3, limit: int = 3):
         if not questions:
             return {"items": []}
 
-        # Normalization helpers
+        # Normalization + canonicalization helpers
         import re
         def normalize_text(t: str) -> str:
             t = (t or "").lower()
@@ -1123,17 +1123,51 @@ async def similar_questions(query: str, threshold: float = 0.3, limit: int = 3):
             t = re.sub(r"\s+", " ", t).strip()
             return t
 
-        normalized_questions = [normalize_text(q) for q in questions]
-        normalized_query = normalize_text(query)
+        # Canonicalize common synonyms/variants to improve recall
+        def canonicalize_text(t: str) -> str:
+            t = normalize_text(t)
+            # Phrase level
+            t = re.sub(r"\bvitamin\s*b12\b", "vitamin b12", t)
+            # Token level replacements
+            synonyms = {
+                "pros": "advantage",
+                "pro": "advantage",
+                "advantages": "advantage",
+                "benefit": "advantage",
+                "benefits": "advantage",
+                "cons": "disadvantage",
+                "con": "disadvantage",
+                "disadvantages": "disadvantage",
+                "drawbacks": "disadvantage",
+                "downsides": "disadvantage",
+                "deal": "manage",
+                "handling": "manage",
+                "handle": "manage",
+                "handled": "manage",
+                "managing": "manage",
+                "management": "manage",
+                "treat": "manage",
+                "treatment": "manage",
+                "treating": "manage",
+                "pregnancies": "pregnancy",
+                "pregnant": "pregnancy",
+                "b12": "vitamin b12"
+            }
+            tokens = t.split()
+            canonical_tokens = [synonyms.get(tok, tok) for tok in tokens]
+            return " ".join(canonical_tokens)
+
+        canonical_questions = [canonicalize_text(q) for q in questions]
+        canonical_query = canonicalize_text(query)
 
         # Word n-gram TF-IDF (1,2)
         word_vectorizer = TfidfVectorizer(stop_words='english', ngram_range=(1, 2), lowercase=True)
-        word_tfidf = word_vectorizer.fit_transform(normalized_questions + [normalized_query])
+        word_tfidf = word_vectorizer.fit_transform(canonical_questions + [canonical_query])
         word_sims = cosine_similarity(word_tfidf[-1], word_tfidf[:-1]).flatten()
 
         # Char n-gram TF-IDF (robust to word order/noise)
         char_vectorizer = TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5), lowercase=True)
-        char_tfidf = char_vectorizer.fit_transform(normalized_questions + [normalized_query])
+        char_tfidf = char_vectorizer.fit_transform(canonical_questions + [canonical_query])
         char_sims = cosine_similarity(char_tfidf[-1], char_tfidf[:-1]).flatten()
 
         # Token Jaccard similarity
@@ -1152,12 +1186,12 @@ async def similar_questions(query: str, threshold: float = 0.3, limit: int = 3):
 
         # Combine scores using maximum across methods
         min_heap = []
-        for idx in range(len(normalized_questions)):
+        for idx in range(len(canonical_questions)):
             combined = max(
                 float(word_sims[idx]),
                 float(char_sims[idx]),
-                jaccard(normalized_query, normalized_questions[idx]),
-                fuzzy_ratio(normalized_query, normalized_questions[idx])
+                jaccard(canonical_query, canonical_questions[idx]),
+                fuzzy_ratio(canonical_query, canonical_questions[idx])
             )
             if combined >= threshold:
                 heapq.heappush(min_heap, (combined, idx))
