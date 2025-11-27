@@ -10,6 +10,64 @@ RESET=$(tput sgr0)
 echo -e "${BLUE}🚀 Welcome to the CustomNerd Backend Setup Wizard!${RESET}"
 echo "✨ Let's get your environment up and running..."
 
+# Ensure Python is available before continuing
+ensure_python() {
+    if command -v python3 >/dev/null 2>&1; then
+        PYTHON_CMD="python3"
+        return 0
+    elif command -v python >/dev/null 2>&1; then
+        PYTHON_CMD="python"
+        return 0
+    fi
+
+    echo -e "${YELLOW}⚠️ Python interpreter not found. Attempting to install...${RESET}"
+
+    case "$PLATFORM" in
+        "Mac")
+            if command -v brew >/dev/null 2>&1; then
+                echo "🛠️ Installing Python via Homebrew..."
+                brew install python >/dev/null
+            else
+                echo "${RED}❌ Homebrew is not installed. Please install Homebrew from https://brew.sh and rerun this script.${RESET}"
+                return 1
+            fi
+            ;;
+        "Linux")
+            if command -v apt-get >/dev/null 2>&1; then
+                sudo apt-get update && sudo apt-get install -y python3 python3-venv python3-pip
+            elif command -v dnf >/dev/null 2>&1; then
+                sudo dnf install -y python3 python3-venv python3-pip
+            elif command -v yum >/dev/null 2>&1; then
+                sudo yum install -y python3
+            elif command -v pacman >/dev/null 2>&1; then
+                sudo pacman -Sy python
+            else
+                echo "${RED}❌ Could not detect a supported package manager. Please install Python manually and rerun this script.${RESET}"
+                return 1
+            fi
+            ;;
+        "Windows")
+            echo "${RED}❌ Python is required but not installed. Please install it from https://www.python.org/downloads/ or via the Microsoft Store, then rerun this script.${RESET}"
+            return 1
+            ;;
+        *)
+            echo "${RED}❌ Unsupported platform for automatic Python installation.${RESET}"
+            return 1
+            ;;
+    esac
+
+    if command -v python3 >/dev/null 2>&1; then
+        PYTHON_CMD="python3"
+        return 0
+    elif command -v python >/dev/null 2>&1; then
+        PYTHON_CMD="python"
+        return 0
+    fi
+
+    echo "${RED}❌ Python installation failed. Please install Python manually and rerun this script.${RESET}"
+    return 1
+}
+
 # Detect OS
 OS=$(uname -s)
 if [[ "$OS" == "Darwin" ]]; then
@@ -26,6 +84,10 @@ else
     exit 1
 fi
 
+if ! ensure_python; then
+    exit 1
+fi
+
 # Change to backend directory
 if [[ -d "customnerd-backend" ]]; then
     cd customnerd-backend
@@ -36,11 +98,7 @@ fi
 
 # Confirm environment creation
 echo "⏳ Creating virtual environment..."
-if [[ "$PLATFORM" == "Windows" ]]; then
-    python -m venv venv
-else
-    python3 -m venv venv
-fi
+"$PYTHON_CMD" -m venv venv
 
 # Activate Virtual Environment
 echo "⚙️ Activating virtual environment..."
