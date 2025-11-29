@@ -224,6 +224,8 @@ This launches the server and opens the website.
 
 Keep the window open while using the app.
 
+To stop the server, press `Ctrl + C` (or `Cmd + C` on Mac) in the terminal.
+
 ## Step 8: Update Environment Keys (REQUIRED)
 
 ⚠️ IMPORTANT: Your setup will not work until you complete this step!
