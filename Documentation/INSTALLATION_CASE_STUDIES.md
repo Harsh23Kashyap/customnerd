@@ -55,14 +55,11 @@ Setting up Custom-Nerd for **medical and nutrition research** with academic data
    ```
 
 2. **Grant Script Permissions**
-   ```bash
-   chmod +x setup_and_run.sh
-   chmod +x run_uvicorn.sh
-   ```
+   (Skipped: Python scripts do not require executable permissions when run with the python interpreter.)
 
 3. **Run Initial Setup**
    ```bash
-   ./setup_and_run.sh
+   python3 setup_and_run.py
    ```
    
    **Expected Output:**
@@ -87,7 +84,7 @@ Setting up Custom-Nerd for **medical and nutrition research** with academic data
 2. **Start Backend Server**
    ```bash
    cd customnerd-backend
-   ./run_uvicorn.sh
+   python run_uvicorn.py
    ```
    
    **Wait for confirmation:**
@@ -222,8 +219,7 @@ Setting up Custom-Nerd for **current events and news analysis** with real-time i
 1. **Complete Initial Setup** (Same as DietNerd Phase 1)
    ```bash
    cd customnerd-main
-   chmod +x setup_and_run.sh run_uvicorn.sh
-   ./setup_and_run.sh
+   python3 setup_and_run.py
    ```
 
 #### **Phase 2: News-Specific API Configuration**
@@ -234,7 +230,7 @@ Setting up Custom-Nerd for **current events and news analysis** with real-time i
    - Note API limitations and rate limits
 
 2. **Configure News APIs**
-   - Start backend: `./run_uvicorn.sh`
+   - Start backend: `python run_uvicorn.py`
    - Open frontend configuration
    - **Environment Configuration**:
      ```
@@ -344,8 +340,8 @@ Creating a **new domain-specific implementation** from scratch (example: LegalNe
 
 1. **Standard Setup**
    ```bash
-   ./setup_and_run.sh
-   ./run_uvicorn.sh
+   python3 setup_and_run.py
+   python3 run_uvicorn.py
    ```
 
 2. **Access Configuration Interface**

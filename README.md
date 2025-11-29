@@ -16,10 +16,9 @@ Custom-Nerd is a modular, configuration-driven research assistant engine that co
 - What: Modular, configuration-driven research assistant engine (FastAPI + JS + OpenAI) that searches external sources and synthesizes evidence-backed answers.
 - Domains: DietNerd (PubMed), NewsNerd (GNews/NewsAPI/Guardian), SpaceNerd (arXiv/NASA/ADS), SciNer (QASPER dataset-based), CloudNerd (Stack Overflow).
 - Run it:
-  1) `chmod +x setup_and_run.sh run_uvicorn.sh`
-  2) `./setup_and_run.sh`
-  3) `./run_uvicorn.sh`
-  4) Open the Configuration page → add API keys → save.
+  1) `python3 setup_and_run.py`
+  2) `python3 run_uvicorn.py`
+  3) Open the Configuration page → add API keys → save.
 - Keys: OPENAI_API_KEY (or GEMINI_API_KEY),. Optional per domain: GNEWS_API_KEY, NEWS_API_KEY, GUARDIAN_API_KEY, ELSEVIER_API_KEY, SPRINGER_API_KEY, WILEY_API_KEY, OXFORD_API_KEY, OXFORD_APP_HEADER, ADS_API_TOKEN.
 - Configure: Frontend, Backend Prompts, Environment, User Flow, Save/Load State.
 
@@ -181,119 +180,49 @@ The tool is designed to provide reliable and up-to-date information for individu
   - LLM integration
   - Academic database interfaces
 
-## Getting Started
+# 🚀 CustomNerd – Backend Setup
 
-## Step 1: Download the Custom-Nerd Folder
+### **1️⃣ Install Python (if you don’t have it)**
 
-To get started, download the `customnerd` folder from the shared Drive location. Alternatively, you can obtain the latest version directly from GitHub. Simply click the **Code** button on the repository page and select **Download ZIP** to download the project files.
+Download Python 3.11+ here:
 
+👉 [https://www.python.org/downloads/](https://www.python.org/downloads/)
 
-## Step 2: Open the Folder in an Editor
+* **Windows:** during install, tick **“Add to PATH”**
 
-After downloading, open the folder in **Visual Studio Code (VS Code)** or any code editor of your choice. If you don't have an editor, you can proceed without it.
+* **Mac:** Python usually comes preinstalled; if not, install from the link above.
 
-## Step 3: Open Terminal
+---
 
-The downloaded code should be in your **Downloads** folder or any other location where you saved it.
+### **2️⃣ Run the setup**
 
-1. Open your terminal.
-2. Navigate to the folder location using:
-   ```sh
-   cd path/to/downloaded/location
-   cd customnerd-main
-   ```
+Open Terminal (Mac) or CMD/PowerShell (Windows):
 
-## Step 4: Grant Execution Permissions
-
-Run the following commands to ensure the necessary scripts have the right permissions:
-
-```sh
-chmod +x setup_and_run.sh
-chmod +x run_uvicorn.sh
 ```
 
-## Step 5: Install Dependencies
+python setup_and_run.py
 
-Execute the setup script:
-
-```sh
-./setup_and_run.sh
-```
-This step will take approximately 20-30 minutes to complete. Please be patient while all dependencies are being installed. The installation time may vary depending on your internet connection speed and system performance.
-
-This will install all required dependencies.
-
-### Handling Package Installation Errors
-
-During installation, you may see an error message like:
-
-```sh
-⚠️ Some packages failed to install.
 ```
 
-If this happens, follow these steps:
+This creates the virtual environment and installs everything.
 
-1. Look at your terminal output; it will list the packages that failed.
-2. Navigate to the backend directory (if not already there):
-   ```sh
-   cd customnerd-backend
-   ```
-3. Activate your virtual environment:
-   - On Windows:
-     ```sh
-     venv\Scripts\activate
-     ```
-   - On macOS/Linux:
-     ```sh
-     source venv/bin/activate
-     ```
-4. Manually install the failed packages:
-   ```sh
-   pip install <package_name>
-   ```
-   *(Replace `<package_name>` with the missing dependencies listed in your terminal.)*
-5. If a package fails to install after 1-2 attempts:
-   - Skip that package and continue with the installation process
-   - Try running the system without it - many packages are optional
-   - If you encounter critical errors later, you can revisit installing that specific package
+---
 
-6. Once all missing packages are installed, restart the server:
-   ```sh
-   ./run_uvicorn.sh
-   ```
+### **3️⃣ Start the backend**
 
-## Step 6: Start the Backend Server and Open the Frontend
-
-Run the following command to start the backend server and opens the frontend in your default browser:
-
-```sh
-./run_uvicorn.sh
 ```
 
-Wait for the following message in the terminal:
+python run_uvicorn.py
 
-```sh
-INFO:     Application startup complete
 ```
 
-This indicates that the backend is fully initialized and ready.
-You will notice that a new window in your default browseer has opened with the index.html frontend.
+This launches the server and opens the website.
 
-## Step 7 (Optional): Open the Frontend (if you don't see it opened automatically)
+---
 
-Once the backend is running, open the frontend in your browser:
+### ✅ Done
 
-```sh
-customnerd-website/index.html
-```
-
-Test the frontend by entering a question. If it doesn't work initially:
-
-1. Press **Ctrl+C** (or **Command+C on Mac**) in the terminal to stop the server.
-2. Restart the backend with:
-   ```sh
-   ./run_uvicorn.sh
-   ```
+Keep the window open while using the app.
 
 ## Step 8: Update Environment Keys (REQUIRED)
 
@@ -309,7 +238,7 @@ If you encounter issues after initial setup:
 3. Try stopping and restarting the backend server:
    ```sh
    # Press Ctrl+C (or Command+C on Mac) to stop the server
-   ./run_uvicorn.sh  # Restart the server
+   python run_uvicorn.py  # Restart the server
    ```
 4. Clear your browser cache and refresh the page
 5. If issues persist, check the terminal for specific error messages and troubleshoot accordingly
@@ -606,7 +535,7 @@ Please ensure your code:
    - If using a different host/port, enable appropriate CORS in the backend
 
 8. **Dependency/Build Problems**
-   - Re-run `./setup_and_run.sh` to recreate the venv
+   - Re-run `python setup_and_run.py` to recreate the venv
    - Manually install failing packages listed during setup
    - If conflicts persist, upgrade pip: `python -m pip install --upgrade pip`
 
@@ -618,7 +547,7 @@ Please ensure your code:
 10. **Port Already in Use (8000)**
     - macOS/Linux: `lsof -i :8000 | grep LISTEN` then kill the PID
     - Windows: `netstat -ano | findstr :8000` then `taskkill /PID <pid> /F`
-    - Restart `./run_uvicorn.sh`
+    - Restart `python run_uvicorn.py`
 
 11. **News API Provider Errors**
     - GNews: verify `GNEWS_API_KEY` and check daily quota
