@@ -59,7 +59,7 @@ Setting up Custom-Nerd for **medical and nutrition research** with academic data
 
 3. **Run Initial Setup**
    ```bash
-   python3 setup_and_run.py
+   python3 setup.py
    ```
    
    **Expected Output:**
@@ -84,7 +84,7 @@ Setting up Custom-Nerd for **medical and nutrition research** with academic data
 2. **Start Backend Server**
    ```bash
    cd customnerd-backend
-   python run_uvicorn.py
+   python run.py
    ```
    
    **Wait for confirmation:**
@@ -219,7 +219,7 @@ Setting up Custom-Nerd for **current events and news analysis** with real-time i
 1. **Complete Initial Setup** (Same as DietNerd Phase 1)
    ```bash
    cd customnerd-main
-   python3 setup_and_run.py
+   python3 setup.py
    ```
 
 #### **Phase 2: News-Specific API Configuration**
@@ -230,7 +230,7 @@ Setting up Custom-Nerd for **current events and news analysis** with real-time i
    - Note API limitations and rate limits
 
 2. **Configure News APIs**
-   - Start backend: `python run_uvicorn.py`
+   - Start backend: `python run.py`
    - Open frontend configuration
    - **Environment Configuration**:
      ```
@@ -340,8 +340,8 @@ Creating a **new domain-specific implementation** from scratch (example: LegalNe
 
 1. **Standard Setup**
    ```bash
-   python3 setup_and_run.py
-   python3 run_uvicorn.py
+   python3 setup.py
+   python3 run.py
    ```
 
 2. **Access Configuration Interface**

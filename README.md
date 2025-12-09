@@ -16,8 +16,8 @@ Custom-Nerd is a modular, configuration-driven research assistant engine that co
 - What: Modular, configuration-driven research assistant engine (FastAPI + JS + OpenAI) that searches external sources and synthesizes evidence-backed answers.
 - Domains: DietNerd (PubMed), NewsNerd (GNews/NewsAPI/Guardian), SpaceNerd (arXiv/NASA/ADS), SciNer (QASPER dataset-based), CloudNerd (Stack Overflow).
 - Run it:
-  1) `python3 setup_and_run.py`
-  2) `python3 run_uvicorn.py`
+  1) `python3 setup.py`
+  2) `python3 run.py`
   3) Open the Configuration page → add API keys → save.
 - Keys: OPENAI_API_KEY (or GEMINI_API_KEY),. Optional per domain: GNEWS_API_KEY, NEWS_API_KEY, GUARDIAN_API_KEY, ELSEVIER_API_KEY, SPRINGER_API_KEY, WILEY_API_KEY, OXFORD_API_KEY, OXFORD_APP_HEADER, ADS_API_TOKEN.
 - Configure: Frontend, Backend Prompts, Environment, User Flow, Save/Load State.
@@ -200,7 +200,7 @@ Open Terminal (Mac) or CMD/PowerShell (Windows):
 
 ```
 
-python setup_and_run.py
+python setup.py
 
 ```
 
@@ -212,7 +212,7 @@ This creates the virtual environment and installs everything.
 
 ```
 
-python run_uvicorn.py
+python run.py
 
 ```
 
@@ -240,7 +240,7 @@ If you encounter issues after initial setup:
 3. Try stopping and restarting the backend server:
    ```sh
    # Press Ctrl+C (or Command+C on Mac) to stop the server
-   python run_uvicorn.py  # Restart the server
+   python run.py  # Restart the server
    ```
 4. Clear your browser cache and refresh the page
 5. If issues persist, check the terminal for specific error messages and troubleshoot accordingly
@@ -549,7 +549,7 @@ Please ensure your code:
 10. **Port Already in Use (8000)**
     - macOS/Linux: `lsof -i :8000 | grep LISTEN` then kill the PID
     - Windows: `netstat -ano | findstr :8000` then `taskkill /PID <pid> /F`
-    - Restart `python run_uvicorn.py`
+    - Restart `python run.py`
 
 11. **News API Provider Errors**
     - GNews: verify `GNEWS_API_KEY` and check daily quota

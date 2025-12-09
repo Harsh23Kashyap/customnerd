@@ -116,8 +116,8 @@ customnerd/
 │   ├── contact.html           # Contact form
 │   └── assets/                # Static assets (logos, images)
 │
-├── setup_and_run.py           # Automated setup script
-├── run_uvicorn.py            # Server startup script
+├── setup.py           # Automated setup script
+├── run.py            # Server startup script
 ├── README.md                 # User documentation
 └── Documentation.pdf         # Additional documentation
 ```
@@ -734,7 +734,7 @@ pdfFiles.forEach((file) => formData.append('files', file));
 
 ### Setup Process
 
-#### **1. Automated Setup Script (`setup_and_run.py`)**
+#### **1. Automated Setup Script (`setup.py`)**
 ```python
 # Creates virtual environment
 # Installs Python dependencies
@@ -743,7 +743,7 @@ pdfFiles.forEach((file) => formData.append('files', file));
 # Provides troubleshooting guidance
 ```
 
-#### **2. Server Startup Script (`run_uvicorn.py`)**
+#### **2. Server Startup Script (`run.py`)**
 ```python
 # Activates virtual environment
 # Sets environment variables
