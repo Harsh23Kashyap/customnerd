@@ -16,9 +16,14 @@ Custom-Nerd is a modular, configuration-driven research assistant engine that co
 - What: Modular, configuration-driven research assistant engine (FastAPI + JS + OpenAI) that searches external sources and synthesizes evidence-backed answers.
 - Domains: DietNerd (PubMed), NewsNerd (GNews/NewsAPI/Guardian), SpaceNerd (arXiv/NASA/ADS), SciNer (QASPER dataset-based), CloudNerd (Stack Overflow).
 - Run it:
-  1) `python3 setup.py`
-  2) `python3 run.py`
-  3) Open the Configuration page → add API keys → save.
+  - **macOS/Linux:** 
+    1) `python3 setup.py`
+    2) `python3 run.py`
+  - **Windows:**
+    1) `python presetup.py` (sets up WSL2/Ubuntu)
+    2) `python setup.py` (runs inside WSL2)
+    3) `python run.py` (runs inside WSL2)
+  - Then: Open the Configuration page → add API keys → save.
 - Keys: OPENAI_API_KEY (or GEMINI_API_KEY),. Optional per domain: GNEWS_API_KEY, NEWS_API_KEY, GUARDIAN_API_KEY, ELSEVIER_API_KEY, SPRINGER_API_KEY, WILEY_API_KEY, OXFORD_API_KEY, OXFORD_APP_HEADER, ADS_API_TOKEN.
 - Configure: Frontend, Backend Prompts, Environment, User Flow, Save/Load State.
 
@@ -182,13 +187,13 @@ The tool is designed to provide reliable and up-to-date information for individu
 
 # 🚀 CustomNerd – Backend Setup
 
-### **1️⃣ Install Python (if you don’t have it)**
+### **1️⃣ Install Python (if you don't have it)**
 
 Download Python 3.11+ here:
 
 👉 [https://www.python.org/downloads/](https://www.python.org/downloads/)
 
-* **Windows:** during install, tick **“Add to PATH”**
+* **Windows:** during install, tick **"Add to PATH"**
 
 * **Mac:** Python usually comes preinstalled; if not, install from the link above.
 
@@ -196,27 +201,48 @@ Download Python 3.11+ here:
 
 ### **2️⃣ Run the setup**
 
-Open Terminal (Mac) or CMD/PowerShell (Windows):
+#### **For macOS/Linux users:**
 
-```
+Open Terminal and run:
 
-python setup.py
-
+```bash
+python3 setup.py
 ```
 
 This creates the virtual environment and installs everything.
+
+#### **For Windows users:**
+
+**IMPORTANT:** Windows users need to set up WSL2 first!
+
+1. **First, set up WSL2 and Ubuntu:**
+   ```bash
+   python presetup.py
+   ```
+   This script will:
+   - Install WSL2 and Ubuntu (if not already installed)
+   - Guide you through Ubuntu initial setup
+   - Verify everything is ready
+
+2. **Then, run the main setup:**
+   ```bash
+   python setup.py
+   ```
+   This will automatically run inside WSL2 and create the virtual environment.
+
+**Note:** The `setup.py` script will automatically detect WSL2 and run inside it. You don't need to manually enter WSL.
 
 ---
 
 ### **3️⃣ Start the backend**
 
-```
-
+```bash
 python run.py
-
 ```
 
 This launches the server and opens the website.
+
+**Note for Windows:** The `run.py` script will also automatically run inside WSL2.
 
 ---
 

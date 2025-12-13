@@ -29,10 +29,11 @@ from pathlib import Path
 # Because of this, run the backend inside a Linux environment.
 #
 # For macOS/Linux users:
-#   - The script works natively.
+#   - The script works natively. Just run: python3 setup.py
 #
 # For Windows users:
-#   - Use WSL2 (Ubuntu) as the execution environment.
+#   - FIRST: Run 'python presetup.py' to install and configure WSL2/Ubuntu
+#   - THEN: Run 'python setup.py' (it will automatically run inside WSL2)
 #   - This ensures full compatibility with Python build tools and avoids Windows
 #     compiler issues entirely.
 #
@@ -42,8 +43,9 @@ from pathlib import Path
 #   - Stable wheels for all required packages
 #   - Identical environment for all developers
 #
-# TLDR: Running the backend in Linux (via WSL2 on Windows) prevents common Python
-#       build failures and ensures reliable, reproducible installations.
+# TLDR: 
+#   - macOS/Linux: Run setup.py directly
+#   - Windows: Run presetup.py first, then setup.py
 # ------------------------------------------------------------------------------------
 
 # Color codes for terminal output
@@ -118,9 +120,53 @@ def run_command(cmd, logger, cwd=None):
     if rc != 0:
         raise subprocess.CalledProcessError(rc, cmd)
 
+def check_wsl_catastrophic_failure(logger, distro="Ubuntu"):
+    """Check if WSL is experiencing catastrophic failure errors."""
+    try:
+        result = subprocess.run(
+            ["wsl", "-d", distro, "echo", "test"],
+            capture_output=True,
+            text=True,
+            timeout=10
+        )
+        
+        # Check for catastrophic failure error messages
+        error_output = result.stderr.lower() if result.stderr else ""
+        stdout_output = result.stdout.lower() if result.stdout else ""
+        combined_output = error_output + stdout_output
+        
+        if ("catastrophic failure" in combined_output or 
+            "e_unexpected" in combined_output or
+            "wsl/service" in combined_output):
+            return True
+        
+        # Also check return code - catastrophic failures often return non-zero
+        if result.returncode != 0 and ("catastrophic" in combined_output or "unexpected" in combined_output):
+            return True
+            
+        return False
+    except Exception:
+        # If we can't even run the command, it might be a catastrophic failure
+        return True
+
 def check_ubuntu_setup_complete(logger, distro="Ubuntu"):
     """Check if Ubuntu WSL has completed initial user setup."""
     try:
+        # First check for catastrophic failure
+        if check_wsl_catastrophic_failure(logger, distro):
+            logger.log("❌ WSL is experiencing a catastrophic failure error.", Colors.RED)
+            logger.log("", Colors.RESET)
+            logger.log("📋 To fix this, you need to unregister and reinstall Ubuntu:", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            logger.log("   1. Run: wsl --unregister Ubuntu", Colors.YELLOW)
+            logger.log("   2. Run: wsl --install -d Ubuntu", Colors.YELLOW)
+            logger.log("   3. After Ubuntu launches, create your username and password", Colors.YELLOW)
+            logger.log("   4. Run this script again", Colors.YELLOW)
+            logger.log("", Colors.RESET)
+            logger.log("Or run: python presetup.py", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            return False
+        
         # Try to run a simple command in Ubuntu to check if it's ready
         result = subprocess.run(
             ["wsl", "-d", distro, "whoami"],
@@ -128,6 +174,22 @@ def check_ubuntu_setup_complete(logger, distro="Ubuntu"):
             text=True,
             timeout=10
         )
+        
+        # Check stderr for catastrophic failure messages
+        error_output = result.stderr.lower() if result.stderr else ""
+        if "catastrophic failure" in error_output or "e_unexpected" in error_output:
+            logger.log("❌ WSL is experiencing a catastrophic failure error.", Colors.RED)
+            logger.log("", Colors.RESET)
+            logger.log("📋 To fix this, you need to unregister and reinstall Ubuntu:", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            logger.log("   1. Run: wsl --unregister Ubuntu", Colors.YELLOW)
+            logger.log("   2. Run: wsl --install -d Ubuntu", Colors.YELLOW)
+            logger.log("   3. After Ubuntu launches, create your username and password", Colors.YELLOW)
+            logger.log("   4. Run this script again", Colors.YELLOW)
+            logger.log("", Colors.RESET)
+            logger.log("Or run: python presetup.py", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            return False
         
         if result.returncode == 0 and result.stdout.strip():
             username = result.stdout.strip()
@@ -141,6 +203,21 @@ def check_ubuntu_setup_complete(logger, distro="Ubuntu"):
         logger.log("⏱️ Ubuntu is responding slowly. It may be waiting for initial setup.", Colors.YELLOW)
         return False
     except Exception as e:
+        error_str = str(e).lower()
+        # Check if the exception message contains catastrophic failure indicators
+        if "catastrophic" in error_str or "e_unexpected" in error_str:
+            logger.log("❌ WSL is experiencing a catastrophic failure error.", Colors.RED)
+            logger.log("", Colors.RESET)
+            logger.log("📋 To fix this, you need to unregister and reinstall Ubuntu:", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            logger.log("   1. Run: wsl --unregister Ubuntu", Colors.YELLOW)
+            logger.log("   2. Run: wsl --install -d Ubuntu", Colors.YELLOW)
+            logger.log("   3. After Ubuntu launches, create your username and password", Colors.YELLOW)
+            logger.log("   4. Run this script again", Colors.YELLOW)
+            logger.log("", Colors.RESET)
+            logger.log("Or run: python presetup.py", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            return False
         # If we can't run commands, Ubuntu might need initial setup
         logger.log(f"⚠️ Could not verify Ubuntu setup: {e}", Colors.YELLOW)
         return False
@@ -761,13 +838,14 @@ def run_in_wsl(script_path, base_dir, logger, distro="Ubuntu"):
         process = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            stderr=subprocess.STDOUT,  # Combine stderr into stdout to avoid deadlock
             text=True,
             bufsize=1,
             encoding='utf-8',
             errors='replace'
         )
         
+        error_output = ""
         while True:
             output = process.stdout.readline()
             if output == '' and process.poll() is not None:
@@ -775,16 +853,82 @@ def run_in_wsl(script_path, base_dir, logger, distro="Ubuntu"):
             if output:
                 print(output, end='')
                 logger.raw_log(output)
+                # Check for catastrophic failure in output (now includes both stdout and stderr)
+                if "catastrophic failure" in output.lower() or "e_unexpected" in output.lower():
+                    error_output = output
+                    # Immediately detect and handle catastrophic failure
+                    logger.log("", Colors.RESET)
+                    logger.log("❌ WSL is experiencing a catastrophic failure error.", Colors.RED)
+                    logger.log("", Colors.RESET)
+                    logger.log("📋 To fix this, you need to unregister and reinstall Ubuntu:", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    logger.log("   1. Run: wsl --unregister Ubuntu", Colors.YELLOW)
+                    logger.log("   2. Run: wsl --install -d Ubuntu", Colors.YELLOW)
+                    logger.log("   3. After Ubuntu launches, create your username and password", Colors.YELLOW)
+                    logger.log("   4. Run this script again", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    logger.log("Or run: python presetup.py", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    # Wait for process to finish before returning
+                    process.wait()
+                    return False
         
         rc = process.poll()
         if rc != 0:
+            # Check if it's a catastrophic failure
+            if error_output and ("catastrophic failure" in error_output.lower() or "e_unexpected" in error_output.lower()):
+                logger.log("", Colors.RESET)
+                logger.log("❌ WSL is experiencing a catastrophic failure error.", Colors.RED)
+                logger.log("", Colors.RESET)
+                logger.log("📋 To fix this, you need to unregister and reinstall Ubuntu:", Colors.CYAN)
+                logger.log("", Colors.RESET)
+                logger.log("   1. Run: wsl --unregister Ubuntu", Colors.YELLOW)
+                logger.log("   2. Run: wsl --install -d Ubuntu", Colors.YELLOW)
+                logger.log("   3. After Ubuntu launches, create your username and password", Colors.YELLOW)
+                logger.log("   4. Run this script again", Colors.YELLOW)
+                logger.log("", Colors.RESET)
+                logger.log("Or run: python presetup.py", Colors.CYAN)
+                logger.log("", Colors.RESET)
+                return False
             raise subprocess.CalledProcessError(rc, cmd)
         
         return True
     except subprocess.CalledProcessError as e:
+        # Check error output for catastrophic failure
+        error_str = str(e).lower()
+        if "catastrophic" in error_str or "e_unexpected" in error_str:
+            logger.log("", Colors.RESET)
+            logger.log("❌ WSL is experiencing a catastrophic failure error.", Colors.RED)
+            logger.log("", Colors.RESET)
+            logger.log("📋 To fix this, you need to unregister and reinstall Ubuntu:", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            logger.log("   1. Run: wsl --unregister Ubuntu", Colors.YELLOW)
+            logger.log("   2. Run: wsl --install -d Ubuntu", Colors.YELLOW)
+            logger.log("   3. After Ubuntu launches, create your username and password", Colors.YELLOW)
+            logger.log("   4. Run this script again", Colors.YELLOW)
+            logger.log("", Colors.RESET)
+            logger.log("Or run: python presetup.py", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            return False
         logger.log(f"❌ Setup failed in WSL2: {e}", Colors.RED)
         return False
     except Exception as e:
+        error_str = str(e).lower()
+        # Check if the exception message contains catastrophic failure indicators
+        if "catastrophic" in error_str or "e_unexpected" in error_str:
+            logger.log("", Colors.RESET)
+            logger.log("❌ WSL is experiencing a catastrophic failure error.", Colors.RED)
+            logger.log("", Colors.RESET)
+            logger.log("📋 To fix this, you need to unregister and reinstall Ubuntu:", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            logger.log("   1. Run: wsl --unregister Ubuntu", Colors.YELLOW)
+            logger.log("   2. Run: wsl --install -d Ubuntu", Colors.YELLOW)
+            logger.log("   3. After Ubuntu launches, create your username and password", Colors.YELLOW)
+            logger.log("   4. Run this script again", Colors.YELLOW)
+            logger.log("", Colors.RESET)
+            logger.log("Or run: python presetup.py", Colors.CYAN)
+            logger.log("", Colors.RESET)
+            return False
         logger.log(f"❌ Error running setup in WSL2: {e}", Colors.RED)
         return False
 
@@ -811,20 +955,30 @@ def main():
 
         # 1. Detect OS and Platform
         os_name = platform.system()
+        is_wsl = bool(os.environ.get('WSL_DISTRO_NAME'))
+        
         if os_name == "Darwin":
             platform_name = "Mac"
             logger.log("🍎 Running on macOS...", Colors.RESET)
         elif os_name == "Linux":
             platform_name = "Linux"
-            logger.log("🐧 Running on Linux...", Colors.RESET)
+            if is_wsl:
+                wsl_distro = os.environ.get('WSL_DISTRO_NAME', 'Unknown')
+                if 'ubuntu' in wsl_distro.lower() or 'Ubuntu' in wsl_distro:
+                    logger.log(f"🐧 Running on Linux (WSL2 - Ubuntu: {wsl_distro})...", Colors.GREEN)
+                else:
+                    logger.log(f"🐧 Running on Linux (WSL2 - {wsl_distro})...", Colors.YELLOW)
+                    logger.log("   This script is optimized for Ubuntu. Proceeding anyway...", Colors.CYAN)
+            else:
+                logger.log("🐧 Running on Linux...", Colors.RESET)
         elif os_name == "Windows":
             platform_name = "Windows"
             logger.log("🪟 Running on Windows...", Colors.RESET)
             logger.log("", Colors.RESET)
             
             # Check if we're already running inside WSL
-            wsl_distro = os.environ.get('WSL_DISTRO_NAME')
-            if wsl_distro:
+            if is_wsl:
+                wsl_distro = os.environ.get('WSL_DISTRO_NAME', 'Unknown')
                 # Verify it's Ubuntu specifically
                 if 'ubuntu' in wsl_distro.lower() or 'Ubuntu' in wsl_distro:
                     logger.log(f"✅ Already running inside WSL2 (Ubuntu: {wsl_distro}). Proceeding with setup...", Colors.GREEN)
@@ -833,65 +987,114 @@ def main():
                     logger.log("   This script is optimized for Ubuntu. Proceeding anyway...", Colors.CYAN)
                 logger.log("", Colors.RESET)
             else:
-                # Check for WSL2 installation
-                logger.log("🔍 Checking for WSL2 installation...", Colors.BLUE)
-                wsl_installed, distro = check_wsl_installed(logger)
+                # We're on Windows but NOT in WSL - try to automatically run inside WSL first
+                logger.log("🔍 Detected Windows outside WSL. Attempting to run inside WSL2...", Colors.BLUE)
+                logger.log("", Colors.RESET)
                 
-                if not wsl_installed:
+                script_path = Path(__file__).absolute()
+                distro = "Ubuntu"  # Default to Ubuntu
+                
+                # First, try to run inside WSL immediately (best case scenario)
+                try:
+                    logger.log("🚀 Attempting to run setup inside WSL2...", Colors.CYAN)
+                    if run_in_wsl(script_path, base_dir, logger, distro):
+                        logger.log("", Colors.RESET)
+                        logger.log("✅ Setup completed successfully in WSL2!", Colors.GREEN)
+                        sys.exit(0)
+                except FileNotFoundError:
+                    # WSL command not found - WSL is not installed
                     logger.log("", Colors.RESET)
-                    logger.log("❌ WSL2 is required but not installed.", Colors.RED)
+                    logger.log("❌ WSL2 is not installed.", Colors.RED)
+                    logger.log("", Colors.RESET)
+                    logger.log("📋 To set up WSL2, run:", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    logger.log("   python presetup.py", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    logger.log("Or manually install WSL2:", Colors.CYAN)
+                    logger.log("   1. Open PowerShell as Administrator", Colors.YELLOW)
+                    logger.log("   2. Run: wsl --install", Colors.YELLOW)
+                    logger.log("   3. Restart your computer", Colors.YELLOW)
+                    logger.log("   4. After restart, Ubuntu will launch automatically", Colors.YELLOW)
+                    logger.log("   5. Set up your Ubuntu username and password", Colors.YELLOW)
+                    logger.log("   6. Run this script again", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    sys.exit(1)
+                except Exception as e:
+                    # If automatic execution failed, check what's wrong and provide specific guidance
+                    logger.log("", Colors.RESET)
+                    logger.log("⚠️ Could not automatically run setup in WSL2. Diagnosing issue...", Colors.YELLOW)
                     logger.log("", Colors.RESET)
                     
-                    response = input("Would you like to install WSL2 and Ubuntu now? (y/n): ").strip().lower()
-                    if response == 'y' or response == 'yes':
-                        if install_wsl2(logger):
-                            logger.log("", Colors.RESET)
-                            logger.log("✅ WSL2 installation initiated!", Colors.GREEN)
-                            logger.log("   Please restart your computer if prompted, then run this script again.", Colors.YELLOW)
-                            sys.exit(0)
-                        else:
-                            logger.log("", Colors.RESET)
-                            logger.log("⚠️ WSL2 installation may require manual steps.", Colors.YELLOW)
-                            logger.log("   Please follow the manual installation guide above.", Colors.CYAN)
-                            sys.exit(1)
-                    else:
+                    # Check for WSL2 installation
+                    wsl_installed, detected_distro = check_wsl_installed(logger)
+                    
+                    if not wsl_installed:
                         logger.log("", Colors.RESET)
-                        logger.log("❌ Setup cancelled. WSL2 is required for Windows users.", Colors.RED)
-                        logger.log("   Please install WSL2 and run this script again.", Colors.YELLOW)
+                        logger.log("❌ WSL2 is not installed.", Colors.RED)
+                        logger.log("", Colors.RESET)
+                        logger.log("📋 To set up WSL2, run:", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        logger.log("   python presetup.py", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("Or manually install WSL2:", Colors.CYAN)
+                        logger.log("   1. Open PowerShell as Administrator", Colors.YELLOW)
+                        logger.log("   2. Run: wsl --install", Colors.YELLOW)
+                        logger.log("   3. Restart your computer", Colors.YELLOW)
+                        logger.log("   4. After restart, Ubuntu will launch automatically", Colors.YELLOW)
+                        logger.log("   5. Set up your Ubuntu username and password", Colors.YELLOW)
+                        logger.log("   6. Run this script again", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
                         sys.exit(1)
-                
-                # WSL is installed, check for Ubuntu
-                if not distro:
-                    logger.log("", Colors.RESET)
-                    logger.log("⚠️ Ubuntu distribution not found. Installing Ubuntu...", Colors.YELLOW)
-                    try:
-                        result = subprocess.run(
-                            ["wsl", "--install", "-d", "Ubuntu"],
-                            capture_output=True,
-                            text=True,
-                            timeout=300
-                        )
-                        if result.returncode == 0:
-                            logger.log("✅ Ubuntu installed successfully!", Colors.GREEN)
-                            distro = "Ubuntu"
-                        else:
-                            logger.log("⚠️ Ubuntu installation may require a restart.", Colors.YELLOW)
-                            logger.log("   Please restart and run this script again.", Colors.CYAN)
-                            sys.exit(1)
-                    except Exception as e:
-                        logger.log(f"❌ Failed to install Ubuntu: {e}", Colors.RED)
+                    
+                    if detected_distro:
+                        distro = detected_distro
+                    
+                    if not detected_distro:
+                        logger.log("", Colors.RESET)
+                        logger.log("⚠️ WSL is installed but Ubuntu distribution not found.", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("📋 To install Ubuntu, run:", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        logger.log("   python presetup.py", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("Or manually install Ubuntu:", Colors.CYAN)
+                        logger.log("   wsl --install -d Ubuntu", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
                         sys.exit(1)
-                
-                # Run setup inside WSL2
-                logger.log("", Colors.RESET)
-                script_path = Path(__file__).absolute()
-                if run_in_wsl(script_path, base_dir, logger, distro):
+                    
+                    # Verify Ubuntu is ready
+                    if not check_ubuntu_setup_complete(logger, distro):
+                        logger.log("", Colors.RESET)
+                        logger.log("⚠️ Ubuntu is installed but needs initial user setup.", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("📋 To complete Ubuntu setup, run:", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        logger.log("   python presetup.py", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("Or manually complete Ubuntu setup:", Colors.CYAN)
+                        logger.log("   1. Launch Ubuntu: wsl -d Ubuntu", Colors.YELLOW)
+                        logger.log("   2. Create your username and password when prompted", Colors.YELLOW)
+                        logger.log("   3. Wait for Ubuntu to finish initializing", Colors.YELLOW)
+                        logger.log("   4. Run this script again", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        sys.exit(1)
+                    
+                    # If we get here, WSL is installed and Ubuntu is ready, but run_in_wsl failed for another reason
                     logger.log("", Colors.RESET)
-                    logger.log("✅ Setup completed successfully in WSL2!", Colors.GREEN)
-                    sys.exit(0)
-                else:
+                    logger.log("⚠️ Could not automatically run setup in WSL2.", Colors.YELLOW)
                     logger.log("", Colors.RESET)
-                    logger.log("❌ Setup failed in WSL2. Check the logs above for details.", Colors.RED)
+                    logger.log("📋 Please run this command manually:", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    logger.log(f"   wsl -d {distro}", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    logger.log("Then inside Ubuntu, run:", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    # Convert Windows path to WSL path for the command
+                    wsl_base_dir = windows_path_to_wsl(base_dir)
+                    wsl_script_path = windows_path_to_wsl(script_path)
+                    logger.log(f"   cd {wsl_base_dir}", Colors.YELLOW)
+                    logger.log(f"   python3 {wsl_script_path}", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
                     sys.exit(1)
         else:
             logger.log("❌ Unsupported OS detected!", Colors.RED)

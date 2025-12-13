@@ -139,9 +139,45 @@ def run_health_checks(backend_dir, venv_python, logger):
         subprocess.check_call([str(venv_python), "-m", "uvicorn", "--version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         logger.log("✅ Uvicorn is installed correctly", Colors.GREEN)
     except subprocess.CalledProcessError:
-        logger.log("❌ Critical Error: Uvicorn is NOT installed in the virtual environment.", Colors.RED)
-        logger.log("   Please run 'python3 setup.py' to fix dependencies.", Colors.YELLOW)
-        return False
+        logger.log("⚠️ Uvicorn is NOT installed in the virtual environment.", Colors.YELLOW)
+        logger.log("🔧 Attempting to install uvicorn...", Colors.CYAN)
+        
+        try:
+            # Determine pip command - prefer python -m pip for better compatibility
+            install_cmd = [str(venv_python), "-m", "pip", "install", "uvicorn"]
+            
+            logger.log(f"   Running: {' '.join(install_cmd)}", Colors.CYAN)
+            result = subprocess.run(
+                install_cmd,
+                capture_output=True,
+                text=True,
+                timeout=120,
+                cwd=str(backend_dir)
+            )
+            
+            if result.returncode == 0:
+                logger.log("✅ Uvicorn installed successfully", Colors.GREEN)
+                # Verify installation
+                try:
+                    subprocess.check_call([str(venv_python), "-m", "uvicorn", "--version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    logger.log("✅ Uvicorn verified and ready", Colors.GREEN)
+                except subprocess.CalledProcessError:
+                    logger.log("⚠️ Uvicorn installation completed but verification failed.", Colors.YELLOW)
+                    logger.log("   Please run 'python3 setup.py' to fix dependencies.", Colors.YELLOW)
+                    return False
+            else:
+                logger.log("❌ Failed to install uvicorn automatically.", Colors.RED)
+                logger.log(f"   Error: {result.stderr[:200] if result.stderr else 'Unknown error'}", Colors.YELLOW)
+                logger.log("   Please run 'python3 setup.py' to fix dependencies.", Colors.YELLOW)
+                return False
+        except subprocess.TimeoutExpired:
+            logger.log("⏱️ Uvicorn installation timed out.", Colors.YELLOW)
+            logger.log("   Please run 'python3 setup.py' to fix dependencies.", Colors.YELLOW)
+            return False
+        except Exception as e:
+            logger.log(f"❌ Error installing uvicorn: {e}", Colors.RED)
+            logger.log("   Please run 'python3 setup.py' to fix dependencies.", Colors.YELLOW)
+            return False
 
     # 4. Check if Port 8000 is free
     if not is_port_free(8000):
