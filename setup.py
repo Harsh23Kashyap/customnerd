@@ -838,7 +838,7 @@ def run_in_wsl(script_path, base_dir, logger, distro="Ubuntu"):
         process = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,  # Combine stderr into stdout to avoid deadlock
+            stderr=subprocess.STDOUT,  
             text=True,
             bufsize=1,
             encoding='utf-8',

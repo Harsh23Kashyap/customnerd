@@ -8,6 +8,26 @@ import datetime
 import re
 from pathlib import Path
 
+# Import WSL functions from setup.py
+try:
+    from setup import (
+        check_wsl_installed,
+        check_ubuntu_setup_complete,
+        windows_path_to_wsl
+    )
+except ImportError:
+    # Fallback if setup.py is not available
+    def check_wsl_installed(logger):
+        return False, None
+    def check_ubuntu_setup_complete(logger, distro="Ubuntu"):
+        return False
+    def windows_path_to_wsl(windows_path):
+        path_str = str(windows_path).replace('\\', '/')
+        if ':' in path_str:
+            drive_letter = path_str[0].lower()
+            path_str = path_str.replace(f'{drive_letter}:', f'/mnt/{drive_letter}')
+        return path_str
+
 # ------------------------------------------------------------------------------------
 # IMPORTANT: Run the backend in a Linux environment (native Linux or WSL2 on Windows).
 # Reason:
@@ -205,71 +225,146 @@ def main():
             platform_name = "Linux"
         elif os_name == "Windows":
             platform_name = "Windows"
+            logger.log("🪟 Running on Windows...", Colors.RESET)
+            logger.log("", Colors.RESET)
+            
             # Check if we're already running inside WSL
-            if not os.environ.get('WSL_DISTRO_NAME'):
-                logger.log("", Colors.RESET)
-                logger.log("⚠️ Running on Windows outside WSL2.", Colors.YELLOW)
-                logger.log("🔍 Checking for WSL2...", Colors.BLUE)
-                
-                # Check if WSL is available
-                try:
-                    result = subprocess.run(
-                        ["wsl", "--list", "--verbose"],
-                        capture_output=True,
-                        text=True,
-                        timeout=5
-                    )
-                    if "Ubuntu" in result.stdout or "ubuntu" in result.stdout.lower():
-                        logger.log("✅ WSL2 with Ubuntu found. Running inside WSL2...", Colors.GREEN)
-                        logger.log("", Colors.RESET)
-                        
-                        # Convert Windows path to WSL path
-                        wsl_base_dir = str(base_dir).replace('\\', '/')
-                        if ':' in wsl_base_dir:
-                            drive_letter = wsl_base_dir[0].lower()
-                            wsl_base_dir = wsl_base_dir.replace(f'{drive_letter}:', f'/mnt/{drive_letter}')
-                        
-                        script_path = Path(__file__).absolute()
-                        wsl_script_path = str(script_path).replace('\\', '/')
-                        if ':' in wsl_script_path:
-                            drive_letter = wsl_script_path[0].lower()
-                            wsl_script_path = wsl_script_path.replace(f'{drive_letter}:', f'/mnt/{drive_letter}')
-                        
-                        # Run inside WSL2
-                        cmd = [
-                            "wsl", "-d", "Ubuntu",
-                            "bash", "-c",
-                            f"cd {wsl_base_dir} && python3 {wsl_script_path}"
-                        ]
-                        
-                        process = subprocess.Popen(
-                            cmd,
-                            stdout=sys.stdout,
-                            stderr=sys.stderr,
-                            text=True
-                        )
-                        process.wait()
-                        sys.exit(process.returncode)
-                    else:
-                        logger.log("❌ WSL2 with Ubuntu not found.", Colors.RED)
-                        logger.log("   Please run 'python3 setup.py' first to install WSL2.", Colors.YELLOW)
-                        sys.exit(1)
-                except FileNotFoundError:
-                    logger.log("❌ WSL2 is not installed.", Colors.RED)
-                    logger.log("   Please run 'python3 setup.py' first to install WSL2.", Colors.YELLOW)
-                    sys.exit(1)
-                except Exception as e:
-                    logger.log(f"⚠️ Error checking WSL2: {e}", Colors.YELLOW)
-                    logger.log("   Please ensure WSL2 is installed and try again.", Colors.CYAN)
-                    sys.exit(1)
-            else:
+            is_wsl = bool(os.environ.get('WSL_DISTRO_NAME'))
+            if is_wsl:
+                wsl_distro = os.environ.get('WSL_DISTRO_NAME', 'Unknown')
                 # Verify it's Ubuntu specifically
-                wsl_distro = os.environ.get('WSL_DISTRO_NAME', '')
                 if 'ubuntu' in wsl_distro.lower() or 'Ubuntu' in wsl_distro:
-                    logger.log(f"✅ Running inside WSL2 (Ubuntu: {wsl_distro}). Proceeding...", Colors.GREEN)
+                    logger.log(f"✅ Already running inside WSL2 (Ubuntu: {wsl_distro}). Proceeding...", Colors.GREEN)
                 else:
                     logger.log(f"⚠️ Running inside WSL2 but distribution is '{wsl_distro}', not Ubuntu.", Colors.YELLOW)
                     logger.log("   This script is optimized for Ubuntu. Proceeding anyway...", Colors.CYAN)
+                logger.log("", Colors.RESET)
+            else:
+                # We're on Windows but NOT in WSL - try to automatically run inside WSL first
+                logger.log("🔍 Detected Windows outside WSL. Attempting to run inside WSL2...", Colors.BLUE)
+                logger.log("", Colors.RESET)
+                
+                script_path = Path(__file__).absolute()
+                distro = "Ubuntu"  # Default to Ubuntu
+                
+                # First, try to run inside WSL immediately (best case scenario)
+                try:
+                    logger.log("🚀 Attempting to run server inside WSL2...", Colors.CYAN)
+                    
+                    # Check for WSL2 installation
+                    wsl_installed, detected_distro = check_wsl_installed(logger)
+                    
+                    if not wsl_installed:
+                        logger.log("", Colors.RESET)
+                        logger.log("❌ WSL2 is not installed.", Colors.RED)
+                        logger.log("", Colors.RESET)
+                        logger.log("📋 To set up WSL2, run:", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        logger.log("   python presetup.py", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("Or manually install WSL2:", Colors.CYAN)
+                        logger.log("   1. Open PowerShell as Administrator", Colors.YELLOW)
+                        logger.log("   2. Run: wsl --install", Colors.YELLOW)
+                        logger.log("   3. Restart your computer", Colors.YELLOW)
+                        logger.log("   4. After restart, Ubuntu will launch automatically", Colors.YELLOW)
+                        logger.log("   5. Set up your Ubuntu username and password", Colors.YELLOW)
+                        logger.log("   6. Run this script again", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        sys.exit(1)
+                    
+                    if detected_distro:
+                        distro = detected_distro
+                    
+                    if not detected_distro:
+                        logger.log("", Colors.RESET)
+                        logger.log("⚠️ WSL is installed but Ubuntu distribution not found.", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("📋 To install Ubuntu, run:", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        logger.log("   python presetup.py", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("Or manually install Ubuntu:", Colors.CYAN)
+                        logger.log("   wsl --install -d Ubuntu", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        sys.exit(1)
+                    
+                    # Verify Ubuntu is ready
+                    if not check_ubuntu_setup_complete(logger, distro):
+                        logger.log("", Colors.RESET)
+                        logger.log("⚠️ Ubuntu is installed but needs initial user setup.", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("📋 To complete Ubuntu setup, run:", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        logger.log("   python presetup.py", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("Or manually complete Ubuntu setup:", Colors.CYAN)
+                        logger.log("   1. Launch Ubuntu: wsl -d Ubuntu", Colors.YELLOW)
+                        logger.log("   2. Create your username and password when prompted", Colors.YELLOW)
+                        logger.log("   3. Wait for Ubuntu to finish initializing", Colors.YELLOW)
+                        logger.log("   4. Run this script again", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        sys.exit(1)
+                    
+                    # Convert Windows paths to WSL paths
+                    wsl_base_dir = windows_path_to_wsl(base_dir)
+                    wsl_script_path = windows_path_to_wsl(script_path)
+                    
+                    logger.log("", Colors.RESET)
+                    logger.log("✅ WSL2 and Ubuntu are ready. Running server inside WSL2...", Colors.GREEN)
+                    logger.log("", Colors.RESET)
+                    
+                    # Run inside WSL2
+                    cmd = [
+                        "wsl", "-d", distro,
+                        "bash", "-c",
+                        f"cd {wsl_base_dir} && python3 {wsl_script_path}"
+                    ]
+                    
+                    process = subprocess.Popen(
+                        cmd,
+                        stdout=sys.stdout,
+                        stderr=sys.stderr,
+                        text=True
+                    )
+                    process.wait()
+                    sys.exit(process.returncode)
+                    
+                except FileNotFoundError:
+                    # WSL command not found - WSL is not installed
+                    logger.log("", Colors.RESET)
+                    logger.log("❌ WSL2 is not installed.", Colors.RED)
+                    logger.log("", Colors.RESET)
+                    logger.log("📋 To set up WSL2, run:", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    logger.log("   python presetup.py", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    logger.log("Or manually install WSL2:", Colors.CYAN)
+                    logger.log("   1. Open PowerShell as Administrator", Colors.YELLOW)
+                    logger.log("   2. Run: wsl --install", Colors.YELLOW)
+                    logger.log("   3. Restart your computer", Colors.YELLOW)
+                    logger.log("   4. After restart, Ubuntu will launch automatically", Colors.YELLOW)
+                    logger.log("   5. Set up your Ubuntu username and password", Colors.YELLOW)
+                    logger.log("   6. Run this script again", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    sys.exit(1)
+                except Exception as e:
+                    # If automatic execution failed, provide manual instructions
+                    logger.log("", Colors.RESET)
+                    logger.log("⚠️ Could not automatically run server in WSL2.", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    logger.log("📋 Please run this command manually:", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    logger.log(f"   wsl -d {distro if 'distro' in locals() else 'Ubuntu'}", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    logger.log("Then inside Ubuntu, run:", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    # Convert Windows path to WSL path for the command
+                    wsl_base_dir = windows_path_to_wsl(base_dir)
+                    wsl_script_path = windows_path_to_wsl(script_path)
+                    logger.log(f"   cd {wsl_base_dir}", Colors.YELLOW)
+                    logger.log(f"   python3 {wsl_script_path}", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    sys.exit(1)
         else:
             logger.log("❌ Unsupported OS detected!", Colors.RED)
             sys.exit(1)
