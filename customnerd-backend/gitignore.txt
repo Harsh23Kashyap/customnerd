@@ -11,3 +11,4 @@ customnerd-backend/myenv/
 .DS_Store
 customnerd-backend/customnerdnew.txt
 customnerd-backend/dietnerd.txt
+customnerd-backend/prompts_comparison.csv

@@ -17,8 +17,6 @@ from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 
 from helper_functions import * 
-from user_list_search import *
-from user_search_apis import *
 import heapq
 import json
 import json5  
@@ -36,8 +34,159 @@ from openai_prompts import *
 
 logging.basicConfig(level=logging.INFO)
 
+# Global variable to track missing modules
+missing_modules = {}
+failed_imports = {}
+
+# Global variable to track all warnings (modules, API keys, etc.)
+all_warnings = {}
+
+def safe_import_module(module_name, import_statement=None, description=None):
+    """
+    Safely import a module and track failures.
+    
+    Parameters:
+    - module_name (str): Name of the module to import
+    - import_statement (str): Optional custom import statement (e.g., "from X import *")
+    - description (str): Optional description of what the module is used for
+    
+    Returns:
+    - bool: True if import succeeded, False otherwise
+    """
+    try:
+        if import_statement:
+            # Execute custom import statement
+            exec(import_statement, globals())
+        else:
+            # Standard import
+            __import__(module_name)
+        
+        if module_name in missing_modules:
+            del missing_modules[module_name]
+        if module_name in failed_imports:
+            del failed_imports[module_name]
+        return True
+    except ModuleNotFoundError as e:
+        error_msg = str(e)
+        missing_modules[module_name] = {
+            "error": error_msg,
+            "description": description or f"Module {module_name}",
+            "module_name": error_msg.split("'")[1] if "'" in error_msg else module_name
+        }
+        failed_imports[module_name] = error_msg
+        logging.error(f"⚠️ MODULE NOT FOUND: {module_name}")
+        logging.error(f"   Error: {error_msg}")
+        if description:
+            logging.error(f"   Description: {description}")
+        logging.error(f"   Application will continue, but functionality may be limited.")
+        logging.error(f"   To install: pip install {missing_modules[module_name]['module_name']}")
+        return False
+    except Exception as e:
+        error_msg = str(e)
+        missing_modules[module_name] = {
+            "error": error_msg,
+            "description": description or f"Module {module_name}",
+            "module_name": module_name
+        }
+        failed_imports[module_name] = error_msg
+        logging.error(f"⚠️ IMPORT ERROR: {module_name}")
+        logging.error(f"   Error: {error_msg}")
+        if description:
+            logging.error(f"   Description: {description}")
+        logging.error(f"   Application will continue, but functionality may be limited.")
+        return False
+
+# Safely import user modules
+safe_import_module("user_list_search", "from user_list_search import *", "ID-specific search functionality")
+safe_import_module("user_search_apis", "from user_search_apis import *", "Normal search API functionality")
+
+def check_missing_api_keys():
+    """
+    Check for missing API keys and add them to the warnings system.
+    """
+    import os
+    from dotenv import load_dotenv
+    load_dotenv('variables.env', override=True)
+    
+    # Get current LLM preference
+    llm_preference = os.getenv('LLM', 'OpenAI').strip('"').strip()
+    
+    # Check required API keys based on LLM preference
+    if llm_preference.lower() == 'gemini':
+        gemini_key = os.getenv('GEMINI_API_KEY', '').strip('"').strip()
+        if not gemini_key or gemini_key == '':
+            all_warnings['GEMINI_API_KEY'] = {
+                "type": "missing_api_key",
+                "description": "Gemini API Key",
+                "message": "GEMINI_API_KEY not found in environment variables",
+                "solution": "Add GEMINI_API_KEY to variables.env file"
+            }
+        elif 'GEMINI_API_KEY' in all_warnings:
+            del all_warnings['GEMINI_API_KEY']
+    else:
+        openai_key = os.getenv('OPENAI_API_KEY', '').strip('"').strip()
+        if not openai_key or openai_key == '':
+            all_warnings['OPENAI_API_KEY'] = {
+                "type": "missing_api_key",
+                "description": "OpenAI API Key",
+                "message": "OPENAI_API_KEY not found in environment variables",
+                "solution": "Add OPENAI_API_KEY to variables.env file"
+            }
+        elif 'OPENAI_API_KEY' in all_warnings:
+            del all_warnings['OPENAI_API_KEY']
+    
+    # Check for other optional but commonly used API keys
+    optional_keys = {
+        'ENTREZ_EMAIL': 'Entrez Email (required for PubMed)'
+    }
+    
+    for key, description in optional_keys.items():
+        key_value = os.getenv(key, '').strip('"').strip()
+        if not key_value or key_value == '':
+            all_warnings[key] = {
+                "type": "missing_api_key",
+                "description": description,
+                "message": f"{key} not found in environment variables",
+                "solution": f"Add {key} to variables.env file"
+            }
+        elif key in all_warnings:
+            del all_warnings[key]
+
+# Check for missing API keys on startup
+check_missing_api_keys()
+
 update_queues = defaultdict(asyncio.Queue)
 app = FastAPI()
+
+@app.on_event("startup")
+async def startup_event():
+    """Log missing modules and API keys on application startup."""
+    # Update all_warnings with missing modules
+    for module_name, info in missing_modules.items():
+        all_warnings[f"module_{module_name}"] = {
+            "type": "missing_module",
+            "description": info.get('description', module_name),
+            "message": info.get('error', 'Module not found'),
+            "solution": f"pip install {info.get('module_name', module_name)}"
+        }
+    
+    # Check API keys again on startup
+    check_missing_api_keys()
+    
+    if all_warnings:
+        logging.warning("=" * 60)
+        logging.warning("⚠️  WARNINGS DETECTED")
+        logging.warning("=" * 60)
+        for warning_key, warning_info in all_warnings.items():
+            logging.warning(f"{warning_info.get('description', warning_key)}: {warning_info.get('message', 'N/A')}")
+            logging.warning(f"  Solution: {warning_info.get('solution', 'N/A')}")
+            logging.warning("-" * 60)
+        logging.warning("Application will continue running, but some features may be unavailable.")
+        logging.warning("Use /check_missing_modules endpoint to get detailed information.")
+        logging.warning("Use /fetch_hard_backup_config endpoint to perform a hard reset if needed.")
+        logging.warning("=" * 60)
+    else:
+        logging.info("✅ All required modules and API keys are available.")
 
 app.add_middleware(
     CORSMiddleware,
@@ -97,7 +246,79 @@ async def root():
 
 @app.get("/health")
 def health_check():
-    return {"status": "healthy"}
+    """Health check endpoint that reports application status, missing modules, and all warnings."""
+    # Update warnings
+    check_missing_api_keys()
+    for module_name, info in missing_modules.items():
+        all_warnings[f"module_{module_name}"] = {
+            "type": "missing_module",
+            "description": info.get('description', module_name),
+            "message": info.get('error', 'Module not found'),
+            "solution": f"pip install {info.get('module_name', module_name)}"
+        }
+    
+    status = "healthy" if not all_warnings else "degraded"
+    return {
+        "status": status,
+        "missing_modules": missing_modules,
+        "warnings": all_warnings,
+        "message": "Application is running" if not all_warnings else f"Application is running but {len(all_warnings)} warning(s) detected"
+    }
+
+@app.get("/check_missing_modules")
+async def check_missing_modules():
+    """Endpoint to check for missing modules, API keys, and all warnings."""
+    # Update warnings with current state
+    check_missing_api_keys()
+    
+    # Update all_warnings with missing modules
+    for module_name, info in missing_modules.items():
+        all_warnings[f"module_{module_name}"] = {
+            "type": "missing_module",
+            "description": info.get('description', module_name),
+            "message": info.get('error', 'Module not found'),
+            "solution": f"pip install {info.get('module_name', module_name)}"
+        }
+    
+    if not all_warnings:
+        return {
+            "status": "success",
+            "message": "All required modules and API keys are available",
+            "missing_modules": {},
+            "warnings": {}
+        }
+    
+    result = {
+        "status": "warning",
+        "message": f"{len(all_warnings)} warning(s) detected",
+        "missing_modules": missing_modules,
+        "warnings": all_warnings,
+        "installation_commands": []
+    }
+    
+    # Generate installation commands for modules
+    for module_name, info in missing_modules.items():
+        install_cmd = f"pip install {info['module_name']}"
+        result["installation_commands"].append({
+            "module": module_name,
+            "command": install_cmd,
+            "description": info.get("description", ""),
+            "error": info.get("error", ""),
+            "type": "missing_module"
+        })
+    
+    # Add API key warnings
+    for warning_key, warning_info in all_warnings.items():
+        if warning_info.get("type") == "missing_api_key":
+            result["installation_commands"].append({
+                "module": warning_key,
+                "command": warning_info.get("solution", ""),
+                "description": warning_info.get("description", ""),
+                "error": warning_info.get("message", ""),
+                "type": "missing_api_key"
+            })
+    
+    return result
 
 @app.get("/fetch_clean_query")
 async def fetch_clean_query():
@@ -280,9 +501,29 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
             print(f"Error reading frontend config: {e}, using original queries")
         
         loop.run_until_complete(send_update(unique_id, "5 search queries generated. Collecting articles from Article Database..."))
-        db_articles = collect_articles(query_list)
-        if search_id and id_list:
-            db_articles = [item for item in db_articles if item['MedlineCitation']['PMID'] not in id_list]
+        try:
+            collect_articles_func = globals().get('collect_articles')
+            if collect_articles_func and callable(collect_articles_func):
+                db_articles = collect_articles_func(query_list)
+            else:
+                raise NameError("collect_articles function is not available")
+        except (NameError, AttributeError) as e:
+            error_msg = f"Error: collect_articles function is not available. Missing module: {missing_modules.get('user_search_apis', {}).get('module_name', 'unknown')}"
+            logging.error(error_msg)
+            loop.run_until_complete(send_update(unique_id, f"ERROR: {error_msg}. Please check /check_missing_modules for details."))
+            db_articles = []
+        except Exception as e:
+            error_msg = f"Error collecting articles: {str(e)}"
+            logging.error(error_msg)
+            loop.run_until_complete(send_update(unique_id, f"ERROR: {error_msg}"))
+            db_articles = []
+        
+        if search_id and id_list and db_articles:
+            try:
+                db_articles = [item for item in db_articles if item.get('MedlineCitation', {}).get('PMID') not in id_list]
+            except (KeyError, AttributeError):
+                # If structure is different, skip filtering
+                pass
         print(f"Collected {len(db_articles)} articles from Database.")
         loop.run_until_complete(send_update(unique_id, f"Collected {len(db_articles)} articles..."))
 
@@ -291,9 +532,25 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     # Step 2: Fetch Additional Articles via IDs
     if search_id and id_list:
         loop.run_until_complete(send_update(unique_id, "Fetching articles by user passed IDs..."))
-        id_articles =  fetch_articles_by_ids(list(id_list))
-        id_set.update(id_list)
-        loop.run_until_complete(send_update(unique_id, f"Fetched {len(id_articles)} articles by user passed IDs..."))
+        try:
+            fetch_articles_func = globals().get('fetch_articles_by_ids')
+            if fetch_articles_func and callable(fetch_articles_func):
+                id_articles = fetch_articles_func(list(id_list))
+            else:
+                raise NameError("fetch_articles_by_ids function is not available")
+        except (NameError, AttributeError) as e:
+            error_msg = f"Error: fetch_articles_by_ids function is not available. Missing module: {missing_modules.get('user_list_search', {}).get('module_name', 'unknown')}"
+            logging.error(error_msg)
+            loop.run_until_complete(send_update(unique_id, f"ERROR: {error_msg}. Please check /check_missing_modules for details."))
+            id_articles = []
+        except Exception as e:
+            error_msg = f"Error fetching articles by IDs: {str(e)}"
+            logging.error(error_msg)
+            loop.run_until_complete(send_update(unique_id, f"ERROR: {error_msg}"))
+            id_articles = []
+        else:
+            id_set.update(id_list)
+            loop.run_until_complete(send_update(unique_id, f"Fetched {len(id_articles)} articles by user passed IDs..."))
 
 
 
@@ -605,6 +862,9 @@ async def update_env_config(config: dict):
                 reinitialize_gemini_client()
             except ImportError:
                 print("Gemini client not available for reinitialization")
+            
+            # Re-check for missing API keys after update
+            check_missing_api_keys()
         except Exception as reload_error:
             print(f"Warning: Could not reload environment variables: {reload_error}")
         

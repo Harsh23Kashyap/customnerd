@@ -1316,6 +1316,115 @@ function initializePageTransitions() {
     });
 }
 
+/**
+ * Check for missing modules and display warning banner
+ */
+async function checkMissingModules() {
+    try {
+        const response = await fetch(`${baseURL}/check_missing_modules`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+            },
+            mode: 'cors'
+        });
+
+        if (!response.ok) {
+            // If endpoint fails, hide warning (backend might not be running)
+            hideMissingModulesWarning();
+            return;
+        }
+
+        const result = await response.json();
+        const warningEl = document.getElementById('missing-modules-warning');
+        const detailsEl = document.getElementById('warning-details');
+        const closeBtn = document.getElementById('close-warning');
+
+        if (!warningEl || !detailsEl || !closeBtn) {
+            return; // Elements not found
+        }
+
+        // Get all warnings (modules + API keys)
+        const allWarnings = result.warnings || {};
+        
+        // Check if user has dismissed warnings
+        const dismissedWarnings = JSON.parse(localStorage.getItem('dismissedWarnings') || '[]');
+        const currentWarningKeys = Object.keys(allWarnings);
+        
+        // Clear dismissed warnings that are no longer present (they've been fixed)
+        const stillDismissed = dismissedWarnings.filter(key => currentWarningKeys.includes(key));
+        if (stillDismissed.length !== dismissedWarnings.length) {
+            localStorage.setItem('dismissedWarnings', JSON.stringify(stillDismissed));
+        }
+        
+        // Filter out dismissed warnings
+        const activeWarnings = {};
+        for (const [key, value] of Object.entries(allWarnings)) {
+            if (!stillDismissed.includes(key)) {
+                activeWarnings[key] = value;
+            }
+        }
+
+        if (Object.keys(activeWarnings).length === 0) {
+            hideMissingModulesWarning();
+            return;
+        }
+
+        // Build warning message in clean format
+        let warningHTML = '';
+        const warningEntries = Object.entries(activeWarnings);
+        for (let i = 0; i < warningEntries.length; i++) {
+            const [warningKey, warningInfo] = warningEntries[i];
+            const description = warningInfo.description || warningKey;
+            const solution = warningInfo.solution || '';
+            
+            if (warningInfo.type === 'missing_module') {
+                // Extract module name from solution (pip install <module>)
+                const moduleMatch = solution.match(/pip install (.+)/);
+                const moduleName = moduleMatch ? moduleMatch[1] : warningKey.replace('module_', '');
+                warningHTML += `${description}: Missing module <code>${moduleName}</code>. Install with: <code>${solution}</code>`;
+            } else if (warningInfo.type === 'missing_api_key') {
+                warningHTML += `${description}: ${warningInfo.message}. ${solution}`;
+            } else {
+                warningHTML += `${description}: ${warningInfo.message || ''}`;
+            }
+            
+            if (i < warningEntries.length - 1) {
+                warningHTML += '<br>';
+            }
+        }
+
+        detailsEl.innerHTML = warningHTML;
+        warningEl.classList.remove('hidden');
+        document.body.classList.add('warning-visible');
+
+        // Add close button handler
+        closeBtn.onclick = function() {
+            // Store dismissed warnings in localStorage
+            const allWarningKeys = Object.keys(result.warnings || {});
+            localStorage.setItem('dismissedWarnings', JSON.stringify(allWarningKeys));
+            hideMissingModulesWarning();
+        };
+
+    } catch (error) {
+        console.error('Error checking for missing modules:', error);
+        // Hide warning on error (backend might not be available)
+        hideMissingModulesWarning();
+    }
+}
+
+/**
+ * Hide the missing modules warning banner
+ */
+function hideMissingModulesWarning() {
+    const warningEl = document.getElementById('missing-modules-warning');
+    if (warningEl) {
+        warningEl.classList.add('hidden');
+        document.body.classList.remove('warning-visible');
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const questionInput = document.getElementById('question');
     const submitButton = document.getElementById('submit');
@@ -1403,6 +1512,12 @@ document.addEventListener('DOMContentLoaded', function() {
             renderRecentQuestions();
         }
     } catch (e) { console.warn('Could not determine chat history setting', e); }
+
+    // Check for missing modules and display warning
+    checkMissingModules();
+    
+    // Check for missing modules periodically (every 30 seconds)
+    setInterval(checkMissingModules, 30000);
 });
 
 
