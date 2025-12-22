@@ -1,3 +1,6 @@
+# === Nerd Engine Backend Setup (All Platforms) ===
+# For: All users (macOS, Linux, Windows via WSL2) running the initial backend installation.
+
 import os
 import sys
 import subprocess
@@ -880,7 +883,7 @@ def run_in_wsl(script_path, base_dir, logger, distro="Ubuntu"):
         process = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,  
+            stderr=subprocess.STDOUT,
             text=True,
             bufsize=1,
             encoding='utf-8',
@@ -1061,7 +1064,7 @@ def main():
                     logger.log("   6. Run this script again", Colors.YELLOW)
                     logger.log("", Colors.RESET)
                     sys.exit(1)
-                except Exception as e:
+                except Exception:
                     # If automatic execution failed, check what's wrong and provide specific guidance
                     logger.log("", Colors.RESET)
                     logger.log("⚠️ Could not automatically run setup in WSL2. Diagnosing issue...", Colors.YELLOW)
@@ -1138,6 +1141,24 @@ def main():
                     logger.log(f"   python3 {wsl_script_path}", Colors.YELLOW)
                     logger.log("", Colors.RESET)
                     sys.exit(1)
+                
+                    # If we get here, WSL is installed and Ubuntu is ready, but run_in_wsl failed for another reason
+                logger.log("", Colors.RESET)
+                logger.log("⚠️ Could not automatically run setup in WSL2.", Colors.YELLOW)
+                logger.log("", Colors.RESET)
+                logger.log("📋 Please run this command manually:", Colors.CYAN)
+                logger.log("", Colors.RESET)
+                logger.log(f"   wsl -d {distro}", Colors.YELLOW)
+                logger.log("", Colors.RESET)
+                logger.log("Then inside Ubuntu, run:", Colors.CYAN)
+                logger.log("", Colors.RESET)
+                # Convert Windows path to WSL path for the command
+                wsl_base_dir = windows_path_to_wsl(base_dir)
+                wsl_script_path = windows_path_to_wsl(script_path)
+                logger.log(f"   cd {wsl_base_dir}", Colors.YELLOW)
+                logger.log(f"   python3 {wsl_script_path}", Colors.YELLOW)
+                logger.log("", Colors.RESET)
+                sys.exit(1)
         else:
             logger.log("❌ Unsupported OS detected!", Colors.RED)
             sys.exit(1)

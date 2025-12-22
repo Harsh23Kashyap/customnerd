@@ -1,3 +1,6 @@
+# === Nerd Engine WSL Presetup (Windows Only) ===
+# For: Windows users preparing WSL2/Ubuntu before running setup.py.
+
 import os
 import sys
 import subprocess

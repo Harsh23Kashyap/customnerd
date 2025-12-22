@@ -17,8 +17,8 @@ Custom-Nerd is a modular, configuration-driven research assistant engine that co
 - Domains: DietNerd (PubMed), NewsNerd (GNews/NewsAPI/Guardian), SpaceNerd (arXiv/NASA/ADS), SciNer (QASPER dataset-based), CloudNerd (Stack Overflow).
 - Run it:
   - **macOS/Linux:** 
-    1) `python3 setup.py`
-    2) `python3 run.py`
+  1) `python3 setup.py`
+  2) `python3 run.py`
   - **Windows:**
     1) `python presetup.py` (sets up WSL2/Ubuntu)
     2) `python setup.py` (runs inside WSL2)

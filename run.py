@@ -1,3 +1,6 @@
+# === Nerd Engine Server Runner ===
+# For: All users starting the Uvicorn backend (runs via WSL2 on Windows).
+
 import os
 import sys
 import subprocess
@@ -196,8 +199,8 @@ def run_health_checks(backend_dir, venv_python, logger):
             return False
         except Exception as e:
             logger.log(f"❌ Error installing uvicorn: {e}", Colors.RED)
-            logger.log("   Please run 'python3 setup.py' to fix dependencies.", Colors.YELLOW)
-            return False
+        logger.log("   Please run 'python3 setup.py' to fix dependencies.", Colors.YELLOW)
+        return False
 
     # 4. Check if Port 8000 is free
     if not is_port_free(8000):
@@ -304,7 +307,7 @@ def main():
                         logger.log("   4. Run this script again", Colors.YELLOW)
                         logger.log("", Colors.RESET)
                         sys.exit(1)
-                    
+                        
                     # Convert Windows paths to WSL paths
                     wsl_base_dir = windows_path_to_wsl(base_dir)
                     wsl_script_path = windows_path_to_wsl(script_path)
