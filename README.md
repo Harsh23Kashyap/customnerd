@@ -187,100 +187,87 @@ The tool is designed to provide reliable and up-to-date information for individu
 
 # 🚀 CustomNerd – Backend Setup
 
-### **1️⃣ Install Python (if you don't have it)**
+## Quick Installation
 
-Download Python 3.11.9 here:
+### Prerequisites
+- Python 3.11 or 3.12 ([Download Python 3.11.9](https://www.python.org/downloads/release/python-3119/))
+- Internet connection
+- **Windows:** Check "Add to PATH" during Python installation
 
-👉 [https://www.python.org/downloads/release/python-3119/](https://www.python.org/downloads/release/python-3119/)
+### Installation Steps
 
-* **Windows:** during install, tick **"Add to PATH"**
-
-* **Mac:** Python usually comes preinstalled; if not, install from the link above.
-
----
-
-### **2️⃣ Run the setup**
-
-#### **For macOS/Linux users:**
-
-Open Terminal and run:
-
-```bash
-sudo python3 setup.py
-```
-
-⚠️ **IMPORTANT:** Run with `sudo` as the setup script needs to install system packages. You will be prompted for your password.
-
-This creates the virtual environment and installs everything.
-
-#### **For Windows users:**
-
-**IMPORTANT:** Windows users need to set up WSL2 first!
-
-**⚠️ Administrator Privileges Required:**
-
-Before running the setup, you **must** run PowerShell as Administrator:
+#### **Windows:**
 
 1. **Open PowerShell as Administrator:**
-   - Press `Windows Key + X`
-   - Select **"Windows PowerShell (Admin)"** or **"Terminal (Admin)"**
-   - Or right-click on PowerShell/Command Prompt and select **"Run as Administrator"**
+   - Press `Windows Key + X` → Select "Windows PowerShell (Admin)"
+   - Or press `Windows Key` → Type "PowerShell" → Right-click → "Run as Administrator"
 
-2. **Navigate to the project directory:**
+2. **Navigate to project:**
    ```powershell
-   cd path\to\customnerd
+   cd Downloads\customnerd-main\customnerd-main
    ```
 
-3. **First, set up WSL2 and Ubuntu:**
+3. **Install WSL2 and Ubuntu:**
    ```powershell
-   python presetup.py
+   python3 presetup.py
    ```
-   This script will:
-   - Install WSL2 and Ubuntu (if not already installed)
-   - Guide you through Ubuntu initial setup
-   - Verify everything is ready
-   
-   **Note:** If you get timeout or "access denied" errors, make sure you're running PowerShell as Administrator.
+   This installs WSL2 and Ubuntu. You may need to restart your computer.
 
-4. **Then, run the main setup:**
-   
-   **Option A: Run from PowerShell (recommended):**
+4. **Open new terminal → Enter WSL:**
    ```powershell
+   wsl -d Ubuntu
+   ```
+
+5. **Navigate to project (inside WSL):**
+   ```bash
+   cd Downloads/customnerd-main/customnerd-main
+   ```
+
+6. **Run setup:**
+   ```bash
    python3 setup.py
    ```
-   ⚠️ **IMPORTANT:** This will automatically run inside WSL2. When prompted, enter your Ubuntu password for sudo operations. The script requires sudo to install system packages.
-   
-   **Option B: Run manually inside WSL:**
+
+7. **Start server:**
    ```bash
-   wsl -d Ubuntu
-   cd /mnt/c/path/to/customnerd  # Adjust path to your project
-   sudo python3 setup.py
+   python3 run.py
    ```
-   ⚠️ **IMPORTANT:** You must run `setup.py` with `sudo` as it needs to install system packages. You will be prompted for your Ubuntu password.
 
-**Note:** The `setup.py` script will automatically detect WSL2 and run inside it. You don't need to manually enter WSL if using Option A.
+#### **macOS/Linux:**
 
----
+1. **Open Terminal:**
+   - **macOS:** `Cmd + Space` → Type "Terminal" → Enter
+   - **Linux:** `Ctrl + Alt + T`
 
-### **3️⃣ Start the backend**
+2. **Navigate to project:**
+   ```bash
+   cd ~/Downloads/customnerd-main/customnerd-main
+   ```
 
-```bash
-python run.py
-```
+3. **Run setup:**
+   ```bash
+   python3 setup.py
+   ```
 
-This launches the server and opens the website.
+4. **Start server:**
+   ```bash
+   python3 run.py
+   ```
 
-**Note for Windows:** 
-- The `run.py` script will also automatically run inside WSL2.
-- You can run this from a regular PowerShell window (Administrator privileges not required for running the server).
+### Important Notes
 
----
+- **If `setup.py` fails:** Simply run it again. The script will resume from where it left off.
+- **Logs:** All logs are saved in `logs/` folder:
+  - `logs/presetup/` - Windows WSL setup logs
+  - `logs/setup/` - Installation logs
+  - `logs/run/` - Server run logs
+- **Troubleshooting:** If you encounter errors, check the logs and try using ChatGPT or Gemini for help.
 
-### ✅ Done
+### Configure API Keys
 
-Keep the window open while using the app.
+After installation, open `customnerd-backend/variables.env` and add your `OPENAI_API_KEY` (required).
 
-To stop the server, press `Ctrl + C` (or `Cmd + C` on Mac) in the terminal.
+For detailed installation instructions, see [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md).
 
 ## Step 8: Update Environment Keys (REQUIRED)
 

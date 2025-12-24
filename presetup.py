@@ -320,7 +320,7 @@ def run_command_with_output(cmd, logger, timeout=None, description=""):
 class Logger:
     def __init__(self, log_file_path):
         self.log_file = open(log_file_path, "w", encoding='utf-8')
-        self.log_file.write(f"WSL Setup Log - Started at {datetime.datetime.now()}\n")
+        self.log_file.write(f"Presetup Log - Started at {datetime.datetime.now()}\n")
         self.log_file.write("="*50 + "\n")
         
         # Enable ANSI colors on Windows 10+ if available
@@ -364,7 +364,7 @@ class Logger:
 
     def close(self):
         self.log_file.write("\n" + "="*50 + "\n")
-        self.log_file.write(f"WSL Setup Log - Finished at {datetime.datetime.now()}\n")
+        self.log_file.write(f"Presetup Log - Finished at {datetime.datetime.now()}\n")
         self.log_file.close()
 
 def check_wsl_catastrophic_failure(logger, distro="Ubuntu"):
@@ -906,7 +906,8 @@ def install_wsl2(logger):
         logger.log("", Colors.RESET)
         logger.log("   1. Open a new terminal/PowerShell window", Colors.YELLOW)
         logger.log("   2. Run: wsl -d Ubuntu", Colors.YELLOW)
-        logger.log("   3. Navigate to your project: cd /mnt/c/Users/YourUsername/Downloads/customnerd-main", Colors.YELLOW)
+        logger.log("   3. Navigate to your project: cd Downloads/customnerd-main/customnerd-main/", Colors.YELLOW)
+        logger.log("      (Path may vary depending on where you downloaded the project)", Colors.CYAN)
         logger.log("   4. Run: python3 setup.py", Colors.YELLOW)
         logger.log("", Colors.RESET)
         
@@ -1075,7 +1076,7 @@ def main():
         sys.exit(1)
     
     base_dir = Path(__file__).parent.absolute()
-    logs_dir = base_dir / "logs" / "setup"
+    logs_dir = base_dir / "logs" / "presetup"
     logs_dir.mkdir(parents=True, exist_ok=True)
 
     now = datetime.datetime.now()
@@ -1086,7 +1087,7 @@ def main():
     minute = now.strftime("%M")
     ampm = now.strftime("%p").lower()
     ts = f"{day}_{mon}_{year}_{hour}_{minute}_{ampm}"
-    log_file_path = logs_dir / f"wsl_setup_{ts}.log"
+    log_file_path = logs_dir / f"presetup_{ts}.log"
     logger = Logger(log_file_path)
     
     try:
@@ -1205,7 +1206,8 @@ def main():
                 logger.log("", Colors.RESET)
                 logger.log(f"   1. Open a new terminal/PowerShell window", Colors.YELLOW)
                 logger.log(f"   2. Run: wsl -d {distro}", Colors.YELLOW)
-                logger.log(f"   3. Navigate to your project: cd /mnt/c/Users/YourUsername/Downloads/customnerd-main", Colors.YELLOW)
+                logger.log(f"   3. Navigate to your project: cd Downloads/customnerd-main/customnerd-main/", Colors.YELLOW)
+                logger.log("      (Path may vary depending on where you downloaded the project)", Colors.CYAN)
                 logger.log(f"   4. Run: python3 setup.py", Colors.YELLOW)
                 logger.log("", Colors.RESET)
                 return
@@ -1233,7 +1235,8 @@ def main():
                     logger.log("", Colors.RESET)
                     logger.log(f"   1. Open a new terminal/PowerShell window", Colors.YELLOW)
                     logger.log(f"   2. Run: wsl -d {distro}", Colors.YELLOW)
-                    logger.log(f"   3. Navigate to your project: cd /mnt/c/Users/YourUsername/Downloads/customnerd-main", Colors.YELLOW)
+                    logger.log(f"   3. Navigate to your project: cd Downloads/customnerd-main/customnerd-main/", Colors.YELLOW)
+                    logger.log("      (Path may vary depending on where you downloaded the project)", Colors.CYAN)
                     logger.log(f"   4. Run: python3 setup.py", Colors.YELLOW)
                     logger.log("", Colors.RESET)
                     return
