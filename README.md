@@ -229,6 +229,7 @@ The tool is designed to provide reliable and up-to-date information for individu
    ```bash
    python3 setup.py
    ```
+   **⏰ Important:** `setup.py` will take a couple of hours to complete. Please wait patiently - this is normal!
 
 7. **Start server:**
    ```bash
@@ -250,6 +251,7 @@ The tool is designed to provide reliable and up-to-date information for individu
    ```bash
    python3 setup.py
    ```
+   **⏰ Important:** `setup.py` will take a couple of hours to complete. Please wait patiently - this is normal!
 
 4. **Start server:**
    ```bash

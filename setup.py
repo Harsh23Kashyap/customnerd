@@ -1319,6 +1319,12 @@ def main():
     try:
         logger.log("🚀 Welcome to the Nerd Engine Backend Setup Wizard!", Colors.BLUE)
         logger.log(f"📝 Logging setup progress to: {log_file_path}", Colors.YELLOW)
+        logger.log("", Colors.RESET)
+        logger.log("⏰ IMPORTANT: This setup will take a couple of hours to complete.", Colors.YELLOW)
+        logger.log("   Please wait patiently - this is normal! The script is downloading", Colors.CYAN)
+        logger.log("   and installing many packages, which takes time.", Colors.CYAN)
+        logger.log("   Do not interrupt the process.", Colors.CYAN)
+        logger.log("", Colors.RESET)
         logger.log("✨ Let's get your environment up and running...", Colors.RESET)
 
         # 1. Detect OS and Platform
