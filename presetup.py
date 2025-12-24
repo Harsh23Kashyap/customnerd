@@ -900,23 +900,15 @@ def install_wsl2(logger):
         logger.log("=" * 50, Colors.GREEN)
         logger.log("", Colors.RESET)
         
-        # Replace the current Python process with a WSL session
-        # This will drop you straight into the bash prompt.
-        logger.log("🚀 Entering Ubuntu WSL...", Colors.CYAN)
+        logger.log("✅ Ubuntu installation complete!", Colors.GREEN)
         logger.log("", Colors.RESET)
-        logger.close()  # Close log file before exec
-        
-        try:
-            os.execvp("wsl", ["wsl", "-d", "Ubuntu"])
-        except FileNotFoundError:
-            try:
-                os.execvp("wsl.exe", ["wsl.exe", "-d", "Ubuntu"])
-            except FileNotFoundError:
-                subprocess.run(["wsl.exe", "-d", "Ubuntu"])
-                sys.exit(0)
-        except Exception:
-            subprocess.run(["wsl.exe", "-d", "Ubuntu"])
-            sys.exit(0)
+        logger.log("📋 Next Steps:", Colors.CYAN)
+        logger.log("", Colors.RESET)
+        logger.log("   1. Open a new terminal/PowerShell window", Colors.YELLOW)
+        logger.log("   2. Run: wsl -d Ubuntu", Colors.YELLOW)
+        logger.log("   3. Navigate to your project: cd /mnt/c/Users/YourUsername/Downloads/customnerd-main", Colors.YELLOW)
+        logger.log("   4. Run: python3 setup.py", Colors.YELLOW)
+        logger.log("", Colors.RESET)
         
         return True
     else:
@@ -1203,32 +1195,19 @@ def main():
             if verify_ubuntu_ready(logger, distro):
                 logger.log("", Colors.RESET)
                 logger.log("=" * 50, Colors.GREEN)
-                logger.log("🎉 PRE-SETUP COMPLETE - ENTERING LINUX", Colors.GREEN)
+                logger.log("🎉 PRE-SETUP COMPLETE", Colors.GREEN)
                 logger.log("=" * 50, Colors.GREEN)
                 logger.log("", Colors.RESET)
                 
-                # Replace the current Python process with a WSL session
-                # This will drop you straight into the bash prompt.
-                logger.log("🚀 Entering Ubuntu WSL...", Colors.CYAN)
+                logger.log("✅ WSL2 and Ubuntu are ready!", Colors.GREEN)
                 logger.log("", Colors.RESET)
-                logger.close()  # Close log file before exec
-                
-                try:
-                    # Try os.execvp first (replaces current process)
-                    os.execvp("wsl", ["wsl", "-d", distro])
-                except FileNotFoundError:
-                    # Fallback if wsl command not found in PATH
-                    try:
-                        os.execvp("wsl.exe", ["wsl.exe", "-d", distro])
-                    except FileNotFoundError:
-                        # Last resort: use subprocess (will keep Python process but launch WSL)
-                        subprocess.run(["wsl.exe", "-d", distro])
-                        sys.exit(0)
-                except Exception as e:
-                    # If execvp fails, fall back to subprocess
-                    subprocess.run(["wsl.exe", "-d", distro])
-                    sys.exit(0)
-                # This line should never be reached if execvp succeeds
+                logger.log("📋 Next Steps:", Colors.CYAN)
+                logger.log("", Colors.RESET)
+                logger.log(f"   1. Open a new terminal/PowerShell window", Colors.YELLOW)
+                logger.log(f"   2. Run: wsl -d {distro}", Colors.YELLOW)
+                logger.log(f"   3. Navigate to your project: cd /mnt/c/Users/YourUsername/Downloads/customnerd-main", Colors.YELLOW)
+                logger.log(f"   4. Run: python3 setup.py", Colors.YELLOW)
+                logger.log("", Colors.RESET)
                 return
             else:
                 logger.log("", Colors.RESET)
@@ -1244,27 +1223,19 @@ def main():
                 if verify_ubuntu_ready(logger, distro):
                     logger.log("", Colors.RESET)
                     logger.log("=" * 50, Colors.GREEN)
-                    logger.log("🎉 PRE-SETUP COMPLETE - ENTERING LINUX", Colors.GREEN)
+                    logger.log("🎉 PRE-SETUP COMPLETE", Colors.GREEN)
                     logger.log("=" * 50, Colors.GREEN)
                     logger.log("", Colors.RESET)
                     
-                    # Replace the current Python process with a WSL session
-                    # This will drop you straight into the bash prompt.
-                    logger.log("🚀 Entering Ubuntu WSL...", Colors.CYAN)
+                    logger.log("✅ WSL2 and Ubuntu are ready!", Colors.GREEN)
                     logger.log("", Colors.RESET)
-                    logger.close()  # Close log file before exec
-                    
-                    try:
-                        os.execvp("wsl", ["wsl", "-d", distro])
-                    except FileNotFoundError:
-                        try:
-                            os.execvp("wsl.exe", ["wsl.exe", "-d", distro])
-                        except FileNotFoundError:
-                            subprocess.run(["wsl.exe", "-d", distro])
-                            sys.exit(0)
-                    except Exception:
-                        subprocess.run(["wsl.exe", "-d", distro])
-                        sys.exit(0)
+                    logger.log("📋 Next Steps:", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    logger.log(f"   1. Open a new terminal/PowerShell window", Colors.YELLOW)
+                    logger.log(f"   2. Run: wsl -d {distro}", Colors.YELLOW)
+                    logger.log(f"   3. Navigate to your project: cd /mnt/c/Users/YourUsername/Downloads/customnerd-main", Colors.YELLOW)
+                    logger.log(f"   4. Run: python3 setup.py", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
                     return
             else:
                 logger.log("", Colors.RESET)

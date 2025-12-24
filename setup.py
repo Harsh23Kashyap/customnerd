@@ -1481,41 +1481,21 @@ def main():
                 
                 # Convert Windows paths to WSL paths
                 wsl_base_dir = windows_path_to_wsl(base_dir)
-                # Use just the script filename since we're cd'ing to the base directory
-                script_filename = script_path.name
                 
                 logger.log("", Colors.RESET)
                 logger.log("=" * 50, Colors.GREEN)
-                logger.log("🚀 ENTERING WSL - RUNNING SETUP", Colors.GREEN)
+                logger.log("📋 MANUAL WSL ENTRY REQUIRED", Colors.GREEN)
                 logger.log("=" * 50, Colors.GREEN)
                 logger.log("", Colors.RESET)
-                logger.log(f"📁 Project directory: {wsl_base_dir}", Colors.CYAN)
-                logger.log(f"📄 Script: {script_filename}", Colors.CYAN)
+                logger.log("✅ WSL2 and Ubuntu are ready!", Colors.GREEN)
                 logger.log("", Colors.RESET)
-                logger.close()  # Close log file before exec
-                
-                # Enter WSL and run the setup script
-                try:
-                    # Use bash -c to cd to directory and run the script
-                    cmd = f"cd {wsl_base_dir} && python3 {script_filename}"
-                    os.execvp("wsl", ["wsl", "-d", distro, "bash", "-c", cmd])
-                except FileNotFoundError:
-                    try:
-                        os.execvp("wsl.exe", ["wsl.exe", "-d", distro, "bash", "-c", cmd])
-                    except FileNotFoundError:
-                        # Fallback: use subprocess
-                        subprocess.run(["wsl.exe", "-d", distro, "bash", "-c", cmd])
-                        sys.exit(0)
-                except Exception as e:
-                    # If execvp fails, fall back to subprocess
-                    logger = Logger(log_file_path)  # Reopen logger
-                    logger.log(f"⚠️ Could not enter WSL with execvp: {e}", Colors.YELLOW)
-                    logger.log("   Falling back to subprocess...", Colors.CYAN)
-                    logger.close()
-                    subprocess.run(["wsl.exe", "-d", distro, "bash", "-c", cmd])
-                    sys.exit(0)
-                
-                # This line should never be reached if execvp succeeds
+                logger.log("📋 Please run the following commands manually:", Colors.CYAN)
+                logger.log("", Colors.RESET)
+                logger.log(f"   1. Open a new terminal/PowerShell window", Colors.YELLOW)
+                logger.log(f"   2. Run: wsl -d {distro}", Colors.YELLOW)
+                logger.log(f"   3. Navigate to your project: cd {wsl_base_dir}", Colors.YELLOW)
+                logger.log(f"   4. Run: python3 setup.py", Colors.YELLOW)
+                logger.log("", Colors.RESET)
                 sys.exit(0)
         else:
             logger.log("❌ Unsupported OS detected!", Colors.RED)
@@ -1702,53 +1682,68 @@ def main():
                     
                     # Check if it's a Windows mount permission error
                     error_output = ""
-                try:
-                    # Try to get stderr from the exception
-                    if hasattr(e, 'stderr') and e.stderr:
-                        error_output = e.stderr.lower()
-                    elif hasattr(e, 'stdout') and e.stdout:
-                        error_output = e.stdout.lower()
-                except:
-                    pass
-                
-                # Check for Windows mount permission errors
-                is_windows_mount_error = (
-                    "operation not permitted" in error_output or
-                    "errno 1" in error_output or
-                    "/mnt/" in str(venv_actual_dir).lower()
-                )
-                
-                if is_windows_mount_error and not is_windows_mount:
-                    # We're on Windows mount but didn't detect it - switch to Linux-native location
-                    logger.log("", Colors.RESET)
-                    logger.log("⚠️ Detected Windows filesystem mount issue!", Colors.YELLOW)
-                    logger.log("   Virtual environments cannot be created on Windows filesystems.", Colors.CYAN)
-                    logger.log("   Switching to Linux-native venv location...", Colors.CYAN)
-                    logger.log("", Colors.RESET)
+                    try:
+                        # Try to get stderr from the exception
+                        if hasattr(e, 'stderr') and e.stderr:
+                            error_output = e.stderr.lower()
+                        elif hasattr(e, 'stdout') and e.stdout:
+                            error_output = e.stdout.lower()
+                        elif hasattr(e, 'output') and e.output:
+                            error_output = str(e.output).lower()
+                    except:
+                        pass
                     
-                    # Recalculate with Windows mount detection
-                    is_windows_mount = True
-                    import getpass
-                    username = getpass.getuser()
-                    venv_storage_dir = Path.home() / ".local" / "share" / "venvs" / "customnerd"
-                    venv_storage_dir.mkdir(parents=True, exist_ok=True)
+                    # Also try to get error from the exception string
+                    try:
+                        error_msg = str(e).lower()
+                        if error_msg and not error_output:
+                            error_output = error_msg
+                    except:
+                        error_msg = ""
                     
-                    import hashlib
-                    project_hash = hashlib.md5(str(backend_dir).encode()).hexdigest()[:8]
-                    venv_actual_dir = venv_storage_dir / f"nerd_engine_venv_{project_hash}"
-                    venv_dir = backend_dir / "nerd_engine_venv"
+                    # Check for Windows mount permission errors
+                    is_windows_mount_error = (
+                        "operation not permitted" in error_output or
+                        "errno 1" in error_output or
+                        "/mnt/" in str(venv_actual_dir).lower()
+                    )
                     
-                    # Retry with new location
-                    continue
-                
-                # For venv creation, if it fails, it's almost always a missing python3-venv issue
-                # So we'll assume it's a venv error and try to fix it
-                is_venv_error = True
-                
-                # Try to get more specific error info if available
-                error_msg = str(e).lower()
-                if "ensurepip" in error_msg or "venv" in error_msg:
+                    if is_windows_mount_error and not is_windows_mount:
+                        # We're on Windows mount but didn't detect it - switch to Linux-native location
+                        logger.log("", Colors.RESET)
+                        logger.log("⚠️ Detected Windows filesystem mount issue!", Colors.YELLOW)
+                        logger.log("   Virtual environments cannot be created on Windows filesystems.", Colors.CYAN)
+                        logger.log("   Switching to Linux-native venv location...", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        
+                        # Recalculate with Windows mount detection
+                        is_windows_mount = True
+                        import getpass
+                        username = getpass.getuser()
+                        venv_storage_dir = Path.home() / ".local" / "share" / "venvs" / "customnerd"
+                        venv_storage_dir.mkdir(parents=True, exist_ok=True)
+                        
+                        import hashlib
+                        project_hash = hashlib.md5(str(backend_dir).encode()).hexdigest()[:8]
+                        venv_actual_dir = venv_storage_dir / f"nerd_engine_venv_{project_hash}"
+                        venv_dir = backend_dir / "nerd_engine_venv"
+                        
+                        # Retry with new location
+                        continue
+                    
+                    # For venv creation, if it fails, it's almost always a missing python3-venv issue
+                    # So we'll assume it's a venv error and try to fix it
                     is_venv_error = True
+                    
+                    # Try to get more specific error info if available
+                    if not error_msg:
+                        try:
+                            error_msg = str(e).lower()
+                        except:
+                            error_msg = error_output if error_output else ""
+                    
+                    if "ensurepip" in error_msg or "venv" in error_msg or "python3-venv" in error_output:
+                        is_venv_error = True
                 
                 if is_venv_error:
                     logger.log("", Colors.RESET)
@@ -1874,7 +1869,32 @@ def main():
                                 timeout=300
                             )
                             
-                            if install_returncode == 0:
+                            # Check if installation actually succeeded
+                            # apt-get can return non-zero exit codes (like 100) even on success
+                            # if there are non-critical warnings (e.g., terminal settings)
+                            install_output = (install_stdout + install_stderr).lower() if install_stdout or install_stderr else ""
+                            installation_succeeded = (
+                                install_returncode == 0 or
+                                "setting up python3-full" in install_output or
+                                "python3-full is already the newest version" in install_output or
+                                "0 upgraded, 0 newly installed" in install_output and "python3-full" in install_output
+                            )
+                            
+                            # Also verify by checking if python3-venv module is available
+                            if not installation_succeeded:
+                                try:
+                                    check_venv = subprocess.run(
+                                        ["python3", "-m", "venv", "--help"],
+                                        stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL,
+                                        timeout=5
+                                    )
+                                    if check_venv.returncode == 0:
+                                        installation_succeeded = True
+                                except:
+                                    pass
+                            
+                            if installation_succeeded:
                                 logger.log("", Colors.RESET)
                                 logger.log("✅ python3-full installed successfully", Colors.GREEN)
                                 logger.log("   All Python tooling is now available!", Colors.CYAN)
@@ -1883,10 +1903,58 @@ def main():
                                 logger.log("", Colors.RESET)
                                 continue  # Retry venv creation
                             else:
-                                # Installation failed - provide comprehensive help
+                                # Installation failed - try version-specific venv package as fallback
                                 install_error = (install_stderr + install_stdout).lower() if install_stderr or install_stdout else ""
+                                
+                                # Try installing version-specific python3-venv package
+                                python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
+                                venv_package = f"python3.{sys.version_info.minor}-venv"
+                                
                                 logger.log("", Colors.RESET)
-                                logger.log("❌ Failed to install python3-full", Colors.RED)
+                                logger.log(f"⚠️ python3-full installation failed, trying {venv_package}...", Colors.YELLOW)
+                                logger.log("", Colors.RESET)
+                                
+                                venv_install_returncode, venv_install_stdout, venv_install_stderr = run_command_with_output(
+                                    ["sudo", "apt-get", "install", "-y", venv_package],
+                                    logger,
+                                    description=f"Installing {venv_package}",
+                                    timeout=300
+                                )
+                                
+                                # Check if installation actually succeeded
+                                venv_install_output = (venv_install_stdout + venv_install_stderr).lower() if venv_install_stdout or venv_install_stderr else ""
+                                venv_installation_succeeded = (
+                                    venv_install_returncode == 0 or
+                                    f"setting up {venv_package}" in venv_install_output or
+                                    f"{venv_package} is already the newest version" in venv_install_output or
+                                    "0 upgraded, 0 newly installed" in venv_install_output and venv_package in venv_install_output
+                                )
+                                
+                                # Also verify by checking if python3-venv module is available
+                                if not venv_installation_succeeded:
+                                    try:
+                                        check_venv = subprocess.run(
+                                            ["python3", "-m", "venv", "--help"],
+                                            stdout=subprocess.DEVNULL,
+                                            stderr=subprocess.DEVNULL,
+                                            timeout=5
+                                        )
+                                        if check_venv.returncode == 0:
+                                            venv_installation_succeeded = True
+                                    except:
+                                        pass
+                                
+                                if venv_installation_succeeded:
+                                    logger.log("", Colors.RESET)
+                                    logger.log(f"✅ {venv_package} installed successfully", Colors.GREEN)
+                                    logger.log("", Colors.RESET)
+                                    logger.log("🔄 Retrying virtual environment creation...", Colors.BLUE)
+                                    logger.log("", Colors.RESET)
+                                    continue  # Retry venv creation
+                                
+                                # Both installations failed - provide comprehensive help
+                                logger.log("", Colors.RESET)
+                                logger.log("❌ Failed to install python3-full and version-specific venv package", Colors.RED)
                                 
                                 # Check for specific error patterns
                                 if "no installation candidate" in install_error or "has no installation candidate" in install_error:
@@ -1921,7 +1989,9 @@ def main():
                                         {
                                             'title': 'Install Python tooling',
                                             'commands': [
-                                                'sudo apt install -y python3-full'
+                                                'sudo apt install -y python3-full',
+                                                '# Or if python3-full fails, try version-specific:',
+                                                f'sudo apt install -y python3.{sys.version_info.minor}-venv'
                                             ]
                                         },
                                         {
