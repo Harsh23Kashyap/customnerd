@@ -269,8 +269,6 @@ The tool is designed to provide reliable and up-to-date information for individu
 
 After installation, open `customnerd-backend/variables.env` and add your `OPENAI_API_KEY` (required).
 
-For detailed installation instructions, see [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md).
-
 ## Step 8: Update Environment Keys (REQUIRED)
 
 ⚠️ IMPORTANT: Your setup will not work until you complete this step!
