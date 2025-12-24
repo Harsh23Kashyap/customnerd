@@ -1112,45 +1112,76 @@ async def update_prompts_config(config_data: dict):
 @app.get("/fetch_hard_backup_config")
 async def fetch_hard_backup_config():
     try:
+        # Get base directory (parent of customnerd-backend) for cross-platform path handling
+        backend_dir = os.path.dirname(os.path.abspath(__file__))
+        base_dir = os.path.dirname(backend_dir)
+        hard_backup_dir = os.path.join(backend_dir, "hard_backup")
+        
         # Create assets directory if it doesn't exist
-        os.makedirs("../customnerd-website/assets", exist_ok=True)
+        website_assets_dir = os.path.join(base_dir, "customnerd-website", "assets")
+        os.makedirs(website_assets_dir, exist_ok=True)
             
         # Read the content from hard_backup files
-        with open("hard_backup/user_list_search_backup.py", "r", encoding="utf-8") as file:
+        with open(os.path.join(hard_backup_dir, "user_list_search_backup.py"), "r", encoding="utf-8") as file:
             backup_id_specific_search_content = file.read()
-        with open("hard_backup/user_search_apis_backup.py", "r", encoding="utf-8") as file:
+        with open(os.path.join(hard_backup_dir, "user_search_apis_backup.py"), "r", encoding="utf-8") as file:
             backup_normal_search_content = file.read()
-        with open("hard_backup/openai_prompts_backup.py", "r", encoding="utf-8") as file:
+        with open(os.path.join(hard_backup_dir, "openai_prompts_backup.py"), "r", encoding="utf-8") as file:
             backup_prompts_content = file.read()
-        with open("hard_backup/variables.env", "r", encoding="utf-8") as file:
+        with open(os.path.join(hard_backup_dir, "variables.env"), "r", encoding="utf-8") as file:
             backup_env_content = file.read()
-        with open("hard_backup/user_env_backup.js", "r", encoding="utf-8") as file:
+        with open(os.path.join(hard_backup_dir, "user_env_backup.js"), "r", encoding="utf-8") as file:
             backup_user_env_content = file.read()
             
         # Write the backup content to the main files
-        with open("user_list_search.py", "w", encoding="utf-8") as file:
+        with open(os.path.join(backend_dir, "user_list_search.py"), "w", encoding="utf-8") as file:
             file.write(backup_id_specific_search_content)
-        with open("user_search_apis.py", "w", encoding="utf-8") as file:
+        with open(os.path.join(backend_dir, "user_search_apis.py"), "w", encoding="utf-8") as file:
             file.write(backup_normal_search_content)
-        with open("openai_prompts.py", "w", encoding="utf-8") as file:
+        with open(os.path.join(backend_dir, "openai_prompts.py"), "w", encoding="utf-8") as file:
             file.write(backup_prompts_content)
-        with open("variables.env", "w", encoding="utf-8") as file:
+        with open(os.path.join(backend_dir, "variables.env"), "w", encoding="utf-8") as file:
             file.write(backup_env_content)
-        with open("../customnerd-website/user_env.js", "w", encoding="utf-8") as file:
+        with open(os.path.join(base_dir, "customnerd-website", "user_env.js"), "w", encoding="utf-8") as file:
             file.write(backup_user_env_content)
             
         # Copy the logo file from hard_backup to assets directory
         try:
-            shutil.copy2("hard_backup/customnerd_logo.png", "../customnerd-website/assets/customnerd_logo.png")
+            logo_src = os.path.join(hard_backup_dir, "customnerd_logo.png")
+            logo_dst = os.path.join(website_assets_dir, "customnerd_logo.png")
+            if os.path.exists(logo_src):
+                shutil.copy2(logo_src, logo_dst)
         except Exception as e:
             logging.warning(f"Could not copy logo file: {str(e)}")
+        
+        # Copy historical_answer.json from hard_backup to backend directory
+        try:
+            history_src = os.path.join(hard_backup_dir, "historical_answer.json")
+            history_dst = os.path.join(backend_dir, "historical_answer.json")
+            if os.path.exists(history_src):
+                shutil.copy2(history_src, history_dst)
+                logging.info("Copied historical_answer.json from hard backup")
+            else:
+                # If backup doesn't exist, create empty history
+                with open(history_dst, 'w', encoding='utf-8') as hf:
+                    json.dump([], hf, ensure_ascii=False, indent=2)
+                logging.info("Created empty historical_answer.json (backup not found)")
+        except Exception as e:
+            logging.warning(f"Could not copy historical_answer.json: {str(e)}")
+            # Best effort - create empty history if copy fails
+            try:
+                history_dst = os.path.join(backend_dir, "historical_answer.json")
+                with open(history_dst, 'w', encoding='utf-8') as hf:
+                    json.dump([], hf, ensure_ascii=False, indent=2)
+            except Exception:
+                pass
             
         return {
             "status": "success",
             "message": "Configuration restored from hard backup successfully"
         }
     except Exception as e:
-        logging.error(f"Error restoring from hard backup: {str(e)}")
+        logging.error(f"Error restoring from hard backup: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Could not restore from hard backup: {str(e)}")
             
 async def send_update(session_id, data):
@@ -1177,8 +1208,12 @@ def calculate_similarity(sentences, source_sentence):
 @app.post("/save_state")
 async def save_state(state_name: str = Form(...)):
     try:
-        # Create directory for saved state
-        state_dir = f"saved_states/{state_name}"
+        # Get base directory (parent of customnerd-backend)
+        backend_dir = os.path.dirname(os.path.abspath(__file__))
+        base_dir = os.path.dirname(backend_dir)
+        
+        # Use os.path.join for cross-platform path handling
+        state_dir = os.path.join(backend_dir, "saved_states", state_name)
         os.makedirs(state_dir, exist_ok=True)
         
         # List of files to copy
@@ -1194,23 +1229,36 @@ async def save_state(state_name: str = Form(...)):
         
         # Copy each file if it exists
         for file in files_to_copy:
-            source_path = file
+            source_path = None
             if file == "customnerd_logo.png":
                 # Check if customnerd_logo.png exists, otherwise use fallback
-                if os.path.exists("../customnerd-website/assets/customnerd_logo.png"):
-                    source_path = "../customnerd-website/assets/customnerd_logo.png"
-                elif os.path.exists("../customnerd-website/assets/custom_nerd_default_logo.png"):
-                    source_path = "../customnerd-website/assets/custom_nerd_default_logo.png"
+                logo_path1 = os.path.join(base_dir, "customnerd-website", "assets", "customnerd_logo.png")
+                logo_path2 = os.path.join(base_dir, "customnerd-website", "assets", "custom_nerd_default_logo.png")
+                if os.path.exists(logo_path1):
+                    source_path = logo_path1
+                elif os.path.exists(logo_path2):
+                    source_path = logo_path2
                 else:
                     continue  # Skip if neither logo exists
             elif file == "user_env.js":
-                source_path = "../customnerd-website/user_env.js"
-            if os.path.exists(source_path):
-                shutil.copy2(source_path, f"{state_dir}/{file}")
+                source_path = os.path.join(base_dir, "customnerd-website", "user_env.js")
+            else:
+                # Files in backend directory
+                source_path = os.path.join(backend_dir, file)
+            
+            if source_path and os.path.exists(source_path):
+                try:
+                    dest_path = os.path.join(state_dir, file)
+                    shutil.copy2(source_path, dest_path)
+                except Exception as file_error:
+                    # Log individual file errors but continue with other files
+                    logging.warning(f"Failed to copy {file}: {str(file_error)}")
+                    continue
 
         # Handle historical_answer.json based on chat_history setting
         try:
-            with open('../customnerd-website/user_env.js', 'r', encoding='utf-8') as f:
+            user_env_path = os.path.join(base_dir, "customnerd-website", "user_env.js")
+            with open(user_env_path, 'r', encoding='utf-8') as f:
                 content = f.read()
             start_idx = content.find('{')
             end_idx = content.rfind('}') + 1
@@ -1219,12 +1267,12 @@ async def save_state(state_name: str = Form(...)):
                 cfg = json5.loads(content[start_idx:end_idx])
                 chat_enabled = cfg.get('USER_FLOW', {}).get('chat_history', {}).get('visible', False)
             # If chat history disabled, save empty history; else copy existing if present
-            history_dest = f"{state_dir}/historical_answer.json"
+            history_dest = os.path.join(state_dir, "historical_answer.json")
             if not chat_enabled:
                 with open(history_dest, 'w', encoding='utf-8') as hf:
                     json.dump([], hf, ensure_ascii=False, indent=2)
             else:
-                src_history = "historical_answer.json"
+                src_history = os.path.join(backend_dir, "historical_answer.json")
                 if os.path.exists(src_history) and os.path.getsize(src_history) > 0:
                     shutil.copy2(src_history, history_dest)
                 else:
@@ -1232,15 +1280,19 @@ async def save_state(state_name: str = Form(...)):
                         json.dump([], hf, ensure_ascii=False, indent=2)
         except Exception as e:
             # Best effort; do not fail saving state due to config issues
+            logging.warning(f"Failed to handle history: {str(e)}")
             try:
-                with open(f"{state_dir}/historical_answer.json", 'w', encoding='utf-8') as hf:
+                history_dest = os.path.join(state_dir, "historical_answer.json")
+                with open(history_dest, 'w', encoding='utf-8') as hf:
                     json.dump([], hf, ensure_ascii=False, indent=2)
             except Exception:
                 pass
         
         return {"status": "success", "message": f"State '{state_name}' saved successfully"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # Log the full error for debugging
+        logging.error(f"Error saving state '{state_name}': {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to save state: {str(e)}")
 
 @app.get("/list_saved_states")
 async def list_saved_states():
@@ -1257,7 +1309,12 @@ async def list_saved_states():
 @app.post("/load_state")
 async def load_state(state_name: str = Form(...)):
     try:
-        state_dir = f"saved_states/{state_name}"
+        # Get base directory (parent of customnerd-backend)
+        backend_dir = os.path.dirname(os.path.abspath(__file__))
+        base_dir = os.path.dirname(backend_dir)
+        
+        # Use os.path.join for cross-platform path handling
+        state_dir = os.path.join(backend_dir, "saved_states", state_name)
         if not os.path.exists(state_dir):
             raise HTTPException(status_code=404, detail=f"State '{state_name}' not found")
         
@@ -1274,39 +1331,63 @@ async def load_state(state_name: str = Form(...)):
         
         # Copy each file if it exists
         for file in files_to_copy:
-            source_path = f"{state_dir}/{file}"
+            source_path = os.path.join(state_dir, file)
             if os.path.exists(source_path):
-                if file == "customnerd_logo.png":
-                    # Ensure assets directory exists
-                    os.makedirs("../customnerd-website/assets", exist_ok=True)
-                    # Copy the logo from saved state (could be either customnerd_logo.png or custom_nerd_default_logo.png)
-                    shutil.copy2(source_path, "../customnerd-website/assets/customnerd_logo.png")
-                elif file == "user_env.js":
-                    shutil.copy2(source_path, "../customnerd-website/user_env.js")
-                else:
-                    shutil.copy2(source_path, file)
+                try:
+                    if file == "customnerd_logo.png":
+                        # Ensure assets directory exists
+                        website_assets_dir = os.path.join(base_dir, "customnerd-website", "assets")
+                        os.makedirs(website_assets_dir, exist_ok=True)
+                        # Copy the logo from saved state
+                        dest_path = os.path.join(website_assets_dir, "customnerd_logo.png")
+                        shutil.copy2(source_path, dest_path)
+                    elif file == "user_env.js":
+                        website_dir = os.path.join(base_dir, "customnerd-website")
+                        dest_path = os.path.join(website_dir, "user_env.js")
+                        shutil.copy2(source_path, dest_path)
+                    else:
+                        # Copy to backend directory
+                        dest_path = os.path.join(backend_dir, file)
+                        shutil.copy2(source_path, dest_path)
+                except Exception as file_error:
+                    # Log individual file errors but continue with other files
+                    logging.warning(f"Failed to copy {file}: {str(file_error)}")
+                    continue
 
         # Ensure historical_answer.json exists; load from state if present, else create empty
-        history_src = f"{state_dir}/historical_answer.json"
-        history_dst = "historical_answer.json"
+        history_src = os.path.join(state_dir, "historical_answer.json")
+        history_dst = os.path.join(backend_dir, "historical_answer.json")
         try:
             if os.path.exists(history_src):
                 shutil.copy2(history_src, history_dst)
             else:
                 with open(history_dst, 'w', encoding='utf-8') as hf:
                     json.dump([], hf, ensure_ascii=False, indent=2)
-        except Exception:
-            with open(history_dst, 'w', encoding='utf-8') as hf:
-                json.dump([], hf, ensure_ascii=False, indent=2)
+        except Exception as history_error:
+            # Best effort - create empty history if copy fails
+            logging.warning(f"Failed to copy history: {str(history_error)}")
+            try:
+                with open(history_dst, 'w', encoding='utf-8') as hf:
+                    json.dump([], hf, ensure_ascii=False, indent=2)
+            except Exception:
+                pass
         
         return {"status": "success", "message": f"State '{state_name}' loaded successfully"}
+    except HTTPException:
+        # Re-raise HTTP exceptions (like 404)
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # Log the full error for debugging
+        logging.error(f"Error loading state '{state_name}': {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to load state: {str(e)}")
 
 @app.post("/delete_state")
 async def delete_state(state_name: str = Form(...)):
     try:
-        state_dir = f"saved_states/{state_name}"
+        # Get backend directory for cross-platform path handling
+        backend_dir = os.path.dirname(os.path.abspath(__file__))
+        state_dir = os.path.join(backend_dir, "saved_states", state_name)
+        
         if not os.path.exists(state_dir):
             raise HTTPException(status_code=404, detail=f"State '{state_name}' not found")
         
@@ -1314,8 +1395,13 @@ async def delete_state(state_name: str = Form(...)):
         shutil.rmtree(state_dir)
         
         return {"status": "success", "message": f"State '{state_name}' deleted successfully"}
+    except HTTPException:
+        # Re-raise HTTP exceptions (like 404)
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # Log the full error for debugging
+        logging.error(f"Error deleting state '{state_name}': {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to delete state: {str(e)}")
 
 @app.post("/clear_chat_history")
 async def clear_chat_history():
