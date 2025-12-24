@@ -371,18 +371,15 @@ def main():
                     logger.log("   This script is optimized for Ubuntu. Proceeding anyway...", Colors.CYAN)
                 logger.log("", Colors.RESET)
             else:
-                # We're on Windows but NOT in WSL - try to automatically run inside WSL first
-                logger.log("🔍 Detected Windows outside WSL. Attempting to run inside WSL2...", Colors.BLUE)
+                # We're on Windows but NOT in WSL - ask user to manually enter WSL
+                logger.log("🔍 Detected Windows outside WSL.", Colors.BLUE)
                 logger.log("", Colors.RESET)
                 
                 script_path = Path(__file__).absolute()
                 distro = "Ubuntu"  # Default to Ubuntu
                 
-                # First, try to run inside WSL immediately (best case scenario)
+                # Check for WSL2 installation
                 try:
-                    logger.log("🚀 Attempting to run server inside WSL2...", Colors.CYAN)
-                    
-                    # Check for WSL2 installation
                     wsl_installed, detected_distro = check_wsl_installed(logger)
                     
                     if not wsl_installed:
@@ -396,10 +393,6 @@ def main():
                         logger.log("Or manually install WSL2:", Colors.CYAN)
                         logger.log("   1. Open PowerShell as Administrator", Colors.YELLOW)
                         logger.log("   2. Run: wsl --install", Colors.YELLOW)
-                        logger.log("   3. Restart your computer", Colors.YELLOW)
-                        logger.log("   4. After restart, Ubuntu will launch automatically", Colors.YELLOW)
-                        logger.log("   5. Set up your Ubuntu username and password", Colors.YELLOW)
-                        logger.log("   6. Run this script again", Colors.YELLOW)
                         logger.log("", Colors.RESET)
                         sys.exit(1)
                     
@@ -435,44 +428,25 @@ def main():
                         logger.log("   4. Run this script again", Colors.YELLOW)
                         logger.log("", Colors.RESET)
                         sys.exit(1)
-                        
+                    
                     # Convert Windows paths to WSL paths
                     wsl_base_dir = windows_path_to_wsl(base_dir)
-                    # Use just the script filename since we're cd'ing to the base directory
                     script_filename = script_path.name
                     
                     logger.log("", Colors.RESET)
                     logger.log("=" * 50, Colors.GREEN)
-                    logger.log("🚀 ENTERING WSL - RUNNING SERVER", Colors.GREEN)
+                    logger.log("📋 MANUAL WSL ENTRY REQUIRED", Colors.GREEN)
                     logger.log("=" * 50, Colors.GREEN)
                     logger.log("", Colors.RESET)
-                    logger.log(f"📁 Project directory: {wsl_base_dir}", Colors.CYAN)
-                    logger.log(f"📄 Script: {script_filename}", Colors.CYAN)
+                    logger.log("✅ WSL2 and Ubuntu are ready!", Colors.GREEN)
                     logger.log("", Colors.RESET)
-                    logger.close()  # Close log file before exec
-                    
-                    # Enter WSL and run the script
-                    try:
-                        # Use bash -c to cd to directory and run the script
-                        cmd = f"cd {wsl_base_dir} && python3 {script_filename}"
-                        os.execvp("wsl", ["wsl", "-d", distro, "bash", "-c", cmd])
-                    except FileNotFoundError:
-                        try:
-                            os.execvp("wsl.exe", ["wsl.exe", "-d", distro, "bash", "-c", cmd])
-                        except FileNotFoundError:
-                            # Fallback: use subprocess
-                            subprocess.run(["wsl.exe", "-d", distro, "bash", "-c", cmd])
-                            sys.exit(0)
-                    except Exception as e:
-                        # If execvp fails, fall back to subprocess
-                        logger = RunLogger(log_file_path)  # Reopen logger
-                        logger.log(f"⚠️ Could not enter WSL with execvp: {e}", Colors.YELLOW)
-                        logger.log("   Falling back to subprocess...", Colors.CYAN)
-                        logger.close()
-                        subprocess.run(["wsl.exe", "-d", distro, "bash", "-c", cmd])
-                        sys.exit(0)
-                    
-                    # This line should never be reached if execvp succeeds
+                    logger.log("📋 Please run the following commands manually:", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    logger.log("   1. Open a new terminal/PowerShell window", Colors.YELLOW)
+                    logger.log(f"   2. Run: wsl -d {distro}", Colors.YELLOW)
+                    logger.log(f"   3. Navigate to your project: cd {wsl_base_dir}", Colors.YELLOW)
+                    logger.log(f"   4. Run: python3 {script_filename}", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
                     sys.exit(0)
                     
                 except FileNotFoundError:
@@ -487,28 +461,21 @@ def main():
                     logger.log("Or manually install WSL2:", Colors.CYAN)
                     logger.log("   1. Open PowerShell as Administrator", Colors.YELLOW)
                     logger.log("   2. Run: wsl --install", Colors.YELLOW)
-                    logger.log("   3. Restart your computer", Colors.YELLOW)
-                    logger.log("   4. After restart, Ubuntu will launch automatically", Colors.YELLOW)
-                    logger.log("   5. Set up your Ubuntu username and password", Colors.YELLOW)
-                    logger.log("   6. Run this script again", Colors.YELLOW)
                     logger.log("", Colors.RESET)
                     sys.exit(1)
                 except Exception as e:
-                    # If automatic execution failed, provide manual instructions
+                    # If check fails, provide manual instructions
                     logger.log("", Colors.RESET)
-                    logger.log("⚠️ Could not automatically run server in WSL2.", Colors.YELLOW)
+                    logger.log("⚠️ Could not verify WSL2 setup.", Colors.YELLOW)
                     logger.log("", Colors.RESET)
-                    logger.log("📋 Please run this command manually:", Colors.CYAN)
+                    logger.log("📋 Please run the following commands manually:", Colors.CYAN)
                     logger.log("", Colors.RESET)
-                    logger.log(f"   wsl -d {distro if 'distro' in locals() else 'Ubuntu'}", Colors.YELLOW)
-                    logger.log("", Colors.RESET)
-                    logger.log("Then inside Ubuntu, run:", Colors.CYAN)
-                    logger.log("", Colors.RESET)
-                    # Convert Windows path to WSL path for the command
+                    logger.log("   1. Open a new terminal/PowerShell window", Colors.YELLOW)
+                    logger.log(f"   2. Run: wsl -d {distro}", Colors.YELLOW)
                     wsl_base_dir = windows_path_to_wsl(base_dir)
-                    wsl_script_path = windows_path_to_wsl(script_path)
-                    logger.log(f"   cd {wsl_base_dir}", Colors.YELLOW)
-                    logger.log(f"   python3 {wsl_script_path}", Colors.YELLOW)
+                    script_filename = script_path.name
+                    logger.log(f"   3. Navigate to your project: cd {wsl_base_dir}", Colors.YELLOW)
+                    logger.log(f"   4. Run: python3 {script_filename}", Colors.YELLOW)
                     logger.log("", Colors.RESET)
                     sys.exit(1)
         else:
