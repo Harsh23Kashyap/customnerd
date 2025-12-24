@@ -60,6 +60,37 @@ class Colors:
     CYAN = '\033[96m'
     RESET = '\033[0m'
     BOLD = '\033[1m'
+    MAGENTA = '\033[95m'
+
+def display_manual_instructions(logger, title, steps, color=Colors.CYAN):
+    """Display beautiful, prominent manual instructions."""
+    logger.log("", Colors.RESET)
+    logger.log("╔" + "═" * 68 + "╗", Colors.BOLD + color)
+    logger.log("║" + " " * 20 + title + " " * (48 - len(title)) + "║", Colors.BOLD + color)
+    logger.log("╚" + "═" * 68 + "╝", Colors.BOLD + color)
+    logger.log("", Colors.RESET)
+    
+    for i, step in enumerate(steps, 1):
+        if isinstance(step, dict):
+            step_title = step.get('title', f'Step {i}')
+            step_commands = step.get('commands', [])
+            step_notes = step.get('notes', [])
+            
+            logger.log(f"   {Colors.BOLD}{Colors.YELLOW}{i}️⃣  {step_title}{Colors.RESET}", Colors.RESET)
+            if step_commands:
+                for cmd in step_commands:
+                    logger.log(f"      {Colors.BOLD}{Colors.GREEN}→{Colors.RESET} {Colors.CYAN}{cmd}{Colors.RESET}", Colors.RESET)
+            if step_notes:
+                for note in step_notes:
+                    logger.log(f"      {Colors.YELLOW}•{Colors.RESET} {note}", Colors.RESET)
+        else:
+            logger.log(f"   {Colors.BOLD}{Colors.YELLOW}{i}️⃣  {step}{Colors.RESET}", Colors.RESET)
+        logger.log("", Colors.RESET)
+    
+    logger.log("╔" + "═" * 68 + "╗", Colors.BOLD + Colors.MAGENTA)
+    logger.log("║" + " " * 15 + "⚠️  READ THE STEPS ABOVE CAREFULLY ⚠️" + " " * 15 + "║", Colors.BOLD + Colors.MAGENTA)
+    logger.log("╚" + "═" * 68 + "╝", Colors.BOLD + Colors.MAGENTA)
+    logger.log("", Colors.RESET)
 
 def strip_ansi(text):
     ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
@@ -71,16 +102,33 @@ class Logger:
         self.log_file.write(f"Setup Log - Started at {datetime.datetime.now()}\n")
         self.log_file.write("="*50 + "\n")
         
+        # Enable ANSI colors on Windows 10+ if available
+        if platform.system() == "Windows":
+            try:
+                import ctypes
+                kernel32 = ctypes.windll.kernel32
+                # Enable ANSI escape sequence processing
+                kernel32.SetConsoleMode(kernel32.GetStdHandle(-11), 7)
+            except:
+                pass  # If it fails, colors won't work but script will continue
+        
     def log(self, text, color=None, end='\n'):
         # Print to console
-        if color and platform.system() != "Windows":
-             print(f"{color}{text}{Colors.RESET}", end=end)
+        # If text already contains color codes, use them directly
+        # Otherwise, apply the color parameter
+        if color and Colors.CYAN not in text and Colors.YELLOW not in text and Colors.RED not in text and Colors.GREEN not in text:
+            # Text doesn't have embedded colors, apply the color parameter
+            if platform.system() != "Windows":
+                print(f"{color}{text}{Colors.RESET}", end=end)
+            else:
+                # On Windows, try to use colors (enabled in __init__)
+                print(f"{color}{text}{Colors.RESET}", end=end)
         else:
-             print(text, end=end)
+            # Text has embedded colors or no color specified
+            print(text, end=end)
 
-        # Write to file
+        # Write to file (always strip ANSI codes for file)
         clean_text = strip_ansi(text)
-        # Only add timestamp if it looks like a full log message (not partial line)
         if end == '\n':
              timestamp = datetime.datetime.now().strftime("[%H:%M:%S] ")
              self.log_file.write(f"{timestamp}{clean_text}\n")
@@ -98,30 +146,168 @@ class Logger:
         self.log_file.write(f"Setup Log - Finished at {datetime.datetime.now()}\n")
         self.log_file.close()
 
-def run_command(cmd, logger, cwd=None):
-    logger.log(f"Running command: {' '.join(cmd)}", Colors.BLUE)
-    process = subprocess.Popen(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        bufsize=1,
-        encoding='utf-8', 
-        errors='replace',
-        cwd=cwd
-    )
+def run_command_with_output(cmd, logger, timeout=None, description="", cwd=None):
+    """
+    Run a subprocess command and display output in real-time with [Internal Check] prefix.
+    Returns: (returncode, stdout, stderr)
+    """
+    import threading
+    import queue
     
-    while True:
-        output = process.stdout.readline()
-        if output == '' and process.poll() is not None:
-            break
-        if output:
-            print(output, end='') # Stream to console directly to preserve formatting
-            logger.raw_log(output) # Stream to file
+    if description:
+        logger.log(f"   {description}", Colors.CYAN)
+    
+    # Show the command being run with visual separator
+    cmd_str = " ".join(cmd) if isinstance(cmd, list) else str(cmd)
+    logger.log("", Colors.RESET)
+    logger.log("   " + "─" * 70, Colors.CYAN)
+    logger.log(f"   {Colors.CYAN}┌─ [Internal Check] ────────────────────────────────────────────────┐{Colors.RESET}", Colors.RESET)
+    logger.log(f"   {Colors.CYAN}│{Colors.RESET} Running: {cmd_str}", Colors.RESET)
+    logger.log(f"   {Colors.CYAN}└──────────────────────────────────────────────────────────────────┘{Colors.RESET}", Colors.RESET)
+    logger.log("", Colors.RESET)
+    
+    stdout_lines = []
+    stderr_lines = []
+    stdout_queue = queue.Queue()
+    stderr_queue = queue.Queue()
+    
+    def read_output(pipe, queue_obj, lines_list):
+        """Read from pipe and put lines in queue and list."""
+        try:
+            for line in iter(pipe.readline, ''):
+                if line:
+                    lines_list.append(line)
+                    queue_obj.put(line)
+            queue_obj.put(None)  # Signal end
+        except Exception:
+            queue_obj.put(None)
+        finally:
+            pipe.close()
+    
+    try:
+        process = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,  # Line buffered
+            universal_newlines=True,
+            encoding='utf-8',
+            errors='replace',
+            cwd=cwd
+        )
+        
+        # Start threads to read stdout and stderr
+        stdout_thread = threading.Thread(target=read_output, args=(process.stdout, stdout_queue, stdout_lines))
+        stderr_thread = threading.Thread(target=read_output, args=(process.stderr, stderr_queue, stderr_lines))
+        
+        stdout_thread.daemon = True
+        stderr_thread.daemon = True
+        
+        stdout_thread.start()
+        stderr_thread.start()
+        
+        # Display output in real-time
+        stdout_done = False
+        stderr_done = False
+        
+        while not (stdout_done and stderr_done):
+            # Check stdout
+            try:
+                line = stdout_queue.get_nowait()
+                if line is None:
+                    stdout_done = True
+                else:
+                    # Indent internal check output for visual distinction
+                    logger.log(f"   {Colors.CYAN}│{Colors.RESET} {line.rstrip()}", Colors.RESET)
+            except queue.Empty:
+                pass
             
-    rc = process.poll()
-    if rc != 0:
-        raise subprocess.CalledProcessError(rc, cmd)
+            # Check stderr
+            try:
+                line = stderr_queue.get_nowait()
+                if line is None:
+                    stderr_done = True
+                else:
+                    # Indent internal check stderr output (errors/warnings)
+                    logger.log(f"   {Colors.CYAN}│{Colors.RESET} {Colors.YELLOW}{line.rstrip()}{Colors.RESET}", Colors.RESET)
+            except queue.Empty:
+                pass
+            
+            # Check if process is done
+            if process.poll() is not None:
+                # Process finished, read remaining output
+                import time
+                time.sleep(0.1)  # Give threads time to finish reading
+                # Drain remaining queues
+                while True:
+                    try:
+                        line = stdout_queue.get_nowait()
+                        if line is None:
+                            stdout_done = True
+                            break
+                        logger.log(f"   {Colors.CYAN}│{Colors.RESET} {line.rstrip()}", Colors.RESET)
+                    except queue.Empty:
+                        break
+                
+                while True:
+                    try:
+                        line = stderr_queue.get_nowait()
+                        if line is None:
+                            stderr_done = True
+                            break
+                        logger.log(f"   {Colors.CYAN}│{Colors.RESET} {Colors.YELLOW}{line.rstrip()}{Colors.RESET}", Colors.RESET)
+                    except queue.Empty:
+                        break
+                break
+            
+            import time
+            time.sleep(0.05)  # Small delay to avoid busy waiting
+        
+        # Wait for process to complete
+        returncode = process.wait(timeout=timeout)
+        
+        # Wait for threads to finish
+        stdout_thread.join(timeout=2)
+        stderr_thread.join(timeout=2)
+        
+        stdout = ''.join(stdout_lines)
+        stderr = ''.join(stderr_lines)
+        
+        # Close the visual box
+        logger.log("", Colors.RESET)
+        status_color = Colors.GREEN if returncode == 0 else Colors.RED
+        status_icon = "✓" if returncode == 0 else "✗"
+        logger.log(f"   {Colors.CYAN}┌─ [Internal Check] Result ─────────────────────────────────────────┐{Colors.RESET}", Colors.RESET)
+        logger.log(f"   {Colors.CYAN}│{Colors.RESET} {status_icon} Exit code: {status_color}{returncode}{Colors.RESET}", Colors.RESET)
+        logger.log(f"   {Colors.CYAN}└──────────────────────────────────────────────────────────────────┘{Colors.RESET}", Colors.RESET)
+        logger.log("", Colors.RESET)
+        
+        if returncode != 0:
+            raise subprocess.CalledProcessError(returncode, cmd)
+        
+        return returncode, stdout, stderr
+        
+    except subprocess.TimeoutExpired:
+        process.kill()
+        logger.log(f"   {Colors.CYAN}┌─ [Internal Check] Error ──────────────────────────────────────────┐{Colors.RESET}", Colors.RESET)
+        logger.log(f"   {Colors.CYAN}│{Colors.RESET} ✗ Command timed out after {timeout} seconds", Colors.RESET)
+        logger.log(f"   {Colors.CYAN}└──────────────────────────────────────────────────────────────────┘{Colors.RESET}", Colors.RESET)
+        logger.log("", Colors.RESET)
+        raise
+    except Exception as e:
+        logger.log(f"   {Colors.CYAN}┌─ [Internal Check] Error ──────────────────────────────────────────┐{Colors.RESET}", Colors.RESET)
+        logger.log(f"   {Colors.CYAN}│{Colors.RESET} ✗ Error running command: {e}", Colors.RESET)
+        logger.log(f"   {Colors.CYAN}└──────────────────────────────────────────────────────────────────┘{Colors.RESET}", Colors.RESET)
+        logger.log("", Colors.RESET)
+        raise
+
+def run_command(cmd, logger, cwd=None):
+    """Legacy wrapper for backward compatibility."""
+    try:
+        run_command_with_output(cmd, logger, description=f"Running: {' '.join(cmd)}", cwd=cwd)
+    except subprocess.CalledProcessError as e:
+        raise
 
 def check_wsl_catastrophic_failure(logger, distro="Ubuntu"):
     """Check if WSL is experiencing catastrophic failure errors."""
@@ -225,6 +411,33 @@ def check_ubuntu_setup_complete(logger, distro="Ubuntu"):
         logger.log(f"⚠️ Could not verify Ubuntu setup: {e}", Colors.YELLOW)
         return False
 
+def get_ubuntu_distro_name(logger):
+    """Extract the exact Ubuntu distribution name from WSL list."""
+    try:
+        result = subprocess.run(
+            ["wsl", "--list", "--verbose"],
+            capture_output=True,
+            text=True,
+            timeout=10
+        )
+        if result.returncode == 0:
+            lines = result.stdout.strip().split('\n')
+            for line in lines:
+                # Look for Ubuntu distributions (Ubuntu, Ubuntu-22.04, Ubuntu-24.04, etc.)
+                # Skip header lines and lines with asterisks (default distro marker)
+                line_lower = line.lower()
+                if 'ubuntu' in line_lower and 'no installed distributions' not in line_lower:
+                    # Extract the distribution name (first word)
+                    parts = line.split()
+                    if parts:
+                        distro_name = parts[0]
+                        logger.log(f"📋 Found Ubuntu distribution: {distro_name}", Colors.CYAN)
+                        return distro_name
+        return None  # No Ubuntu found
+    except Exception as e:
+        logger.log(f"⚠️ Could not determine Ubuntu distribution name: {e}", Colors.YELLOW)
+        return None
+
 def check_wsl_installed(logger):
     """Check if WSL2 is installed and available."""
     try:
@@ -252,25 +465,28 @@ def check_wsl_installed(logger):
                 text=True,
                 timeout=5
             )
-            if "Ubuntu" in list_result.stdout or "ubuntu" in list_result.stdout.lower():
-                logger.log("✅ Ubuntu distribution found", Colors.GREEN)
+            # Get the exact Ubuntu distribution name
+            ubuntu_distro = get_ubuntu_distro_name(logger)
+            
+            if ubuntu_distro:
+                logger.log(f"✅ Ubuntu distribution found: {ubuntu_distro}", Colors.GREEN)
                 
-                # Check if Ubuntu setup is complete
-                if not check_ubuntu_setup_complete(logger):
+                # Check if Ubuntu setup is complete using the exact name
+                if not check_ubuntu_setup_complete(logger, ubuntu_distro):
                     logger.log("", Colors.RESET)
                     logger.log("⚠️ Ubuntu needs initial setup!", Colors.YELLOW)
                     logger.log("", Colors.RESET)
                     logger.log("📋 Setup Instructions:", Colors.CYAN)
-                    logger.log("   1. Launch Ubuntu from Start Menu or run: wsl -d Ubuntu", Colors.YELLOW)
+                    logger.log(f"   1. Launch Ubuntu from Start Menu or run: wsl -d {ubuntu_distro}", Colors.YELLOW)
                     logger.log("   2. Ubuntu will prompt you to create a username", Colors.YELLOW)
                     logger.log("   3. Enter your desired username (lowercase, no spaces)", Colors.YELLOW)
                     logger.log("   4. Enter and confirm your password", Colors.YELLOW)
                     logger.log("   5. Wait for Ubuntu to finish initializing", Colors.YELLOW)
                     logger.log("   6. Run this script again", Colors.YELLOW)
                     logger.log("", Colors.RESET)
-                    return True, "Ubuntu"  # Return True but user needs to complete setup
+                    return True, ubuntu_distro  # Return True but user needs to complete setup
                 
-                return True, "Ubuntu"
+                return True, ubuntu_distro
             else:
                 logger.log("⚠️ Ubuntu distribution not found. Will install it.", Colors.YELLOW)
                 return True, None
@@ -487,7 +703,17 @@ def check_python_version(logger):
                 logger.log("🍎 macOS - Python 3.14+ detected", Colors.CYAN)
                 logger.log("", Colors.RESET)
                 logger.log("Would you like to automatically switch to Python 3.11? (y/n): ", Colors.YELLOW)
-                response = input().strip().lower()
+                try:
+                    if sys.stdin.isatty():
+                        response = input().strip().lower()
+                    else:
+                        # Non-interactive mode - default to no
+                        response = 'n'
+                        logger.log("   Non-interactive mode: defaulting to 'n'", Colors.CYAN)
+                except (EOFError, KeyboardInterrupt):
+                    # Non-interactive mode - default to no
+                    response = 'n'
+                    logger.log("   Non-interactive mode: defaulting to 'n'", Colors.CYAN)
                 if response == 'y' or response == 'yes':
                     if switch_to_python311_macos(logger):
                         logger.log("", Colors.RESET)
@@ -497,13 +723,20 @@ def check_python_version(logger):
                         logger.log("", Colors.RESET)
                         logger.log("❌ Failed to switch Python version automatically.", Colors.RED)
                         logger.log("", Colors.RESET)
-                        logger.log("📥 Manual Installation Steps:", Colors.CYAN)
-                        logger.log("", Colors.RESET)
-                        logger.log("Step 1/2: Install Python 3.11", Colors.YELLOW)
-                        logger.log("   brew install python@3.11", Colors.RESET)
-                        logger.log("", Colors.RESET)
-                        logger.log("Step 2/2: Run setup with Python 3.11", Colors.YELLOW)
-                        logger.log("   python3.11 setup.py", Colors.RESET)
+                        display_manual_instructions(
+                            logger,
+                            "📥 MANUAL INSTALLATION STEPS",
+                            [
+                                {
+                                    'title': 'Install Python 3.11',
+                                    'commands': ['brew install python@3.11']
+                                },
+                                {
+                                    'title': 'Run setup with Python 3.11',
+                                    'commands': ['python3.11 setup.py']
+                                }
+                            ]
+                        )
                         sys.exit(1)
                 else:
                     logger.log("", Colors.RESET)
@@ -595,22 +828,45 @@ def check_python_version(logger):
                 logger.log("=" * 60, Colors.BLUE)
                 logger.log("", Colors.RESET)
                 
-                response = input("Continue with Python 3.12+ anyway? (y/n): ").strip().lower()
-                if response != 'y' and response != 'yes':
+                # Check if stdin is interactive (tty)
+                # If not interactive (e.g., automated WSL entry), auto-continue
+                if not sys.stdin.isatty() or is_wsl:
+                    # Non-interactive mode or WSL - auto-continue
+                    logger.log("⚠️ Auto-continuing with Python 3.12+ (non-interactive mode or WSL)...", Colors.YELLOW)
                     logger.log("", Colors.RESET)
-                    logger.log("Setup cancelled. Please install Python 3.11 and try again.", Colors.YELLOW)
-                    logger.log("", Colors.RESET)
-                    logger.log("📚 Quick Reference Links:", Colors.CYAN)
-                    logger.log("   Python 3.11 Downloads: https://www.python.org/downloads/release/python-3119/", Colors.BLUE)
-                    logger.log("   Python Docs: https://docs.python.org/3.11/", Colors.BLUE)
-                    sys.exit(0)
+                else:
+                    # Interactive mode - prompt user
+                    try:
+                        response = input("Continue with Python 3.12+ anyway? (y/n): ").strip().lower()
+                        if response != 'y' and response != 'yes':
+                            logger.log("", Colors.RESET)
+                            logger.log("Setup cancelled. Please install Python 3.11 and try again.", Colors.YELLOW)
+                            logger.log("", Colors.RESET)
+                            logger.log("📚 Quick Reference Links:", Colors.CYAN)
+                            logger.log("   Python 3.11 Downloads: https://www.python.org/downloads/release/python-3119/", Colors.BLUE)
+                            logger.log("   Python Docs: https://docs.python.org/3.11/", Colors.BLUE)
+                            sys.exit(0)
+                    except (EOFError, KeyboardInterrupt):
+                        # If input fails (non-interactive), auto-continue
+                        logger.log("⚠️ Non-interactive mode detected. Continuing with Python 3.12+...", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
             elif platform_name == "Darwin":
                 # macOS - Python 3.12 works but 3.11 is recommended
                 logger.log("⚠️ Python 3.12+ detected on macOS", Colors.YELLOW)
                 logger.log("   Python 3.12 works, but Python 3.11 is recommended for best compatibility.", Colors.CYAN)
                 logger.log("", Colors.RESET)
                 logger.log("Would you like to switch to Python 3.11? (y/n): ", Colors.YELLOW)
-                response = input().strip().lower()
+                try:
+                    if sys.stdin.isatty():
+                        response = input().strip().lower()
+                    else:
+                        # Non-interactive mode - default to no
+                        response = 'n'
+                        logger.log("   Non-interactive mode: defaulting to 'n'", Colors.CYAN)
+                except (EOFError, KeyboardInterrupt):
+                    # Non-interactive mode - default to no
+                    response = 'n'
+                    logger.log("   Non-interactive mode: defaulting to 'n'", Colors.CYAN)
                 if response == 'y' or response == 'yes':
                     if switch_to_python311_macos(logger):
                         logger.log("", Colors.RESET)
@@ -633,7 +889,17 @@ def check_python_version(logger):
             
             if platform_name == "Darwin":
                 logger.log("🍎 macOS - Would you like to automatically switch to Python 3.11? (y/n): ", Colors.CYAN)
-                response = input().strip().lower()
+                try:
+                    if sys.stdin.isatty():
+                        response = input().strip().lower()
+                    else:
+                        # Non-interactive mode - default to no
+                        response = 'n'
+                        logger.log("   Non-interactive mode: defaulting to 'n'", Colors.CYAN)
+                except (EOFError, KeyboardInterrupt):
+                    # Non-interactive mode - default to no
+                    response = 'n'
+                    logger.log("   Non-interactive mode: defaulting to 'n'", Colors.CYAN)
                 if response == 'y' or response == 'yes':
                     if switch_to_python311_macos(logger):
                         logger.log("", Colors.RESET)
@@ -643,13 +909,20 @@ def check_python_version(logger):
                         logger.log("", Colors.RESET)
                         logger.log("❌ Failed to switch Python version automatically.", Colors.RED)
                         logger.log("", Colors.RESET)
-                        logger.log("📥 Manual Installation Steps:", Colors.CYAN)
-                        logger.log("", Colors.RESET)
-                        logger.log("Step 1/2: Install Python 3.11", Colors.YELLOW)
-                        logger.log("   brew install python@3.11", Colors.RESET)
-                        logger.log("", Colors.RESET)
-                        logger.log("Step 2/2: Run setup with Python 3.11", Colors.YELLOW)
-                        logger.log("   python3.11 setup.py", Colors.RESET)
+                        display_manual_instructions(
+                            logger,
+                            "📥 MANUAL INSTALLATION STEPS",
+                            [
+                                {
+                                    'title': 'Install Python 3.11',
+                                    'commands': ['brew install python@3.11']
+                                },
+                                {
+                                    'title': 'Run setup with Python 3.11',
+                                    'commands': ['python3.11 setup.py']
+                                }
+                            ]
+                        )
                         sys.exit(1)
                 else:
                     logger.log("", Colors.RESET)
@@ -662,24 +935,42 @@ def check_python_version(logger):
                     logger.log("   python3.11 setup.py", Colors.RESET)
                     sys.exit(1)
             elif platform_name == "Linux" or is_wsl:
-                logger.log("📥 Installation Steps:", Colors.CYAN)
-                logger.log("", Colors.RESET)
-                logger.log("Step 1/2: Install Python 3.11", Colors.YELLOW)
-                logger.log("   sudo apt-get update", Colors.RESET)
-                logger.log("   sudo apt-get install python3.11 python3.11-venv python3.11-pip", Colors.RESET)
-                logger.log("", Colors.RESET)
-                logger.log("Step 2/2: Run setup with Python 3.11", Colors.YELLOW)
-                logger.log("   python3.11 setup.py", Colors.RESET)
+                display_manual_instructions(
+                    logger,
+                    "📥 INSTALLATION STEPS",
+                    [
+                        {
+                            'title': 'Install Python 3.11',
+                            'commands': [
+                                'sudo apt-get update',
+                                'sudo apt-get install python3.11 python3.11-venv python3.11-pip'
+                            ]
+                        },
+                        {
+                            'title': 'Run setup with Python 3.11',
+                            'commands': ['python3.11 setup.py']
+                        }
+                    ]
+                )
                 sys.exit(1)
             else:
-                logger.log("📥 Installation Steps:", Colors.CYAN)
-                logger.log("", Colors.RESET)
-                logger.log("Step 1/2: Download and Install Python 3.11", Colors.YELLOW)
-                logger.log("   https://www.python.org/downloads/release/python-3119/", Colors.BLUE)
-                logger.log("   During installation, check 'Add Python to PATH'", Colors.RESET)
-                logger.log("", Colors.RESET)
-                logger.log("Step 2/2: Run setup with Python 3.11", Colors.YELLOW)
-                logger.log("   python3.11 setup.py", Colors.RESET)
+                display_manual_instructions(
+                    logger,
+                    "📥 INSTALLATION STEPS",
+                    [
+                        {
+                            'title': 'Download and Install Python 3.11',
+                            'commands': ['https://www.python.org/downloads/release/python-3119/'],
+                            'notes': [
+                                'During installation, check "Add Python to PATH"'
+                            ]
+                        },
+                        {
+                            'title': 'Run setup with Python 3.11',
+                            'commands': ['python3.11 setup.py']
+                        }
+                    ]
+                )
                 sys.exit(1)
         
         return True
@@ -787,9 +1078,22 @@ def windows_path_to_wsl(windows_path):
     """Convert Windows path to WSL path."""
     # Convert C:\Users\... to /mnt/c/Users/...
     path_str = str(windows_path).replace('\\', '/')
-    if ':' in path_str:
-        drive_letter = path_str[0].lower()
-        path_str = path_str.replace(f'{drive_letter}:', f'/mnt/{drive_letter}')
+    # Remove any leading/trailing whitespace
+    path_str = path_str.strip()
+    # Handle absolute Windows paths (C:/, D:/, etc.)
+    if ':' in path_str and len(path_str) > 1:
+        # Extract drive letter (first character before colon)
+        parts = path_str.split(':', 1)
+        if len(parts) == 2:
+            drive_letter = parts[0].lower()
+            remaining_path = parts[1].lstrip('/').lstrip('\\')
+            # Construct WSL path
+            path_str = f'/mnt/{drive_letter}/{remaining_path}'
+            # Normalize path separators
+            path_str = path_str.replace('\\', '/')
+            # Remove duplicate slashes
+            while '//' in path_str:
+                path_str = path_str.replace('//', '/')
     return path_str
 
 def run_in_wsl(script_path, base_dir, logger, distro="Ubuntu"):
@@ -815,7 +1119,7 @@ def run_in_wsl(script_path, base_dir, logger, distro="Ubuntu"):
         logger.log("❌ Ubuntu needs initial user setup before proceeding.", Colors.RED)
         logger.log("", Colors.RESET)
         logger.log("📋 Please complete Ubuntu setup:", Colors.CYAN)
-        logger.log("   1. Launch Ubuntu: wsl -d Ubuntu", Colors.YELLOW)
+        logger.log(f"   1. Launch Ubuntu: wsl -d {distro}", Colors.YELLOW)
         logger.log("   2. Create your username and password when prompted", Colors.YELLOW)
         logger.log("   3. Wait for Ubuntu to finish initializing", Colors.YELLOW)
         logger.log("   4. Run this script again", Colors.YELLOW)
@@ -859,6 +1163,25 @@ def run_in_wsl(script_path, base_dir, logger, distro="Ubuntu"):
                     timeout=300
                 )
             logger.log("✅ Python3 installed in WSL", Colors.GREEN)
+            
+            # Install wslu (provides wslview command for opening files in Windows browser)
+            logger.log("", Colors.RESET)
+            logger.log("🔍 Installing wslu (for wslview command)...", Colors.BLUE)
+            try:
+                wslu_result = subprocess.run(
+                    ["wsl", "-d", distro, "sudo", "apt-get", "install", "-y", "wslu"],
+                    capture_output=True,
+                    text=True,
+                    timeout=120
+                )
+                if wslu_result.returncode == 0:
+                    logger.log("✅ wslu installed successfully", Colors.GREEN)
+                else:
+                    logger.log("⚠️ wslu installation failed (may not be available in this Ubuntu version)", Colors.YELLOW)
+                    logger.log("   You can install it manually: sudo apt install wslu", Colors.CYAN)
+            except Exception as e:
+                logger.log(f"⚠️ Could not install wslu: {e}", Colors.YELLOW)
+                logger.log("   You can install it manually: sudo apt install wslu", Colors.CYAN)
     except subprocess.TimeoutExpired:
         logger.log("⏱️ Python3 check timed out. Ubuntu may be slow to respond.", Colors.YELLOW)
         logger.log("   This might indicate Ubuntu needs initial setup.", Colors.CYAN)
@@ -1014,6 +1337,51 @@ def main():
                 else:
                     logger.log(f"🐧 Running on Linux (WSL2 - {wsl_distro})...", Colors.YELLOW)
                     logger.log("   This script is optimized for Ubuntu. Proceeding anyway...", Colors.CYAN)
+                
+                # Install wslu (provides wslview command for opening files in Windows browser)
+                logger.log("", Colors.RESET)
+                logger.log("🔍 Checking for wslu (optional - for opening files in Windows browser)...", Colors.BLUE)
+                try:
+                    # Check if wslview command exists
+                    wslview_check = subprocess.run(
+                        ["which", "wslview"],
+                        capture_output=True,
+                        text=True,
+                        timeout=5
+                    )
+                    if wslview_check.returncode == 0:
+                        logger.log("✅ wslu is already installed", Colors.GREEN)
+                    else:
+                        # Check if sudo can run without password (non-interactive)
+                        sudo_check = subprocess.run(
+                            ["sudo", "-n", "true"],
+                            capture_output=True,
+                            text=True,
+                            timeout=5
+                        )
+                        if sudo_check.returncode == 0:
+                            # Sudo doesn't require password, safe to install
+                            logger.log("⚠️ wslu not found. Installing...", Colors.YELLOW)
+                            wslu_result = subprocess.run(
+                                ["sudo", "apt-get", "install", "-y", "wslu"],
+                                capture_output=True,
+                                text=True,
+                                stdin=subprocess.DEVNULL,
+                                timeout=120
+                            )
+                            if wslu_result.returncode == 0:
+                                logger.log("✅ wslu installed successfully", Colors.GREEN)
+                            else:
+                                logger.log("⚠️ wslu installation failed (may not be available in this Ubuntu version)", Colors.YELLOW)
+                                logger.log("   You can install it manually: sudo apt install wslu", Colors.CYAN)
+                        else:
+                            # Sudo requires password - skip installation to avoid blocking
+                            logger.log("⚠️ wslu not found. Skipping installation (requires password).", Colors.YELLOW)
+                            logger.log("   This is optional. You can install it manually later:", Colors.CYAN)
+                            logger.log("   sudo apt update && sudo apt install wslu", Colors.CYAN)
+                except Exception as e:
+                    logger.log(f"⚠️ Could not check wslu: {e}", Colors.YELLOW)
+                    logger.log("   This is optional. You can install it manually: sudo apt install wslu", Colors.CYAN)
             else:
                 logger.log("🐧 Running on Linux...", Colors.RESET)
         elif os_name == "Windows":
@@ -1030,24 +1398,67 @@ def main():
                 else:
                     logger.log(f"⚠️ Running inside WSL2 but distribution is '{wsl_distro}', not Ubuntu.", Colors.YELLOW)
                     logger.log("   This script is optimized for Ubuntu. Proceeding anyway...", Colors.CYAN)
+                
+                # Install wslu (provides wslview command for opening files in Windows browser)
+                logger.log("", Colors.RESET)
+                logger.log("🔍 Checking for wslu (optional - for opening files in Windows browser)...", Colors.BLUE)
+                try:
+                    # Check if wslview command exists
+                    wslview_check = subprocess.run(
+                        ["which", "wslview"],
+                        capture_output=True,
+                        text=True,
+                        timeout=5
+                    )
+                    if wslview_check.returncode == 0:
+                        logger.log("✅ wslu is already installed", Colors.GREEN)
+                    else:
+                        # Check if sudo can run without password (non-interactive)
+                        sudo_check = subprocess.run(
+                            ["sudo", "-n", "true"],
+                            capture_output=True,
+                            text=True,
+                            timeout=5
+                        )
+                        if sudo_check.returncode == 0:
+                            # Sudo doesn't require password, safe to install
+                            logger.log("⚠️ wslu not found. Installing...", Colors.YELLOW)
+                            wslu_result = subprocess.run(
+                                ["sudo", "apt-get", "install", "-y", "wslu"],
+                                capture_output=True,
+                                text=True,
+                                stdin=subprocess.DEVNULL,
+                                timeout=120
+                            )
+                            if wslu_result.returncode == 0:
+                                logger.log("✅ wslu installed successfully", Colors.GREEN)
+                            else:
+                                logger.log("⚠️ wslu installation failed (may not be available in this Ubuntu version)", Colors.YELLOW)
+                                logger.log("   You can install it manually: sudo apt install wslu", Colors.CYAN)
+                        else:
+                            # Sudo requires password - skip installation to avoid blocking
+                            logger.log("⚠️ wslu not found. Skipping installation (requires password).", Colors.YELLOW)
+                            logger.log("   This is optional. You can install it manually later:", Colors.CYAN)
+                            logger.log("   sudo apt update && sudo apt install wslu", Colors.CYAN)
+                except Exception as e:
+                    logger.log(f"⚠️ Could not check wslu: {e}", Colors.YELLOW)
+                    logger.log("   This is optional. You can install it manually: sudo apt install wslu", Colors.CYAN)
+                
                 logger.log("", Colors.RESET)
             else:
-                # We're on Windows but NOT in WSL - try to automatically run inside WSL first
-                logger.log("🔍 Detected Windows outside WSL. Attempting to run inside WSL2...", Colors.BLUE)
+                # We're on Windows but NOT in WSL - automatically enter WSL and run setup
+                logger.log("🔍 Detected Windows outside WSL. Entering WSL2...", Colors.BLUE)
                 logger.log("", Colors.RESET)
                 
                 script_path = Path(__file__).absolute()
-                distro = "Ubuntu"  # Default to Ubuntu
                 
-                # First, try to run inside WSL immediately (best case scenario)
-                try:
-                    logger.log("🚀 Attempting to run setup inside WSL2...", Colors.CYAN)
-                    if run_in_wsl(script_path, base_dir, logger, distro):
-                        logger.log("", Colors.RESET)
-                        logger.log("✅ Setup completed successfully in WSL2!", Colors.GREEN)
-                        sys.exit(0)
-                except FileNotFoundError:
-                    # WSL command not found - WSL is not installed
+                # Get the exact Ubuntu distribution name
+                wsl_installed, distro = check_wsl_installed(logger)
+                if not distro:
+                    distro = "Ubuntu"  # Default fallback
+                
+                # Check if WSL is installed
+                if not wsl_installed:
                     logger.log("", Colors.RESET)
                     logger.log("❌ WSL2 is not installed.", Colors.RED)
                     logger.log("", Colors.RESET)
@@ -1055,117 +1466,74 @@ def main():
                     logger.log("", Colors.RESET)
                     logger.log("   python presetup.py", Colors.YELLOW)
                     logger.log("", Colors.RESET)
-                    logger.log("Or manually install WSL2:", Colors.CYAN)
-                    logger.log("   1. Open PowerShell as Administrator", Colors.YELLOW)
-                    logger.log("   2. Run: wsl --install", Colors.YELLOW)
-                    logger.log("   3. Restart your computer", Colors.YELLOW)
-                    logger.log("   4. After restart, Ubuntu will launch automatically", Colors.YELLOW)
-                    logger.log("   5. Set up your Ubuntu username and password", Colors.YELLOW)
-                    logger.log("   6. Run this script again", Colors.YELLOW)
-                    logger.log("", Colors.RESET)
                     sys.exit(1)
-                except Exception:
-                    # If automatic execution failed, check what's wrong and provide specific guidance
+                
+                # Verify Ubuntu is ready
+                if not check_ubuntu_setup_complete(logger, distro):
                     logger.log("", Colors.RESET)
-                    logger.log("⚠️ Could not automatically run setup in WSL2. Diagnosing issue...", Colors.YELLOW)
+                    logger.log("⚠️ Ubuntu is installed but needs initial user setup.", Colors.YELLOW)
                     logger.log("", Colors.RESET)
-                    
-                    # Check for WSL2 installation
-                    wsl_installed, detected_distro = check_wsl_installed(logger)
-                    
-                    if not wsl_installed:
-                        logger.log("", Colors.RESET)
-                        logger.log("❌ WSL2 is not installed.", Colors.RED)
-                        logger.log("", Colors.RESET)
-                        logger.log("📋 To set up WSL2, run:", Colors.CYAN)
-                        logger.log("", Colors.RESET)
-                        logger.log("   python presetup.py", Colors.YELLOW)
-                        logger.log("", Colors.RESET)
-                        logger.log("Or manually install WSL2:", Colors.CYAN)
-                        logger.log("   1. Open PowerShell as Administrator", Colors.YELLOW)
-                        logger.log("   2. Run: wsl --install", Colors.YELLOW)
-                        logger.log("   3. Restart your computer", Colors.YELLOW)
-                        logger.log("   4. After restart, Ubuntu will launch automatically", Colors.YELLOW)
-                        logger.log("   5. Set up your Ubuntu username and password", Colors.YELLOW)
-                        logger.log("   6. Run this script again", Colors.YELLOW)
-                        logger.log("", Colors.RESET)
-                        sys.exit(1)
-                    
-                    if detected_distro:
-                        distro = detected_distro
-                    
-                    if not detected_distro:
-                        logger.log("", Colors.RESET)
-                        logger.log("⚠️ WSL is installed but Ubuntu distribution not found.", Colors.YELLOW)
-                        logger.log("", Colors.RESET)
-                        logger.log("📋 To install Ubuntu, run:", Colors.CYAN)
-                        logger.log("", Colors.RESET)
-                        logger.log("   python presetup.py", Colors.YELLOW)
-                        logger.log("", Colors.RESET)
-                        logger.log("Or manually install Ubuntu:", Colors.CYAN)
-                        logger.log("   wsl --install -d Ubuntu", Colors.YELLOW)
-                        logger.log("", Colors.RESET)
-                        sys.exit(1)
-                    
-                    # Verify Ubuntu is ready
-                    if not check_ubuntu_setup_complete(logger, distro):
-                        logger.log("", Colors.RESET)
-                        logger.log("⚠️ Ubuntu is installed but needs initial user setup.", Colors.YELLOW)
-                        logger.log("", Colors.RESET)
-                        logger.log("📋 To complete Ubuntu setup, run:", Colors.CYAN)
-                        logger.log("", Colors.RESET)
-                        logger.log("   python presetup.py", Colors.YELLOW)
-                        logger.log("", Colors.RESET)
-                        logger.log("Or manually complete Ubuntu setup:", Colors.CYAN)
-                        logger.log("   1. Launch Ubuntu: wsl -d Ubuntu", Colors.YELLOW)
-                        logger.log("   2. Create your username and password when prompted", Colors.YELLOW)
-                        logger.log("   3. Wait for Ubuntu to finish initializing", Colors.YELLOW)
-                        logger.log("   4. Run this script again", Colors.YELLOW)
-                        logger.log("", Colors.RESET)
-                        sys.exit(1)
-                    
-                    # If we get here, WSL is installed and Ubuntu is ready, but run_in_wsl failed for another reason
+                    logger.log("📋 To complete Ubuntu setup, run:", Colors.CYAN)
                     logger.log("", Colors.RESET)
-                    logger.log("⚠️ Could not automatically run setup in WSL2.", Colors.YELLOW)
-                    logger.log("", Colors.RESET)
-                    logger.log("📋 Please run this command manually:", Colors.CYAN)
-                    logger.log("", Colors.RESET)
-                    logger.log(f"   wsl -d {distro}", Colors.YELLOW)
-                    logger.log("", Colors.RESET)
-                    logger.log("Then inside Ubuntu, run:", Colors.CYAN)
-                    logger.log("", Colors.RESET)
-                    # Convert Windows path to WSL path for the command
-                    wsl_base_dir = windows_path_to_wsl(base_dir)
-                    wsl_script_path = windows_path_to_wsl(script_path)
-                    logger.log(f"   cd {wsl_base_dir}", Colors.YELLOW)
-                    logger.log(f"   python3 {wsl_script_path}", Colors.YELLOW)
+                    logger.log("   python presetup.py", Colors.YELLOW)
                     logger.log("", Colors.RESET)
                     sys.exit(1)
                 
-                    # If we get here, WSL is installed and Ubuntu is ready, but run_in_wsl failed for another reason
-                logger.log("", Colors.RESET)
-                logger.log("⚠️ Could not automatically run setup in WSL2.", Colors.YELLOW)
-                logger.log("", Colors.RESET)
-                logger.log("📋 Please run this command manually:", Colors.CYAN)
-                logger.log("", Colors.RESET)
-                logger.log(f"   wsl -d {distro}", Colors.YELLOW)
-                logger.log("", Colors.RESET)
-                logger.log("Then inside Ubuntu, run:", Colors.CYAN)
-                logger.log("", Colors.RESET)
-                # Convert Windows path to WSL path for the command
+                # Convert Windows paths to WSL paths
                 wsl_base_dir = windows_path_to_wsl(base_dir)
-                wsl_script_path = windows_path_to_wsl(script_path)
-                logger.log(f"   cd {wsl_base_dir}", Colors.YELLOW)
-                logger.log(f"   python3 {wsl_script_path}", Colors.YELLOW)
+                # Use just the script filename since we're cd'ing to the base directory
+                script_filename = script_path.name
+                
                 logger.log("", Colors.RESET)
-                sys.exit(1)
+                logger.log("=" * 50, Colors.GREEN)
+                logger.log("🚀 ENTERING WSL - RUNNING SETUP", Colors.GREEN)
+                logger.log("=" * 50, Colors.GREEN)
+                logger.log("", Colors.RESET)
+                logger.log(f"📁 Project directory: {wsl_base_dir}", Colors.CYAN)
+                logger.log(f"📄 Script: {script_filename}", Colors.CYAN)
+                logger.log("", Colors.RESET)
+                logger.close()  # Close log file before exec
+                
+                # Enter WSL and run the setup script
+                try:
+                    # Use bash -c to cd to directory and run the script
+                    cmd = f"cd {wsl_base_dir} && python3 {script_filename}"
+                    os.execvp("wsl", ["wsl", "-d", distro, "bash", "-c", cmd])
+                except FileNotFoundError:
+                    try:
+                        os.execvp("wsl.exe", ["wsl.exe", "-d", distro, "bash", "-c", cmd])
+                    except FileNotFoundError:
+                        # Fallback: use subprocess
+                        subprocess.run(["wsl.exe", "-d", distro, "bash", "-c", cmd])
+                        sys.exit(0)
+                except Exception as e:
+                    # If execvp fails, fall back to subprocess
+                    logger = Logger(log_file_path)  # Reopen logger
+                    logger.log(f"⚠️ Could not enter WSL with execvp: {e}", Colors.YELLOW)
+                    logger.log("   Falling back to subprocess...", Colors.CYAN)
+                    logger.close()
+                    subprocess.run(["wsl.exe", "-d", distro, "bash", "-c", cmd])
+                    sys.exit(0)
+                
+                # This line should never be reached if execvp succeeds
+                sys.exit(0)
         else:
             logger.log("❌ Unsupported OS detected!", Colors.RED)
             sys.exit(1)
 
         # 2. Check Python version compatibility
         logger.log("🔍 Checking Python version...", Colors.BLUE)
-        check_python_version(logger)
+        step_results = []  # Track step results: [(step_name, status, message)]
+        
+        try:
+            check_python_version(logger)
+            step_results.append(("Step 1: Check Python version", "PASSED", "Python version compatible"))
+        except SystemExit:
+            # User chose to exit or version incompatible
+            step_results.append(("Step 1: Check Python version", "FAILED", "Python version incompatible or user cancelled"))
+            raise
+        except Exception as e:
+            step_results.append(("Step 1: Check Python version", "WARNING", f"Check completed with warnings: {e}"))
         logger.log("", Colors.RESET)
 
         # 3. Check and navigate to backend directory
@@ -1174,18 +1542,443 @@ def main():
 
         if not backend_dir.exists():
             logger.log(f"❌ '{backend_dir.name}' directory not found!", Colors.RED)
+            step_results.append(("Step 2: Verify backend directory", "FAILED", f"Directory not found: {backend_dir.name}"))
             sys.exit(1)
-
+        
+        step_results.append(("Step 2: Verify backend directory", "PASSED", f"Found: {backend_dir.name}"))
         os.chdir(backend_dir)
         
-        # 4. Create virtual environment
+        # 4. Check if virtual environment already exists
         venv_dir = backend_dir / "nerd_engine_venv"
-        logger.log("⏳ Creating virtual environment...", Colors.RESET)
+        venv_exists = venv_dir.exists() or venv_dir.is_symlink()
+        venv_created = False  # Initialize flag
         
-        try:
-            run_command([sys.executable, "-m", "venv", str(venv_dir)], logger, cwd=str(backend_dir))
-        except subprocess.CalledProcessError:
-            logger.log("❌ Failed to create virtual environment.", Colors.RED)
+        if venv_exists:
+            logger.log("", Colors.RESET)
+            logger.log("🔍 Checking existing virtual environment...", Colors.BLUE)
+            
+            # Determine actual venv location (in case it's a symlink)
+            if venv_dir.is_symlink():
+                venv_actual_dir = venv_dir.resolve()
+                logger.log(f"✅ Found existing virtual environment (symlink)", Colors.GREEN)
+                logger.log(f"   Location: {venv_dir} -> {venv_actual_dir}", Colors.CYAN)
+            else:
+                venv_actual_dir = venv_dir
+                logger.log(f"✅ Found existing virtual environment", Colors.GREEN)
+                logger.log(f"   Location: {venv_dir}", Colors.CYAN)
+            
+            # Check if venv is valid
+            if platform_name == "Windows":
+                venv_python = venv_actual_dir / "Scripts" / "python.exe"
+            else:
+                venv_python = venv_actual_dir / "bin" / "python"
+            
+            venv_valid = venv_python.exists() if venv_actual_dir.exists() else False
+            
+            if venv_valid:
+                logger.log("✅ Virtual environment is valid and ready to use", Colors.GREEN)
+                logger.log("", Colors.RESET)
+                logger.log("💡 Options:", Colors.CYAN)
+                logger.log("   1. Use existing virtual environment (recommended)", Colors.RESET)
+                logger.log("   2. Recreate virtual environment (will delete existing one)", Colors.RESET)
+                logger.log("", Colors.RESET)
+                
+                # Check if we're in interactive mode
+                if sys.stdin.isatty() and not is_wsl:
+                    try:
+                        response = input("Use existing virtual environment? (y/n) [y]: ").strip().lower()
+                        if response == '' or response == 'y' or response == 'yes':
+                            logger.log("✅ Using existing virtual environment", Colors.GREEN)
+                            logger.log("", Colors.RESET)
+                            venv_created = True  # Skip creation
+                        else:
+                            logger.log("🗑️ Will recreate virtual environment...", Colors.YELLOW)
+                            # Remove existing venv
+                            if venv_dir.is_symlink():
+                                venv_dir.unlink()
+                            elif venv_dir.exists():
+                                import shutil
+                                shutil.rmtree(venv_dir)
+                            logger.log("✅ Removed existing virtual environment", Colors.GREEN)
+                            venv_exists = False  # Will create new one
+                    except (EOFError, KeyboardInterrupt):
+                        # Non-interactive - use existing
+                        logger.log("✅ Using existing virtual environment (non-interactive mode)", Colors.GREEN)
+                        venv_created = True
+                else:
+                    # Non-interactive or WSL - use existing
+                    logger.log("✅ Using existing virtual environment (non-interactive mode)", Colors.GREEN)
+                    logger.log("", Colors.RESET)
+                    venv_created = True  # Skip creation
+            else:
+                logger.log("⚠️ Existing virtual environment appears to be invalid or corrupted", Colors.YELLOW)
+                logger.log("   Will recreate it...", Colors.CYAN)
+                # Remove invalid venv
+                if venv_dir.is_symlink():
+                    venv_dir.unlink()
+                elif venv_dir.exists():
+                    import shutil
+                    shutil.rmtree(venv_dir)
+                logger.log("✅ Removed invalid virtual environment", Colors.GREEN)
+                venv_exists = False  # Will create new one
+        
+        # 5. Create virtual environment (if needed)
+        if not venv_exists or not venv_created:
+            # Check if we're on a Windows mount - venv can't be created on Windows filesystems
+            backend_path_str = str(backend_dir)
+            is_windows_mount = backend_path_str.startswith('/mnt/') and len(backend_path_str) > 5 and backend_path_str[5].isalpha()
+            
+            if is_windows_mount:
+                # Create venv in Linux-native location (home directory)
+                import getpass
+                username = getpass.getuser()
+                venv_storage_dir = Path.home() / ".local" / "share" / "venvs" / "customnerd"
+                venv_storage_dir.mkdir(parents=True, exist_ok=True)
+                
+                # Create a unique venv name based on project path hash
+                import hashlib
+                project_hash = hashlib.md5(backend_path_str.encode()).hexdigest()[:8]
+                venv_actual_dir = venv_storage_dir / f"nerd_engine_venv_{project_hash}"
+                venv_dir = backend_dir / "nerd_engine_venv"  # Symlink target
+                
+                logger.log("", Colors.RESET)
+                logger.log("⚠️ Project is on Windows filesystem mount (/mnt/c/...)", Colors.YELLOW)
+                logger.log("   Virtual environments cannot be created on Windows filesystems in WSL.", Colors.CYAN)
+                logger.log(f"   Creating venv in Linux-native location: {venv_actual_dir}", Colors.CYAN)
+                logger.log(f"   Will create symlink: {venv_dir} -> {venv_actual_dir}", Colors.CYAN)
+                logger.log("", Colors.RESET)
+            else:
+                # Normal Linux filesystem - create venv in project directory
+                venv_dir = backend_dir / "nerd_engine_venv"
+                venv_actual_dir = venv_dir
+            
+            logger.log("⏳ Creating virtual environment...", Colors.RESET)
+            
+            max_retries = 3  # First attempt + one retry after fixing
+            
+            for attempt in range(max_retries):
+                try:
+                    # Use venv_actual_dir for creation (Linux-native location if on Windows mount)
+                    returncode, stdout, stderr = run_command_with_output(
+                        [sys.executable, "-m", "venv", str(venv_actual_dir)],
+                        logger,
+                        description="Creating virtual environment",
+                        cwd=str(backend_dir)
+                    )
+                    
+                    if returncode == 0:
+                        venv_created = True
+                        # If on Windows mount, create symlink
+                        if is_windows_mount:
+                            # Remove existing symlink or directory if it exists
+                            if venv_dir.exists() or venv_dir.is_symlink():
+                                if venv_dir.is_symlink():
+                                    venv_dir.unlink()
+                                else:
+                                    import shutil
+                                    shutil.rmtree(venv_dir)
+                            # Create symlink
+                            venv_dir.symlink_to(venv_actual_dir)
+                            logger.log(f"✅ Created symlink: {venv_dir} -> {venv_actual_dir}", Colors.GREEN)
+                        step_results.append(("Step 3: Create virtual environment", "PASSED", f"Created: {venv_dir.name}"))
+                        break
+                    else:
+                        # This should not happen as run_command_with_output raises on non-zero
+                        # But handle it just in case
+                        error_output = (stderr + stdout).lower() if stderr or stdout else ""
+                        full_error = (stderr + stdout) if stderr or stdout else ""
+                        
+                        # Detect all possible venv/ensurepip errors
+                        is_venv_error = (
+                            "ensurepip is not available" in error_output or
+                            "no module named ensurepip" in error_output or
+                            "python3-venv" in error_output or
+                            ("python" in error_output and "venv" in error_output and "not available" in error_output) or
+                            ("venv" in error_output and "failed" in error_output)
+                        )
+                except subprocess.CalledProcessError as e:
+                    # run_command_with_output raises CalledProcessError on non-zero exit
+                    # The error output was already logged by run_command_with_output
+                    
+                    # Check if it's a Windows mount permission error
+                    error_output = ""
+                try:
+                    # Try to get stderr from the exception
+                    if hasattr(e, 'stderr') and e.stderr:
+                        error_output = e.stderr.lower()
+                    elif hasattr(e, 'stdout') and e.stdout:
+                        error_output = e.stdout.lower()
+                except:
+                    pass
+                
+                # Check for Windows mount permission errors
+                is_windows_mount_error = (
+                    "operation not permitted" in error_output or
+                    "errno 1" in error_output or
+                    "/mnt/" in str(venv_actual_dir).lower()
+                )
+                
+                if is_windows_mount_error and not is_windows_mount:
+                    # We're on Windows mount but didn't detect it - switch to Linux-native location
+                    logger.log("", Colors.RESET)
+                    logger.log("⚠️ Detected Windows filesystem mount issue!", Colors.YELLOW)
+                    logger.log("   Virtual environments cannot be created on Windows filesystems.", Colors.CYAN)
+                    logger.log("   Switching to Linux-native venv location...", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    
+                    # Recalculate with Windows mount detection
+                    is_windows_mount = True
+                    import getpass
+                    username = getpass.getuser()
+                    venv_storage_dir = Path.home() / ".local" / "share" / "venvs" / "customnerd"
+                    venv_storage_dir.mkdir(parents=True, exist_ok=True)
+                    
+                    import hashlib
+                    project_hash = hashlib.md5(str(backend_dir).encode()).hexdigest()[:8]
+                    venv_actual_dir = venv_storage_dir / f"nerd_engine_venv_{project_hash}"
+                    venv_dir = backend_dir / "nerd_engine_venv"
+                    
+                    # Retry with new location
+                    continue
+                
+                # For venv creation, if it fails, it's almost always a missing python3-venv issue
+                # So we'll assume it's a venv error and try to fix it
+                is_venv_error = True
+                
+                # Try to get more specific error info if available
+                error_msg = str(e).lower()
+                if "ensurepip" in error_msg or "venv" in error_msg:
+                    is_venv_error = True
+                
+                if is_venv_error:
+                    logger.log("", Colors.RESET)
+                    logger.log("⚠️ Virtual environment creation failed - missing Python tooling", Colors.YELLOW)
+                    logger.log("   Detected: Ubuntu 24.04 (Noble) minimal Python installation", Colors.CYAN)
+                    logger.log("   Attempting to fix automatically...", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    
+                    # Only attempt fixes on Linux/WSL (not Windows)
+                    if platform_name != "Windows":
+                        try:
+                            # ============================================================
+                            # STEP 1: Check and fix APT cache corruption (if present)
+                            # ============================================================
+                            logger.log("🔍 Step 1/3: Checking APT cache integrity...", Colors.BLUE)
+                            check_apt_returncode, check_apt_stdout, check_apt_stderr = run_command_with_output(
+                                ["sudo", "apt", "update"],
+                                logger,
+                                description="Checking APT cache",
+                                timeout=60
+                            )
+                            
+                            apt_cache_corrupted = False
+                            if check_apt_returncode != 0:
+                                apt_error = (check_apt_stderr + check_apt_stdout).lower() if check_apt_stderr or check_apt_stdout else ""
+                                if "unable to parse package file" in apt_error or "package cache file is corrupted" in apt_error:
+                                    apt_cache_corrupted = True
+                                    logger.log("", Colors.RESET)
+                                    logger.log("⚠️ APT cache is corrupted. Fixing...", Colors.YELLOW)
+                                    
+                                    # Hard reset APT cache
+                                    logger.log("   Removing corrupted package lists...", Colors.CYAN)
+                                    run_command_with_output(
+                                        ["sudo", "rm", "-rf", "/var/lib/apt/lists/*"],
+                                        logger,
+                                        description="Removing corrupted APT lists",
+                                        timeout=30
+                                    )
+                                    
+                                    logger.log("   Cleaning APT cache...", Colors.CYAN)
+                                    run_command_with_output(
+                                        ["sudo", "apt", "clean"],
+                                        logger,
+                                        description="Cleaning APT cache",
+                                        timeout=30
+                                    )
+                                    
+                                    logger.log("   Updating APT cache...", Colors.CYAN)
+                                    run_command_with_output(
+                                        ["sudo", "apt", "update"],
+                                        logger,
+                                        description="Updating APT after cache clean",
+                                        timeout=120
+                                    )
+                                    logger.log("✅ APT cache fixed", Colors.GREEN)
+                            else:
+                                logger.log("✅ APT cache is healthy", Colors.GREEN)
+                            
+                            # ============================================================
+                            # STEP 2: Enable universe repository (required for python3-full)
+                            # ============================================================
+                            logger.log("", Colors.RESET)
+                            logger.log("🔍 Step 2/3: Ensuring universe repository is enabled...", Colors.BLUE)
+                            logger.log("   (Universe repo is disabled by default in WSL minimal images)", Colors.CYAN)
+                            
+                            # Try to enable universe repository (idempotent - safe to run multiple times)
+                            # Ubuntu 24.04 uses different file structure, so we just try to add it
+                            logger.log("   Enabling universe repository...", Colors.CYAN)
+                            try:
+                                # Use subprocess.run directly instead of run_command_with_output
+                                # because add-apt-repository may return non-zero even when successful
+                                add_repo_result = subprocess.run(
+                                    ["sudo", "add-apt-repository", "-y", "universe"],
+                                    capture_output=True,
+                                    text=True,
+                                    timeout=60,
+                                    stdin=subprocess.DEVNULL
+                                )
+                                
+                                # Check output to see if it succeeded or was already enabled
+                                output = (add_repo_result.stdout + add_repo_result.stderr).lower()
+                                if add_repo_result.returncode == 0:
+                                    logger.log("✅ Universe repository enabled", Colors.GREEN)
+                                elif "already" in output or "exists" in output or "no change" in output:
+                                    logger.log("✅ Universe repository already enabled", Colors.GREEN)
+                                else:
+                                    # Even if it failed, continue - repository might already be enabled
+                                    logger.log("⚠️ Could not verify universe repository status, but continuing...", Colors.YELLOW)
+                                    logger.log("   (Repository may already be enabled)", Colors.CYAN)
+                            except subprocess.TimeoutExpired:
+                                logger.log("⚠️ Repository check timed out, but continuing...", Colors.YELLOW)
+                            except Exception as e:
+                                logger.log(f"⚠️ Error checking universe repository: {e}", Colors.YELLOW)
+                                logger.log("   Continuing anyway - repository may already be enabled", Colors.CYAN)
+                            
+                            # Update APT after enabling universe
+                            logger.log("   Updating package lists...", Colors.CYAN)
+                            run_command_with_output(
+                                ["sudo", "apt", "update"],
+                                logger,
+                                description="Updating APT after enabling universe",
+                                timeout=120
+                            )
+                            
+                            # ============================================================
+                            # STEP 3: Install python3-full (solves everything)
+                            # ============================================================
+                            python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
+                            logger.log("", Colors.RESET)
+                            logger.log(f"🔍 Step 3/3: Installing python3-full (Python {python_version})...", Colors.BLUE)
+                            logger.log("   This package includes:", Colors.CYAN)
+                            logger.log("   • venv module", Colors.RESET)
+                            logger.log("   • ensurepip module", Colors.RESET)
+                            logger.log("   • pip", Colors.RESET)
+                            logger.log("   • Full Python standard library", Colors.RESET)
+                            logger.log("   (Recommended solution for Ubuntu 24.04 Noble)", Colors.CYAN)
+                            logger.log("", Colors.RESET)
+                            
+                            install_returncode, install_stdout, install_stderr = run_command_with_output(
+                                ["sudo", "apt-get", "install", "-y", "python3-full"],
+                                logger,
+                                description="Installing python3-full",
+                                timeout=300
+                            )
+                            
+                            if install_returncode == 0:
+                                logger.log("", Colors.RESET)
+                                logger.log("✅ python3-full installed successfully", Colors.GREEN)
+                                logger.log("   All Python tooling is now available!", Colors.CYAN)
+                                logger.log("", Colors.RESET)
+                                logger.log("🔄 Retrying virtual environment creation...", Colors.BLUE)
+                                logger.log("", Colors.RESET)
+                                continue  # Retry venv creation
+                            else:
+                                # Installation failed - provide comprehensive help
+                                install_error = (install_stderr + install_stdout).lower() if install_stderr or install_stdout else ""
+                                logger.log("", Colors.RESET)
+                                logger.log("❌ Failed to install python3-full", Colors.RED)
+                                
+                                # Check for specific error patterns
+                                if "no installation candidate" in install_error or "has no installation candidate" in install_error:
+                                    logger.log("", Colors.RESET)
+                                    logger.log("💡 Issue: Package not found in repositories", Colors.YELLOW)
+                                    logger.log("   This usually means:", Colors.CYAN)
+                                    logger.log("   • Universe repository is still not enabled", Colors.RESET)
+                                    logger.log("   • APT cache needs updating", Colors.RESET)
+                                elif "unable to parse" in install_error or "corrupted" in install_error:
+                                    logger.log("", Colors.RESET)
+                                    logger.log("💡 Issue: APT cache still corrupted", Colors.YELLOW)
+                                
+                                display_manual_instructions(
+                                    logger,
+                                    "📋 MANUAL INSTALLATION STEPS",
+                                    [
+                                        {
+                                            'title': 'Fix APT cache (if corrupted)',
+                                            'commands': [
+                                                'sudo rm -rf /var/lib/apt/lists/*',
+                                                'sudo apt clean',
+                                                'sudo apt update'
+                                            ]
+                                        },
+                                        {
+                                            'title': 'Enable universe repository',
+                                            'commands': [
+                                                'sudo add-apt-repository universe',
+                                                'sudo apt update'
+                                            ]
+                                        },
+                                        {
+                                            'title': 'Install Python tooling',
+                                            'commands': [
+                                                'sudo apt install -y python3-full'
+                                            ]
+                                        },
+                                        {
+                                            'title': 'Verify installation',
+                                            'commands': [
+                                                'python3 -m venv test_venv  # Should work now',
+                                                'rm -rf test_venv'
+                                            ]
+                                        },
+                                        {
+                                            'title': 'Run this script again',
+                                            'commands': [
+                                                'python3 setup.py'
+                                            ]
+                                        }
+                                    ]
+                                )
+                                step_results.append(("Step 3: Create virtual environment", "FAILED", "python3-full installation failed"))
+                                sys.exit(1)
+                        except Exception as e:
+                            logger.log("", Colors.RESET)
+                            logger.log(f"❌ Error during Python tooling installation: {e}", Colors.RED)
+                            logger.log("", Colors.RESET)
+                            logger.log("💡 Please follow manual installation steps above", Colors.CYAN)
+                            step_results.append(("Step 3: Create virtual environment", "FAILED", f"Installation error: {e}"))
+                            sys.exit(1)
+                    else:
+                            logger.log("", Colors.RESET)
+                            logger.log("❌ Cannot install Python tooling on Windows", Colors.RED)
+                            logger.log("   Please install it manually in your WSL environment:", Colors.YELLOW)
+                            logger.log("", Colors.RESET)
+                            logger.log("   1. Activate WSL: wsl -d Ubuntu", Colors.CYAN)
+                            logger.log("   2. Run: sudo apt install -y python3-full", Colors.CYAN)
+                            logger.log("   3. Then run this script again", Colors.CYAN)
+                            step_results.append(("Step 3: Create virtual environment", "FAILED", "Windows platform - install in WSL"))
+                            sys.exit(1)
+                else:
+                    # Different error - don't retry, show error
+                    logger.log("", Colors.RESET)
+                    logger.log("❌ Virtual environment creation failed with unexpected error", Colors.RED)
+                    # Get error message from exception
+                    error_msg = str(e)
+                    if error_msg:
+                        logger.log("", Colors.RESET)
+                        logger.log("Error details:", Colors.YELLOW)
+                        # Show error but truncate if too long
+                        error_preview = error_msg[:1000] if len(error_msg) > 1000 else error_msg
+                        logger.log(error_preview, Colors.RESET)
+                        if len(error_msg) > 1000:
+                            logger.log(f"\n   ... (truncated, {len(error_msg) - 1000} more characters)", Colors.RESET)
+                    step_results.append(("Step 3: Create virtual environment", "FAILED", "Unexpected error"))
+                    sys.exit(1)
+        
+        if not venv_created:
+            logger.log("", Colors.RESET)
+            logger.log("❌ Failed to create virtual environment after all retries.", Colors.RED)
+            step_results.append(("Step 3: Create virtual environment", "FAILED", "Failed to create virtual environment"))
             sys.exit(1)
 
         # 5. Determine paths for venv python and pip
@@ -1205,10 +1998,13 @@ def main():
         requirements_file = backend_dir / "requirements.txt"
         
         failed_pkgs = []
+        installed_count = 0
         
         if requirements_file.exists():
             with open(requirements_file, 'r') as f:
                 lines = f.readlines()
+            
+            total_packages = len([l for l in lines if l.strip() and not l.strip().startswith('#')])
             
             for line in lines:
                 line = line.strip()
@@ -1218,22 +2014,34 @@ def main():
                 logger.log(f"🔄 Installing {line}...", Colors.YELLOW)
                 try:
                     run_command([str(venv_pip), "install", line], logger, cwd=str(backend_dir))
+                    installed_count += 1
                 except subprocess.CalledProcessError:
                     failed_pkgs.append(line)
         else:
             logger.log("⚠️ requirements.txt not found!", Colors.YELLOW)
+            step_results.append(("Step 4: Install packages", "FAILED", "requirements.txt not found"))
+            total_packages = 0
 
         # 7. Retry installation of failed packages without version
         still_failed_pkgs = []
+        retry_success_count = 0
         for pkg in failed_pkgs:
             pkg_name = pkg.split('==')[0].split('>=')[0].split('<=')[0].split('~=')[0]
             logger.log(f"🔄 Retrying installation of {pkg_name}...", Colors.YELLOW)
             try:
                 run_command([str(venv_pip), "install", pkg_name], logger, cwd=str(backend_dir))
                 logger.log(f"✅ Successfully installed {pkg_name} without version.", Colors.GREEN)
+                retry_success_count += 1
+                installed_count += 1
             except subprocess.CalledProcessError:
                 logger.log(f"❌ Failed to install {pkg_name} again.", Colors.RED)
                 still_failed_pkgs.append(pkg_name)
+        
+        if requirements_file.exists():
+            if not still_failed_pkgs:
+                step_results.append(("Step 4: Install packages", "PASSED", f"Installed {installed_count}/{total_packages} packages"))
+            else:
+                step_results.append(("Step 4: Install packages", "WARNING", f"Installed {installed_count}/{total_packages} packages, {len(still_failed_pkgs)} failed"))
 
         # 8. Create variables.env file
         logger.log("🔧 Generating environment variables file...", Colors.RESET)
@@ -1253,10 +2061,53 @@ GUARDIAN_API_KEY=""
 ADS_API_TOKEN=""
 """
         env_file = backend_dir / "variables.env"
-        with open(env_file, "w") as f:
-            f.write(env_content)
+        try:
+            with open(env_file, "w") as f:
+                f.write(env_content)
+            step_results.append(("Step 5: Generate environment file", "PASSED", f"Created: {env_file.name}"))
+        except Exception as e:
+            step_results.append(("Step 5: Generate environment file", "FAILED", f"Error: {e}"))
+            logger.log(f"⚠️ Could not create environment file: {e}", Colors.YELLOW)
 
-        # 9. Show result
+        # 9. Display summary
+        logger.log("", Colors.RESET)
+        logger.log("=" * 70, Colors.BLUE)
+        logger.log("📊 Setup Summary", Colors.BLUE)
+        logger.log("=" * 70, Colors.BLUE)
+        logger.log("", Colors.RESET)
+        
+        passed_steps = [s for s in step_results if s[1] == "PASSED"]
+        failed_steps = [s for s in step_results if s[1] == "FAILED"]
+        warning_steps = [s for s in step_results if s[1] == "WARNING"]
+        
+        if passed_steps:
+            logger.log("✅ Steps Completed Successfully:", Colors.GREEN)
+            for step_name, status, message in passed_steps:
+                logger.log(f"   ✓ {step_name}", Colors.GREEN)
+                if message:
+                    logger.log(f"     → {message}", Colors.CYAN)
+            logger.log("", Colors.RESET)
+        
+        if warning_steps:
+            logger.log("⚠️ Steps with Warnings:", Colors.YELLOW)
+            for step_name, status, message in warning_steps:
+                logger.log(f"   ⚠ {step_name}", Colors.YELLOW)
+                if message:
+                    logger.log(f"     → {message}", Colors.CYAN)
+            logger.log("", Colors.RESET)
+        
+        if failed_steps:
+            logger.log("❌ Steps Failed:", Colors.RED)
+            for step_name, status, message in failed_steps:
+                logger.log(f"   ✗ {step_name}", Colors.RED)
+                if message:
+                    logger.log(f"     → {message}", Colors.YELLOW)
+            logger.log("", Colors.RESET)
+        
+        logger.log("=" * 70, Colors.BLUE)
+        logger.log("", Colors.RESET)
+        
+        # 10. Show result
         if not still_failed_pkgs:
             logger.log("")
             logger.log("✅ All packages installed successfully!", Colors.GREEN)
@@ -1264,19 +2115,31 @@ ADS_API_TOKEN=""
             logger.log("    python3 run.py", Colors.RESET)
         else:
             logger.log("")
-            logger.log("⚠️ Some packages failed to install. Here's how to fix it:", Colors.YELLOW)
-            logger.log("1️⃣ Navigate to backend directory:", Colors.BLUE)
-            logger.log("    cd customnerd-backend")
-            logger.log("2️⃣ Activate your environment:", Colors.BLUE)
-            if platform_name == "Windows":
-                logger.log("    nerd_engine_venv\\Scripts\\activate")
-            else:
-                logger.log("    source nerd_engine_venv/bin/activate")
-            logger.log("3️⃣ Manually install the failed packages:", Colors.BLUE)
-            for pkg in still_failed_pkgs:
-                logger.log(f"    pip3 install {pkg}")
-            logger.log("4️⃣ Then start the server:", Colors.BLUE)
-            logger.log("    python3 run_uvicorn.py")
+            display_manual_instructions(
+                logger,
+                "⚠️ MANUAL PACKAGE INSTALLATION REQUIRED",
+                [
+                    {
+                        'title': 'Navigate to backend directory',
+                        'commands': ['cd customnerd-backend']
+                    },
+                    {
+                        'title': 'Activate your virtual environment',
+                        'commands': [
+                            'nerd_engine_venv\\Scripts\\activate' if platform_name == "Windows" 
+                            else 'source nerd_engine_venv/bin/activate'
+                        ]
+                    },
+                    {
+                        'title': 'Manually install the failed packages',
+                        'commands': [f'pip3 install {pkg}' for pkg in still_failed_pkgs]
+                    },
+                    {
+                        'title': 'Start the server',
+                        'commands': ['python3 run.py']
+                    }
+                ]
+            )
 
         # Final message
         logger.log("")

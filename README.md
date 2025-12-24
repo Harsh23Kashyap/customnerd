@@ -20,7 +20,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine that co
   1) `python3 setup.py`
   2) `python3 run.py`
   - **Windows:**
-    1) `python presetup.py` (sets up WSL2/Ubuntu)
+    1) Open PowerShell as Administrator → `python presetup.py` (sets up WSL2/Ubuntu)
     2) `python setup.py` (runs inside WSL2)
     3) `python run.py` (runs inside WSL2)
   - Then: Open the Configuration page → add API keys → save.
@@ -189,9 +189,9 @@ The tool is designed to provide reliable and up-to-date information for individu
 
 ### **1️⃣ Install Python (if you don't have it)**
 
-Download Python 3.11+ here:
+Download Python 3.11.9 here:
 
-👉 [https://www.python.org/downloads/](https://www.python.org/downloads/)
+👉 [https://www.python.org/downloads/release/python-3119/](https://www.python.org/downloads/release/python-3119/)
 
 * **Windows:** during install, tick **"Add to PATH"**
 
@@ -206,8 +206,10 @@ Download Python 3.11+ here:
 Open Terminal and run:
 
 ```bash
-python3 setup.py
+sudo python3 setup.py
 ```
+
+⚠️ **IMPORTANT:** Run with `sudo` as the setup script needs to install system packages. You will be prompted for your password.
 
 This creates the virtual environment and installs everything.
 
@@ -215,22 +217,48 @@ This creates the virtual environment and installs everything.
 
 **IMPORTANT:** Windows users need to set up WSL2 first!
 
-1. **First, set up WSL2 and Ubuntu:**
-   ```bash
+**⚠️ Administrator Privileges Required:**
+
+Before running the setup, you **must** run PowerShell as Administrator:
+
+1. **Open PowerShell as Administrator:**
+   - Press `Windows Key + X`
+   - Select **"Windows PowerShell (Admin)"** or **"Terminal (Admin)"**
+   - Or right-click on PowerShell/Command Prompt and select **"Run as Administrator"**
+
+2. **Navigate to the project directory:**
+   ```powershell
+   cd path\to\customnerd
+   ```
+
+3. **First, set up WSL2 and Ubuntu:**
+   ```powershell
    python presetup.py
    ```
    This script will:
    - Install WSL2 and Ubuntu (if not already installed)
    - Guide you through Ubuntu initial setup
    - Verify everything is ready
+   
+   **Note:** If you get timeout or "access denied" errors, make sure you're running PowerShell as Administrator.
 
-2. **Then, run the main setup:**
-   ```bash
-   python setup.py
+4. **Then, run the main setup:**
+   
+   **Option A: Run from PowerShell (recommended):**
+   ```powershell
+   python3 setup.py
    ```
-   This will automatically run inside WSL2 and create the virtual environment.
+   ⚠️ **IMPORTANT:** This will automatically run inside WSL2. When prompted, enter your Ubuntu password for sudo operations. The script requires sudo to install system packages.
+   
+   **Option B: Run manually inside WSL:**
+   ```bash
+   wsl -d Ubuntu
+   cd /mnt/c/path/to/customnerd  # Adjust path to your project
+   sudo python3 setup.py
+   ```
+   ⚠️ **IMPORTANT:** You must run `setup.py` with `sudo` as it needs to install system packages. You will be prompted for your Ubuntu password.
 
-**Note:** The `setup.py` script will automatically detect WSL2 and run inside it. You don't need to manually enter WSL.
+**Note:** The `setup.py` script will automatically detect WSL2 and run inside it. You don't need to manually enter WSL if using Option A.
 
 ---
 
@@ -242,7 +270,9 @@ python run.py
 
 This launches the server and opens the website.
 
-**Note for Windows:** The `run.py` script will also automatically run inside WSL2.
+**Note for Windows:** 
+- The `run.py` script will also automatically run inside WSL2.
+- You can run this from a regular PowerShell window (Administrator privileges not required for running the server).
 
 ---
 

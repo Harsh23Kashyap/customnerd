@@ -70,6 +70,87 @@ class Colors:
         else:
             print(f"{color}{text}{Colors.RESET}")
 
+def open_browser_cross_platform(url_or_path, logger):
+    """
+    Open browser/URL cross-platform, handling WSL correctly.
+    
+    Rules:
+    - WSL → Convert WSL path to Windows path, then open in browser
+    - Windows native → cmd.exe start (handles both URLs and file paths)
+    - macOS/Linux → webbrowser module
+    
+    Args:
+        url_or_path: URL (http://...) or file path (file://... or absolute path)
+        logger: Logger instance for output
+    """
+    is_wsl_env = bool(os.environ.get("WSL_DISTRO_NAME"))
+    system = platform.system()
+    # Only consider it WSL if we're on Linux platform AND have WSL_DISTRO_NAME
+    # This prevents false detection on Windows native
+    is_wsl = (system == "Linux") and is_wsl_env
+
+    try:
+        if is_wsl:
+            # WSL: Convert file:// URL or WSL path to Windows path, then open in browser
+            if url_or_path.startswith("file://"):
+                # Extract path from file:// URL
+                # file:///mnt/c/Users/... -> /mnt/c/Users/...
+                path = url_or_path.replace("file://", "")
+            else:
+                path = url_or_path
+            
+            # Convert WSL path (/mnt/c/Users/...) to Windows path (C:\Users\...)
+            if path.startswith("/mnt/"):
+                # /mnt/c/Users/... -> C:\Users\...
+                path_parts = [p for p in path.split("/") if p]  # Remove empty strings from split
+                if len(path_parts) >= 2 and path_parts[0] == "mnt":
+                    drive_letter = path_parts[1].upper()  # 'c' -> 'C'
+                    windows_path = f"{drive_letter}:\\" + "\\".join(path_parts[2:])
+                    # Use Windows start command to open HTML file in default browser
+                    # The empty string after "start" tells Windows to use default handler
+                    subprocess.Popen(["cmd.exe", "/c", "start", "", windows_path])
+                    logger.log(f"✅ Opened index.html in browser: {windows_path}", Colors.GREEN)
+                else:
+                    logger.log(f"⚠️ Could not convert WSL path: {path}", Colors.YELLOW)
+            elif path.startswith("http://") or path.startswith("https://"):
+                # URL - use cmd.exe start to open in default browser
+                subprocess.Popen(["cmd.exe", "/c", "start", "", path])
+                logger.log(f"✅ Opened URL in browser: {path}", Colors.GREEN)
+            else:
+                # Assume it's already a Windows path or URL
+                subprocess.Popen(["cmd.exe", "/c", "start", "", path])
+                logger.log(f"✅ Opened in browser: {path}", Colors.GREEN)
+
+        elif system == "Windows":
+            # Windows native (not WSL)
+            # Handle both file paths and URLs
+            if url_or_path.startswith("file://"):
+                # Convert file:// URL to Windows path
+                # file:///C:/path/to/file.html -> C:\path\to\file.html
+                path_str = url_or_path.replace("file:///", "").replace("/", "\\")
+                # Remove leading slash if present (file:///C: -> C:)
+                if path_str.startswith("\\"):
+                    path_str = path_str[1:]
+                subprocess.Popen(["cmd.exe", "/c", "start", "", path_str])
+                logger.log(f"✅ Opened: {path_str}", Colors.GREEN)
+            elif os.path.exists(url_or_path) or "\\" in url_or_path or (len(url_or_path) > 1 and url_or_path[1] == ":"):
+                # It's a file path (absolute Windows path like C:\path\to\file.html)
+                subprocess.Popen(["cmd.exe", "/c", "start", "", url_or_path])
+                logger.log(f"✅ Opened: {url_or_path}", Colors.GREEN)
+            else:
+                # Regular URL (http://...)
+                subprocess.Popen(["cmd.exe", "/c", "start", "", url_or_path])
+                logger.log(f"✅ Opened: {url_or_path}", Colors.GREEN)
+
+        else:
+            # macOS / Linux native
+            webbrowser.open(url_or_path)
+            logger.log(f"✅ Opened: {url_or_path}", Colors.GREEN)
+
+    except Exception as e:
+        logger.log(f"⚠️ Failed to open browser automatically: {e}", Colors.YELLOW)
+        logger.log(f"   Please open manually: {url_or_path}", Colors.CYAN)
+
 
 def strip_ansi(text):
     ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
@@ -95,9 +176,27 @@ class RunLogger:
         self.log_file = open(log_file_path, "w", encoding="utf-8")
         self.log_file.write(f"Run Log - Started at {datetime.datetime.now()}\n")
         self.log_file.write("=" * 50 + "\n")
+        
+        # Enable ANSI colors on Windows 10+ if available
+        if platform.system() == "Windows":
+            try:
+                import ctypes
+                kernel32 = ctypes.windll.kernel32
+                # Enable ANSI escape sequence processing
+                kernel32.SetConsoleMode(kernel32.GetStdHandle(-11), 7)
+            except:
+                pass  # If it fails, colors won't work but script will continue
 
     def log(self, text, color=None, end="\n"):
-        Colors.print(text, color)
+        # Print to console
+        # If text already contains color codes, use them directly
+        # Otherwise, apply the color parameter
+        if color and Colors.CYAN not in text and Colors.YELLOW not in text and Colors.RED not in text and Colors.GREEN not in text:
+            Colors.print(text, color)
+        else:
+            Colors.print(text)
+        
+        # Write to file (always strip ANSI codes for file)
         clean_text = strip_ansi(text)
         if end == "\n":
             timestamp = datetime.datetime.now().strftime("[%H:%M:%S] ")
@@ -169,14 +268,43 @@ def run_health_checks(backend_dir, venv_python, logger):
             # Determine pip command - prefer python -m pip for better compatibility
             install_cmd = [str(venv_python), "-m", "pip", "install", "uvicorn"]
             
-            logger.log(f"   Running: {' '.join(install_cmd)}", Colors.CYAN)
+            # Show command with visual separator
+            cmd_str = " ".join(install_cmd)
+            logger.log("", Colors.RESET)
+            logger.log("   " + "─" * 70, Colors.CYAN)
+            logger.log(f"   {Colors.CYAN}┌─ [Internal Check] ────────────────────────────────────────────────┐{Colors.RESET}", Colors.RESET)
+            logger.log(f"   {Colors.CYAN}│{Colors.RESET} Running: {cmd_str}", Colors.RESET)
+            logger.log(f"   {Colors.CYAN}└──────────────────────────────────────────────────────────────────┘{Colors.RESET}", Colors.RESET)
+            logger.log("", Colors.RESET)
+            
             result = subprocess.run(
                 install_cmd,
-                capture_output=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
                 timeout=120,
                 cwd=str(backend_dir)
             )
+            
+            # Display output
+            if result.stdout:
+                for line in result.stdout.split('\n'):
+                    if line.strip():
+                        logger.log(f"   {Colors.CYAN}│{Colors.RESET} {line.rstrip()}", Colors.RESET)
+            
+            if result.stderr:
+                for line in result.stderr.split('\n'):
+                    if line.strip():
+                        logger.log(f"   {Colors.CYAN}│{Colors.RESET} {Colors.YELLOW}{line.rstrip()}{Colors.RESET}", Colors.RESET)
+            
+            # Close box
+            status_color = Colors.GREEN if result.returncode == 0 else Colors.RED
+            status_icon = "✓" if result.returncode == 0 else "✗"
+            logger.log("", Colors.RESET)
+            logger.log(f"   {Colors.CYAN}┌─ [Internal Check] Result ─────────────────────────────────────────┐{Colors.RESET}", Colors.RESET)
+            logger.log(f"   {Colors.CYAN}│{Colors.RESET} {status_icon} Exit code: {status_color}{result.returncode}{Colors.RESET}", Colors.RESET)
+            logger.log(f"   {Colors.CYAN}└──────────────────────────────────────────────────────────────────┘{Colors.RESET}", Colors.RESET)
+            logger.log("", Colors.RESET)
             
             if result.returncode == 0:
                 logger.log("✅ Uvicorn installed successfully", Colors.GREEN)
@@ -310,27 +438,42 @@ def main():
                         
                     # Convert Windows paths to WSL paths
                     wsl_base_dir = windows_path_to_wsl(base_dir)
-                    wsl_script_path = windows_path_to_wsl(script_path)
+                    # Use just the script filename since we're cd'ing to the base directory
+                    script_filename = script_path.name
                     
                     logger.log("", Colors.RESET)
-                    logger.log("✅ WSL2 and Ubuntu are ready. Running server inside WSL2...", Colors.GREEN)
+                    logger.log("=" * 50, Colors.GREEN)
+                    logger.log("🚀 ENTERING WSL - RUNNING SERVER", Colors.GREEN)
+                    logger.log("=" * 50, Colors.GREEN)
                     logger.log("", Colors.RESET)
+                    logger.log(f"📁 Project directory: {wsl_base_dir}", Colors.CYAN)
+                    logger.log(f"📄 Script: {script_filename}", Colors.CYAN)
+                    logger.log("", Colors.RESET)
+                    logger.close()  # Close log file before exec
                     
-                    # Run inside WSL2
-                    cmd = [
-                        "wsl", "-d", distro,
-                        "bash", "-c",
-                        f"cd {wsl_base_dir} && python3 {wsl_script_path}"
-                    ]
+                    # Enter WSL and run the script
+                    try:
+                        # Use bash -c to cd to directory and run the script
+                        cmd = f"cd {wsl_base_dir} && python3 {script_filename}"
+                        os.execvp("wsl", ["wsl", "-d", distro, "bash", "-c", cmd])
+                    except FileNotFoundError:
+                        try:
+                            os.execvp("wsl.exe", ["wsl.exe", "-d", distro, "bash", "-c", cmd])
+                        except FileNotFoundError:
+                            # Fallback: use subprocess
+                            subprocess.run(["wsl.exe", "-d", distro, "bash", "-c", cmd])
+                            sys.exit(0)
+                    except Exception as e:
+                        # If execvp fails, fall back to subprocess
+                        logger = RunLogger(log_file_path)  # Reopen logger
+                        logger.log(f"⚠️ Could not enter WSL with execvp: {e}", Colors.YELLOW)
+                        logger.log("   Falling back to subprocess...", Colors.CYAN)
+                        logger.close()
+                        subprocess.run(["wsl.exe", "-d", distro, "bash", "-c", cmd])
+                        sys.exit(0)
                     
-                    process = subprocess.Popen(
-                        cmd,
-                        stdout=sys.stdout,
-                        stderr=sys.stderr,
-                        text=True
-                    )
-                    process.wait()
-                    sys.exit(process.returncode)
+                    # This line should never be reached if execvp succeeds
+                    sys.exit(0)
                     
                 except FileNotFoundError:
                     # WSL command not found - WSL is not installed
@@ -458,20 +601,44 @@ def main():
                     print(line, end="")
                     logger.raw(line)
 
-                    # Once startup completes, open index.html only once
+                    # Once startup completes, open browser only once
                     if (not success_url_opened) and ("Application startup complete" in line):
                         success_url_opened = True
+                        system = platform.system()
+                        
+                        # All platforms: Open index.html file
                         index_html_path = base_dir / "customnerd-website" / "index.html"
                         if index_html_path.exists():
                             logger.log("🌐 Opening index.html...", Colors.BLUE)
-                            try:
-                                # Open the HTML file in the default browser
-                                webbrowser.open(f"file://{index_html_path.absolute()}")
-                            except Exception:
-                                logger.log(f"⚠️ Could not open browser automatically. Please open {index_html_path} manually.", Colors.YELLOW)
+                            is_wsl = bool(os.environ.get("WSL_DISTRO_NAME")) and system == "Linux"
+                            
+                            if is_wsl:
+                                # WSL: Use wslview command (opens in Windows default browser)
+                                wsl_path = str(index_html_path.absolute())
+                                try:
+                                    subprocess.Popen(["wslview", wsl_path])
+                                    logger.log(f"✅ Opened index.html: {wsl_path}", Colors.GREEN)
+                                except Exception as e:
+                                    logger.log(f"⚠️ wslview failed: {e}", Colors.YELLOW)
+                                    logger.log("   Falling back to manual path...", Colors.CYAN)
+                            elif system == "Windows":
+                                # Windows native: Pass absolute path directly (not file:// URL)
+                                open_browser_cross_platform(str(index_html_path.absolute()), logger)
+                            else:
+                                # macOS/Linux native: Use file:// URL
+                                file_url = f"file://{index_html_path.absolute()}"
+                                open_browser_cross_platform(file_url, logger)
+                            
+                            # Show manual path in case browser didn't open
+                            logger.log("", Colors.RESET)
+                            logger.log("💡 If index.html didn't open automatically, open it manually:", Colors.CYAN)
+                            logger.log(f"   {index_html_path.absolute()}", Colors.YELLOW)
+                            logger.log("", Colors.RESET)
                         else:
                             logger.log(f"⚠️ index.html not found at {index_html_path}", Colors.YELLOW)
                             logger.log("   Backend is running at http://localhost:8000", Colors.CYAN)
+                            # Fallback to localhost if index.html not found
+                            open_browser_cross_platform("http://localhost:8000", logger)
 
                 proc.wait()
         except KeyboardInterrupt:
