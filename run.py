@@ -9,6 +9,7 @@ import webbrowser
 import socket
 import datetime
 import re
+import shutil
 from pathlib import Path
 
 # Import WSL functions from setup.py
@@ -603,14 +604,9 @@ def main():
                             is_wsl = bool(os.environ.get("WSL_DISTRO_NAME")) and system == "Linux"
                             
                             if is_wsl:
-                                # WSL: Use wslview command (opens in Windows default browser)
+                                # WSL: Use path conversion method (works without wslu/wslview)
                                 wsl_path = str(index_html_path.absolute())
-                                try:
-                                    subprocess.Popen(["wslview", wsl_path])
-                                    logger.log(f"✅ Opened index.html: {wsl_path}", Colors.GREEN)
-                                except Exception as e:
-                                    logger.log(f"⚠️ wslview failed: {e}", Colors.YELLOW)
-                                    logger.log("   Falling back to manual path...", Colors.CYAN)
+                                open_browser_cross_platform(wsl_path, logger)
                             elif system == "Windows":
                                 # Windows native: Pass absolute path directly (not file:// URL)
                                 open_browser_cross_platform(str(index_html_path.absolute()), logger)

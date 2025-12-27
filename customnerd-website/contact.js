@@ -62,7 +62,7 @@ function applySiteBranding() {
 function setLogoWithFallback() {
     const logoElement = document.getElementById('site-logo');
     if (logoElement) {
-        // Always use the BGFREE logo
+        // Always use the default logo
         logoElement.src = 'assets/custom_nerd_default_logo.png';
         logoElement.alt = 'Custom Nerd Logo';
         logoElement.style.maxWidth = '250px';

@@ -10,3 +10,5 @@ venv/
 customnerd-backend/customnerdnew.txt
 customnerd-backend/dietnerd.txt
 logs/
+customnerd-backend/nerd_engine_venv/
+customnerd-backend/nerd_engine_venv.zip
