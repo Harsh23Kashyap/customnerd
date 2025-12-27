@@ -705,7 +705,7 @@ def check_python_version(logger):
                 logger.log("Would you like to automatically switch to Python 3.11? (y/n): ", Colors.YELLOW)
                 try:
                     if sys.stdin.isatty():
-                        response = input().strip().lower()
+                response = input().strip().lower()
                     else:
                         # Non-interactive mode - default to no
                         response = 'n'
@@ -837,15 +837,15 @@ def check_python_version(logger):
                 else:
                     # Interactive mode - prompt user
                     try:
-                        response = input("Continue with Python 3.12+ anyway? (y/n): ").strip().lower()
-                        if response != 'y' and response != 'yes':
-                            logger.log("", Colors.RESET)
-                            logger.log("Setup cancelled. Please install Python 3.11 and try again.", Colors.YELLOW)
-                            logger.log("", Colors.RESET)
-                            logger.log("📚 Quick Reference Links:", Colors.CYAN)
-                            logger.log("   Python 3.11 Downloads: https://www.python.org/downloads/release/python-3119/", Colors.BLUE)
-                            logger.log("   Python Docs: https://docs.python.org/3.11/", Colors.BLUE)
-                            sys.exit(0)
+                response = input("Continue with Python 3.12+ anyway? (y/n): ").strip().lower()
+                if response != 'y' and response != 'yes':
+                    logger.log("", Colors.RESET)
+                    logger.log("Setup cancelled. Please install Python 3.11 and try again.", Colors.YELLOW)
+                    logger.log("", Colors.RESET)
+                    logger.log("📚 Quick Reference Links:", Colors.CYAN)
+                    logger.log("   Python 3.11 Downloads: https://www.python.org/downloads/release/python-3119/", Colors.BLUE)
+                    logger.log("   Python Docs: https://docs.python.org/3.11/", Colors.BLUE)
+                    sys.exit(0)
                     except (EOFError, KeyboardInterrupt):
                         # If input fails (non-interactive), auto-continue
                         logger.log("⚠️ Non-interactive mode detected. Continuing with Python 3.12+...", Colors.YELLOW)
@@ -858,7 +858,7 @@ def check_python_version(logger):
                 logger.log("Would you like to switch to Python 3.11? (y/n): ", Colors.YELLOW)
                 try:
                     if sys.stdin.isatty():
-                        response = input().strip().lower()
+                response = input().strip().lower()
                     else:
                         # Non-interactive mode - default to no
                         response = 'n'
@@ -891,7 +891,7 @@ def check_python_version(logger):
                 logger.log("🍎 macOS - Would you like to automatically switch to Python 3.11? (y/n): ", Colors.CYAN)
                 try:
                     if sys.stdin.isatty():
-                        response = input().strip().lower()
+                response = input().strip().lower()
                     else:
                         # Non-interactive mode - default to no
                         response = 'n'
@@ -1344,6 +1344,62 @@ def main():
                     logger.log(f"🐧 Running on Linux (WSL2 - {wsl_distro})...", Colors.YELLOW)
                     logger.log("   This script is optimized for Ubuntu. Proceeding anyway...", Colors.CYAN)
                 
+                # Check for Python 3.11 and install if needed
+                logger.log("", Colors.RESET)
+                logger.log("🔍 Checking for Python 3.11 (recommended for WSL)...", Colors.BLUE)
+                python311_available = False
+                try:
+                    python311_check = subprocess.run(
+                        ["python3.11", "--version"],
+                        capture_output=True,
+                        text=True,
+                        timeout=5
+                    )
+                    if python311_check.returncode == 0:
+                        python311_available = True
+                        logger.log("✅ Python 3.11 is available", Colors.GREEN)
+                    else:
+                        logger.log("⚠️ Python 3.11 not found. Installing...", Colors.YELLOW)
+                        # Check if sudo can run without password (non-interactive)
+                        sudo_check = subprocess.run(
+                            ["sudo", "-n", "true"],
+                            capture_output=True,
+                            text=True,
+                            timeout=5
+                        )
+                        if sudo_check.returncode == 0:
+                            # Sudo doesn't require password, safe to install
+                            logger.log("   Updating package lists...", Colors.CYAN)
+                            apt_update = subprocess.run(
+                                ["sudo", "apt", "update"],
+                                capture_output=True,
+                                text=True,
+                                stdin=subprocess.DEVNULL,
+                                timeout=120
+                            )
+                            logger.log("   Installing Python 3.11 and dependencies...", Colors.CYAN)
+                            python311_install = subprocess.run(
+                                ["sudo", "apt-get", "install", "-y", "python3.11", "python3.11-venv", "python3.11-dev"],
+                                capture_output=True,
+                                text=True,
+                                stdin=subprocess.DEVNULL,
+                                timeout=300
+                            )
+                            if python311_install.returncode == 0:
+                                python311_available = True
+                                logger.log("✅ Python 3.11 installed successfully", Colors.GREEN)
+                            else:
+                                logger.log("⚠️ Python 3.11 installation failed. Continuing with default Python...", Colors.YELLOW)
+                                logger.log("   You can install it manually: sudo apt install python3.11 python3.11-venv python3.11-dev", Colors.CYAN)
+                        else:
+                            logger.log("⚠️ Python 3.11 not found. Skipping installation (requires password).", Colors.YELLOW)
+                            logger.log("   You can install it manually:", Colors.CYAN)
+                            logger.log("   sudo apt update", Colors.CYAN)
+                            logger.log("   sudo apt install python3.11 python3.11-venv python3.11-dev", Colors.CYAN)
+                except Exception as e:
+                    logger.log(f"⚠️ Could not check/install Python 3.11: {e}", Colors.YELLOW)
+                    logger.log("   Continuing with default Python...", Colors.CYAN)
+                
                 # Install wslu (provides wslview command for opening files in Windows browser)
                 logger.log("", Colors.RESET)
                 logger.log("🔍 Checking for wslu (optional - for opening files in Windows browser)...", Colors.BLUE)
@@ -1367,19 +1423,19 @@ def main():
                         )
                         if sudo_check.returncode == 0:
                             # Sudo doesn't require password, safe to install
-                            logger.log("⚠️ wslu not found. Installing...", Colors.YELLOW)
-                            wslu_result = subprocess.run(
-                                ["sudo", "apt-get", "install", "-y", "wslu"],
-                                capture_output=True,
-                                text=True,
+                        logger.log("⚠️ wslu not found. Installing...", Colors.YELLOW)
+                        wslu_result = subprocess.run(
+                            ["sudo", "apt-get", "install", "-y", "wslu"],
+                            capture_output=True,
+                            text=True,
                                 stdin=subprocess.DEVNULL,
-                                timeout=120
-                            )
-                            if wslu_result.returncode == 0:
-                                logger.log("✅ wslu installed successfully", Colors.GREEN)
-                            else:
-                                logger.log("⚠️ wslu installation failed (may not be available in this Ubuntu version)", Colors.YELLOW)
-                                logger.log("   You can install it manually: sudo apt install wslu", Colors.CYAN)
+                            timeout=120
+                        )
+                        if wslu_result.returncode == 0:
+                            logger.log("✅ wslu installed successfully", Colors.GREEN)
+                        else:
+                            logger.log("⚠️ wslu installation failed (may not be available in this Ubuntu version)", Colors.YELLOW)
+                            logger.log("   You can install it manually: sudo apt install wslu", Colors.CYAN)
                         else:
                             # Sudo requires password - skip installation to avoid blocking
                             logger.log("⚠️ wslu not found. Skipping installation (requires password).", Colors.YELLOW)
@@ -1405,6 +1461,62 @@ def main():
                     logger.log(f"⚠️ Running inside WSL2 but distribution is '{wsl_distro}', not Ubuntu.", Colors.YELLOW)
                     logger.log("   This script is optimized for Ubuntu. Proceeding anyway...", Colors.CYAN)
                 
+                # Check for Python 3.11 and install if needed
+                logger.log("", Colors.RESET)
+                logger.log("🔍 Checking for Python 3.11 (recommended for WSL)...", Colors.BLUE)
+                python311_available = False
+                try:
+                    python311_check = subprocess.run(
+                        ["python3.11", "--version"],
+                        capture_output=True,
+                        text=True,
+                        timeout=5
+                    )
+                    if python311_check.returncode == 0:
+                        python311_available = True
+                        logger.log("✅ Python 3.11 is available", Colors.GREEN)
+                    else:
+                        logger.log("⚠️ Python 3.11 not found. Installing...", Colors.YELLOW)
+                        # Check if sudo can run without password (non-interactive)
+                        sudo_check = subprocess.run(
+                            ["sudo", "-n", "true"],
+                            capture_output=True,
+                            text=True,
+                            timeout=5
+                        )
+                        if sudo_check.returncode == 0:
+                            # Sudo doesn't require password, safe to install
+                            logger.log("   Updating package lists...", Colors.CYAN)
+                            apt_update = subprocess.run(
+                                ["sudo", "apt", "update"],
+                                capture_output=True,
+                                text=True,
+                                stdin=subprocess.DEVNULL,
+                                timeout=120
+                            )
+                            logger.log("   Installing Python 3.11 and dependencies...", Colors.CYAN)
+                            python311_install = subprocess.run(
+                                ["sudo", "apt-get", "install", "-y", "python3.11", "python3.11-venv", "python3.11-dev"],
+                                capture_output=True,
+                                text=True,
+                                stdin=subprocess.DEVNULL,
+                                timeout=300
+                            )
+                            if python311_install.returncode == 0:
+                                python311_available = True
+                                logger.log("✅ Python 3.11 installed successfully", Colors.GREEN)
+                            else:
+                                logger.log("⚠️ Python 3.11 installation failed. Continuing with default Python...", Colors.YELLOW)
+                                logger.log("   You can install it manually: sudo apt install python3.11 python3.11-venv python3.11-dev", Colors.CYAN)
+                        else:
+                            logger.log("⚠️ Python 3.11 not found. Skipping installation (requires password).", Colors.YELLOW)
+                            logger.log("   You can install it manually:", Colors.CYAN)
+                            logger.log("   sudo apt update", Colors.CYAN)
+                            logger.log("   sudo apt install python3.11 python3.11-venv python3.11-dev", Colors.CYAN)
+                except Exception as e:
+                    logger.log(f"⚠️ Could not check/install Python 3.11: {e}", Colors.YELLOW)
+                    logger.log("   Continuing with default Python...", Colors.CYAN)
+                
                 # Install wslu (provides wslview command for opening files in Windows browser)
                 logger.log("", Colors.RESET)
                 logger.log("🔍 Checking for wslu (optional - for opening files in Windows browser)...", Colors.BLUE)
@@ -1429,6 +1541,14 @@ def main():
                         if sudo_check.returncode == 0:
                             # Sudo doesn't require password, safe to install
                             logger.log("⚠️ wslu not found. Installing...", Colors.YELLOW)
+                            # Update package lists first
+                            apt_update = subprocess.run(
+                                ["sudo", "apt", "update"],
+                                capture_output=True,
+                                text=True,
+                                stdin=subprocess.DEVNULL,
+                                timeout=120
+                            )
                             wslu_result = subprocess.run(
                                 ["sudo", "apt-get", "install", "-y", "wslu"],
                                 capture_output=True,
@@ -1464,29 +1584,29 @@ def main():
                     distro = "Ubuntu"  # Default fallback
                 
                 # Check if WSL is installed
-                if not wsl_installed:
-                    logger.log("", Colors.RESET)
-                    logger.log("❌ WSL2 is not installed.", Colors.RED)
-                    logger.log("", Colors.RESET)
-                    logger.log("📋 To set up WSL2, run:", Colors.CYAN)
-                    logger.log("", Colors.RESET)
-                    logger.log("   python presetup.py", Colors.YELLOW)
-                    logger.log("", Colors.RESET)
-                    sys.exit(1)
-                
-                # Verify Ubuntu is ready
-                if not check_ubuntu_setup_complete(logger, distro):
-                    logger.log("", Colors.RESET)
-                    logger.log("⚠️ Ubuntu is installed but needs initial user setup.", Colors.YELLOW)
-                    logger.log("", Colors.RESET)
-                    logger.log("📋 To complete Ubuntu setup, run:", Colors.CYAN)
-                    logger.log("", Colors.RESET)
-                    logger.log("   python presetup.py", Colors.YELLOW)
-                    logger.log("", Colors.RESET)
-                    sys.exit(1)
-                
+                    if not wsl_installed:
+                        logger.log("", Colors.RESET)
+                        logger.log("❌ WSL2 is not installed.", Colors.RED)
+                        logger.log("", Colors.RESET)
+                        logger.log("📋 To set up WSL2, run:", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        logger.log("   python presetup.py", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        sys.exit(1)
+                    
+                    # Verify Ubuntu is ready
+                    if not check_ubuntu_setup_complete(logger, distro):
+                        logger.log("", Colors.RESET)
+                        logger.log("⚠️ Ubuntu is installed but needs initial user setup.", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        logger.log("📋 To complete Ubuntu setup, run:", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        logger.log("   python presetup.py", Colors.YELLOW)
+                        logger.log("", Colors.RESET)
+                        sys.exit(1)
+                    
                 # Convert Windows paths to WSL paths
-                wsl_base_dir = windows_path_to_wsl(base_dir)
+                    wsl_base_dir = windows_path_to_wsl(base_dir)
                 
                 logger.log("", Colors.RESET)
                 logger.log("=" * 50, Colors.GREEN)
@@ -1501,7 +1621,8 @@ def main():
                 logger.log(f"   2. Run: wsl -d {distro}", Colors.YELLOW)
                 logger.log(f"   3. Navigate to your project: cd Downloads/customnerd-main/customnerd-main/", Colors.YELLOW)
                 logger.log("      (Path may vary depending on where you downloaded the project)", Colors.CYAN)
-                logger.log(f"   4. Run: python3 setup.py", Colors.YELLOW)
+                logger.log(f"   4. Run: python3.11 setup.py", Colors.YELLOW)
+                logger.log("      (Use python3.11 instead of python3 to ensure Python 3.11 is used)", Colors.CYAN)
                 logger.log("", Colors.RESET)
                 sys.exit(0)
         else:
@@ -1639,23 +1760,39 @@ def main():
                 venv_dir = backend_dir / "nerd_engine_venv"
                 venv_actual_dir = venv_dir
             
-            logger.log("⏳ Creating virtual environment...", Colors.RESET)
-            
-            max_retries = 3  # First attempt + one retry after fixing
-            
-            for attempt in range(max_retries):
-                try:
-                    # Use venv_actual_dir for creation (Linux-native location if on Windows mount)
-                    returncode, stdout, stderr = run_command_with_output(
-                        [sys.executable, "-m", "venv", str(venv_actual_dir)],
-                        logger,
-                        description="Creating virtual environment",
-                        cwd=str(backend_dir)
-                    )
-                    
-                    if returncode == 0:
-                        venv_created = True
-                        # If on Windows mount, create symlink
+        logger.log("⏳ Creating virtual environment...", Colors.RESET)
+        
+        # Prefer Python 3.11 on WSL if available
+        python_executable = sys.executable
+        if is_wsl:
+            try:
+                python311_check = subprocess.run(
+                    ["python3.11", "--version"],
+                    capture_output=True,
+                    text=True,
+                    timeout=5
+                )
+                if python311_check.returncode == 0:
+                    python_executable = "python3.11"
+                    logger.log("✅ Using Python 3.11 for virtual environment (recommended for WSL)", Colors.GREEN)
+            except Exception:
+                pass  # Fall back to default python
+        
+        max_retries = 3  # First attempt + one retry after fixing
+        
+        for attempt in range(max_retries):
+            try:
+                # Use venv_actual_dir for creation (Linux-native location if on Windows mount)
+                returncode, stdout, stderr = run_command_with_output(
+                    [python_executable, "-m", "venv", str(venv_actual_dir)],
+                    logger,
+                    description="Creating virtual environment",
+                    cwd=str(backend_dir)
+                )
+                
+                if returncode == 0:
+                    venv_created = True
+                    # If on Windows mount, create symlink
                         if is_windows_mount:
                             # Remove existing symlink or directory if it exists
                             if venv_dir.exists() or venv_dir.is_symlink():
@@ -1667,22 +1804,22 @@ def main():
                             # Create symlink
                             venv_dir.symlink_to(venv_actual_dir)
                             logger.log(f"✅ Created symlink: {venv_dir} -> {venv_actual_dir}", Colors.GREEN)
-                        step_results.append(("Step 3: Create virtual environment", "PASSED", f"Created: {venv_dir.name}"))
-                        break
-                    else:
+                    step_results.append(("Step 3: Create virtual environment", "PASSED", f"Created: {venv_dir.name}"))
+                    break
+                else:
                         # This should not happen as run_command_with_output raises on non-zero
                         # But handle it just in case
-                        error_output = (stderr + stdout).lower() if stderr or stdout else ""
-                        full_error = (stderr + stdout) if stderr or stdout else ""
-                        
-                        # Detect all possible venv/ensurepip errors
-                        is_venv_error = (
-                            "ensurepip is not available" in error_output or
-                            "no module named ensurepip" in error_output or
-                            "python3-venv" in error_output or
-                            ("python" in error_output and "venv" in error_output and "not available" in error_output) or
-                            ("venv" in error_output and "failed" in error_output)
-                        )
+                    error_output = (stderr + stdout).lower() if stderr or stdout else ""
+                    full_error = (stderr + stdout) if stderr or stdout else ""
+                    
+                    # Detect all possible venv/ensurepip errors
+                    is_venv_error = (
+                        "ensurepip is not available" in error_output or
+                        "no module named ensurepip" in error_output or
+                        "python3-venv" in error_output or
+                        ("python" in error_output and "venv" in error_output and "not available" in error_output) or
+                        ("venv" in error_output and "failed" in error_output)
+                    )
                 except subprocess.CalledProcessError as e:
                     # run_command_with_output raises CalledProcessError on non-zero exit
                     # The error output was already logged by run_command_with_output
@@ -1751,84 +1888,84 @@ def main():
                     
                     if "ensurepip" in error_msg or "venv" in error_msg or "python3-venv" in error_output:
                         is_venv_error = True
-                
-                if is_venv_error:
-                    logger.log("", Colors.RESET)
-                    logger.log("⚠️ Virtual environment creation failed - missing Python tooling", Colors.YELLOW)
-                    logger.log("   Detected: Ubuntu 24.04 (Noble) minimal Python installation", Colors.CYAN)
-                    logger.log("   Attempting to fix automatically...", Colors.CYAN)
-                    logger.log("", Colors.RESET)
                     
-                    # Only attempt fixes on Linux/WSL (not Windows)
-                    if platform_name != "Windows":
-                        try:
-                            # ============================================================
-                            # STEP 1: Check and fix APT cache corruption (if present)
-                            # ============================================================
-                            logger.log("🔍 Step 1/3: Checking APT cache integrity...", Colors.BLUE)
-                            check_apt_returncode, check_apt_stdout, check_apt_stderr = run_command_with_output(
-                                ["sudo", "apt", "update"],
-                                logger,
-                                description="Checking APT cache",
-                                timeout=60
-                            )
-                            
-                            apt_cache_corrupted = False
-                            if check_apt_returncode != 0:
-                                apt_error = (check_apt_stderr + check_apt_stdout).lower() if check_apt_stderr or check_apt_stdout else ""
-                                if "unable to parse package file" in apt_error or "package cache file is corrupted" in apt_error:
-                                    apt_cache_corrupted = True
-                                    logger.log("", Colors.RESET)
-                                    logger.log("⚠️ APT cache is corrupted. Fixing...", Colors.YELLOW)
-                                    
-                                    # Hard reset APT cache
-                                    logger.log("   Removing corrupted package lists...", Colors.CYAN)
-                                    run_command_with_output(
-                                        ["sudo", "rm", "-rf", "/var/lib/apt/lists/*"],
-                                        logger,
-                                        description="Removing corrupted APT lists",
-                                        timeout=30
-                                    )
-                                    
-                                    logger.log("   Cleaning APT cache...", Colors.CYAN)
-                                    run_command_with_output(
-                                        ["sudo", "apt", "clean"],
-                                        logger,
-                                        description="Cleaning APT cache",
-                                        timeout=30
-                                    )
-                                    
-                                    logger.log("   Updating APT cache...", Colors.CYAN)
-                                    run_command_with_output(
-                                        ["sudo", "apt", "update"],
-                                        logger,
-                                        description="Updating APT after cache clean",
-                                        timeout=120
-                                    )
-                                    logger.log("✅ APT cache fixed", Colors.GREEN)
-                            else:
-                                logger.log("✅ APT cache is healthy", Colors.GREEN)
-                            
-                            # ============================================================
-                            # STEP 2: Enable universe repository (required for python3-full)
-                            # ============================================================
-                            logger.log("", Colors.RESET)
-                            logger.log("🔍 Step 2/3: Ensuring universe repository is enabled...", Colors.BLUE)
-                            logger.log("   (Universe repo is disabled by default in WSL minimal images)", Colors.CYAN)
-                            
+                    if is_venv_error:
+                        logger.log("", Colors.RESET)
+                        logger.log("⚠️ Virtual environment creation failed - missing Python tooling", Colors.YELLOW)
+                        logger.log("   Detected: Ubuntu 24.04 (Noble) minimal Python installation", Colors.CYAN)
+                        logger.log("   Attempting to fix automatically...", Colors.CYAN)
+                        logger.log("", Colors.RESET)
+                        
+                        # Only attempt fixes on Linux/WSL (not Windows)
+                        if platform_name != "Windows":
+                            try:
+                                # ============================================================
+                                # STEP 1: Check and fix APT cache corruption (if present)
+                                # ============================================================
+                                logger.log("🔍 Step 1/3: Checking APT cache integrity...", Colors.BLUE)
+                                check_apt_returncode, check_apt_stdout, check_apt_stderr = run_command_with_output(
+                                    ["sudo", "apt", "update"],
+                                    logger,
+                                    description="Checking APT cache",
+                                    timeout=60
+                                )
+                                
+                                apt_cache_corrupted = False
+                                if check_apt_returncode != 0:
+                                    apt_error = (check_apt_stderr + check_apt_stdout).lower() if check_apt_stderr or check_apt_stdout else ""
+                                    if "unable to parse package file" in apt_error or "package cache file is corrupted" in apt_error:
+                                        apt_cache_corrupted = True
+                                        logger.log("", Colors.RESET)
+                                        logger.log("⚠️ APT cache is corrupted. Fixing...", Colors.YELLOW)
+                                        
+                                        # Hard reset APT cache
+                                        logger.log("   Removing corrupted package lists...", Colors.CYAN)
+                                        run_command_with_output(
+                                            ["sudo", "rm", "-rf", "/var/lib/apt/lists/*"],
+                                            logger,
+                                            description="Removing corrupted APT lists",
+                                            timeout=30
+                                        )
+                                        
+                                        logger.log("   Cleaning APT cache...", Colors.CYAN)
+                                        run_command_with_output(
+                                            ["sudo", "apt", "clean"],
+                                            logger,
+                                            description="Cleaning APT cache",
+                                            timeout=30
+                                        )
+                                        
+                                        logger.log("   Updating APT cache...", Colors.CYAN)
+                                        run_command_with_output(
+                                            ["sudo", "apt", "update"],
+                                            logger,
+                                            description="Updating APT after cache clean",
+                                            timeout=120
+                                        )
+                                        logger.log("✅ APT cache fixed", Colors.GREEN)
+                                else:
+                                    logger.log("✅ APT cache is healthy", Colors.GREEN)
+                                
+                                # ============================================================
+                                # STEP 2: Enable universe repository (required for python3-full)
+                                # ============================================================
+                                logger.log("", Colors.RESET)
+                                logger.log("🔍 Step 2/3: Ensuring universe repository is enabled...", Colors.BLUE)
+                                logger.log("   (Universe repo is disabled by default in WSL minimal images)", Colors.CYAN)
+                                
                             # Try to enable universe repository (idempotent - safe to run multiple times)
                             # Ubuntu 24.04 uses different file structure, so we just try to add it
-                            logger.log("   Enabling universe repository...", Colors.CYAN)
+                                    logger.log("   Enabling universe repository...", Colors.CYAN)
                             try:
                                 # Use subprocess.run directly instead of run_command_with_output
                                 # because add-apt-repository may return non-zero even when successful
                                 add_repo_result = subprocess.run(
-                                    ["sudo", "add-apt-repository", "-y", "universe"],
+                                        ["sudo", "add-apt-repository", "-y", "universe"],
                                     capture_output=True,
                                     text=True,
                                     timeout=60,
                                     stdin=subprocess.DEVNULL
-                                )
+                                    )
                                 
                                 # Check output to see if it succeeded or was already enabled
                                 output = (add_repo_result.stdout + add_repo_result.stderr).lower()
@@ -1845,37 +1982,37 @@ def main():
                             except Exception as e:
                                 logger.log(f"⚠️ Error checking universe repository: {e}", Colors.YELLOW)
                                 logger.log("   Continuing anyway - repository may already be enabled", Colors.CYAN)
-                            
-                            # Update APT after enabling universe
-                            logger.log("   Updating package lists...", Colors.CYAN)
-                            run_command_with_output(
-                                ["sudo", "apt", "update"],
-                                logger,
-                                description="Updating APT after enabling universe",
-                                timeout=120
-                            )
-                            
-                            # ============================================================
-                            # STEP 3: Install python3-full (solves everything)
-                            # ============================================================
-                            python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
-                            logger.log("", Colors.RESET)
-                            logger.log(f"🔍 Step 3/3: Installing python3-full (Python {python_version})...", Colors.BLUE)
-                            logger.log("   This package includes:", Colors.CYAN)
-                            logger.log("   • venv module", Colors.RESET)
-                            logger.log("   • ensurepip module", Colors.RESET)
-                            logger.log("   • pip", Colors.RESET)
-                            logger.log("   • Full Python standard library", Colors.RESET)
-                            logger.log("   (Recommended solution for Ubuntu 24.04 Noble)", Colors.CYAN)
-                            logger.log("", Colors.RESET)
-                            
-                            install_returncode, install_stdout, install_stderr = run_command_with_output(
-                                ["sudo", "apt-get", "install", "-y", "python3-full"],
-                                logger,
-                                description="Installing python3-full",
-                                timeout=300
-                            )
-                            
+                                
+                                # Update APT after enabling universe
+                                logger.log("   Updating package lists...", Colors.CYAN)
+                                run_command_with_output(
+                                    ["sudo", "apt", "update"],
+                                    logger,
+                                    description="Updating APT after enabling universe",
+                                    timeout=120
+                                )
+                                
+                                # ============================================================
+                                # STEP 3: Install python3-full (solves everything)
+                                # ============================================================
+                                python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
+                                logger.log("", Colors.RESET)
+                                logger.log(f"🔍 Step 3/3: Installing python3-full (Python {python_version})...", Colors.BLUE)
+                                logger.log("   This package includes:", Colors.CYAN)
+                                logger.log("   • venv module", Colors.RESET)
+                                logger.log("   • ensurepip module", Colors.RESET)
+                                logger.log("   • pip", Colors.RESET)
+                                logger.log("   • Full Python standard library", Colors.RESET)
+                                logger.log("   (Recommended solution for Ubuntu 24.04 Noble)", Colors.CYAN)
+                                logger.log("", Colors.RESET)
+                                
+                                install_returncode, install_stdout, install_stderr = run_command_with_output(
+                                    ["sudo", "apt-get", "install", "-y", "python3-full"],
+                                    logger,
+                                    description="Installing python3-full",
+                                    timeout=300
+                                )
+                                
                             # Check if installation actually succeeded
                             # apt-get can return non-zero exit codes (like 100) even on success
                             # if there are non-critical warnings (e.g., terminal settings)
@@ -1902,22 +2039,22 @@ def main():
                                     pass
                             
                             if installation_succeeded:
-                                logger.log("", Colors.RESET)
-                                logger.log("✅ python3-full installed successfully", Colors.GREEN)
-                                logger.log("   All Python tooling is now available!", Colors.CYAN)
-                                logger.log("", Colors.RESET)
-                                logger.log("🔄 Retrying virtual environment creation...", Colors.BLUE)
-                                logger.log("", Colors.RESET)
-                                continue  # Retry venv creation
-                            else:
+                                    logger.log("", Colors.RESET)
+                                    logger.log("✅ python3-full installed successfully", Colors.GREEN)
+                                    logger.log("   All Python tooling is now available!", Colors.CYAN)
+                                    logger.log("", Colors.RESET)
+                                    logger.log("🔄 Retrying virtual environment creation...", Colors.BLUE)
+                                    logger.log("", Colors.RESET)
+                                    continue  # Retry venv creation
+                                else:
                                 # Installation failed - try version-specific venv package as fallback
-                                install_error = (install_stderr + install_stdout).lower() if install_stderr or install_stdout else ""
+                                    install_error = (install_stderr + install_stdout).lower() if install_stderr or install_stdout else ""
                                 
                                 # Try installing version-specific python3-venv package
                                 python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
                                 venv_package = f"python3.{sys.version_info.minor}-venv"
                                 
-                                logger.log("", Colors.RESET)
+                                    logger.log("", Colors.RESET)
                                 logger.log(f"⚠️ python3-full installation failed, trying {venv_package}...", Colors.YELLOW)
                                 logger.log("", Colors.RESET)
                                 
@@ -1962,70 +2099,70 @@ def main():
                                 # Both installations failed - provide comprehensive help
                                 logger.log("", Colors.RESET)
                                 logger.log("❌ Failed to install python3-full and version-specific venv package", Colors.RED)
-                                
-                                # Check for specific error patterns
-                                if "no installation candidate" in install_error or "has no installation candidate" in install_error:
-                                    logger.log("", Colors.RESET)
-                                    logger.log("💡 Issue: Package not found in repositories", Colors.YELLOW)
-                                    logger.log("   This usually means:", Colors.CYAN)
-                                    logger.log("   • Universe repository is still not enabled", Colors.RESET)
-                                    logger.log("   • APT cache needs updating", Colors.RESET)
-                                elif "unable to parse" in install_error or "corrupted" in install_error:
-                                    logger.log("", Colors.RESET)
-                                    logger.log("💡 Issue: APT cache still corrupted", Colors.YELLOW)
-                                
-                                display_manual_instructions(
-                                    logger,
-                                    "📋 MANUAL INSTALLATION STEPS",
-                                    [
-                                        {
-                                            'title': 'Fix APT cache (if corrupted)',
-                                            'commands': [
-                                                'sudo rm -rf /var/lib/apt/lists/*',
-                                                'sudo apt clean',
-                                                'sudo apt update'
-                                            ]
-                                        },
-                                        {
-                                            'title': 'Enable universe repository',
-                                            'commands': [
-                                                'sudo add-apt-repository universe',
-                                                'sudo apt update'
-                                            ]
-                                        },
-                                        {
-                                            'title': 'Install Python tooling',
-                                            'commands': [
+                                    
+                                    # Check for specific error patterns
+                                    if "no installation candidate" in install_error or "has no installation candidate" in install_error:
+                                        logger.log("", Colors.RESET)
+                                        logger.log("💡 Issue: Package not found in repositories", Colors.YELLOW)
+                                        logger.log("   This usually means:", Colors.CYAN)
+                                        logger.log("   • Universe repository is still not enabled", Colors.RESET)
+                                        logger.log("   • APT cache needs updating", Colors.RESET)
+                                    elif "unable to parse" in install_error or "corrupted" in install_error:
+                                        logger.log("", Colors.RESET)
+                                        logger.log("💡 Issue: APT cache still corrupted", Colors.YELLOW)
+                                    
+                                    display_manual_instructions(
+                                        logger,
+                                        "📋 MANUAL INSTALLATION STEPS",
+                                        [
+                                            {
+                                                'title': 'Fix APT cache (if corrupted)',
+                                                'commands': [
+                                                    'sudo rm -rf /var/lib/apt/lists/*',
+                                                    'sudo apt clean',
+                                                    'sudo apt update'
+                                                ]
+                                            },
+                                            {
+                                                'title': 'Enable universe repository',
+                                                'commands': [
+                                                    'sudo add-apt-repository universe',
+                                                    'sudo apt update'
+                                                ]
+                                            },
+                                            {
+                                                'title': 'Install Python tooling',
+                                                'commands': [
                                                 'sudo apt install -y python3-full',
                                                 '# Or if python3-full fails, try version-specific:',
                                                 f'sudo apt install -y python3.{sys.version_info.minor}-venv'
-                                            ]
-                                        },
-                                        {
-                                            'title': 'Verify installation',
-                                            'commands': [
-                                                'python3 -m venv test_venv  # Should work now',
-                                                'rm -rf test_venv'
-                                            ]
-                                        },
-                                        {
-                                            'title': 'Run this script again',
-                                            'commands': [
-                                                'python3 setup.py'
-                                            ]
-                                        }
-                                    ]
-                                )
-                                step_results.append(("Step 3: Create virtual environment", "FAILED", "python3-full installation failed"))
+                                                ]
+                                            },
+                                            {
+                                                'title': 'Verify installation',
+                                                'commands': [
+                                                    'python3 -m venv test_venv  # Should work now',
+                                                    'rm -rf test_venv'
+                                                ]
+                                            },
+                                            {
+                                                'title': 'Run this script again',
+                                                'commands': [
+                                                    'python3 setup.py'
+                                                ]
+                                            }
+                                        ]
+                                    )
+                                    step_results.append(("Step 3: Create virtual environment", "FAILED", "python3-full installation failed"))
+                                    sys.exit(1)
+                            except Exception as e:
+                                logger.log("", Colors.RESET)
+                                logger.log(f"❌ Error during Python tooling installation: {e}", Colors.RED)
+                                logger.log("", Colors.RESET)
+                                logger.log("💡 Please follow manual installation steps above", Colors.CYAN)
+                                step_results.append(("Step 3: Create virtual environment", "FAILED", f"Installation error: {e}"))
                                 sys.exit(1)
-                        except Exception as e:
-                            logger.log("", Colors.RESET)
-                            logger.log(f"❌ Error during Python tooling installation: {e}", Colors.RED)
-                            logger.log("", Colors.RESET)
-                            logger.log("💡 Please follow manual installation steps above", Colors.CYAN)
-                            step_results.append(("Step 3: Create virtual environment", "FAILED", f"Installation error: {e}"))
-                            sys.exit(1)
-                    else:
+                        else:
                             logger.log("", Colors.RESET)
                             logger.log("❌ Cannot install Python tooling on Windows", Colors.RED)
                             logger.log("   Please install it manually in your WSL environment:", Colors.YELLOW)
@@ -2035,22 +2172,22 @@ def main():
                             logger.log("   3. Then run this script again", Colors.CYAN)
                             step_results.append(("Step 3: Create virtual environment", "FAILED", "Windows platform - install in WSL"))
                             sys.exit(1)
-                else:
-                    # Different error - don't retry, show error
-                    logger.log("", Colors.RESET)
-                    logger.log("❌ Virtual environment creation failed with unexpected error", Colors.RED)
+                    else:
+                        # Different error - don't retry, show error
+                        logger.log("", Colors.RESET)
+                        logger.log("❌ Virtual environment creation failed with unexpected error", Colors.RED)
                     # Get error message from exception
                     error_msg = str(e)
                     if error_msg:
-                        logger.log("", Colors.RESET)
-                        logger.log("Error details:", Colors.YELLOW)
-                        # Show error but truncate if too long
+                            logger.log("", Colors.RESET)
+                            logger.log("Error details:", Colors.YELLOW)
+                            # Show error but truncate if too long
                         error_preview = error_msg[:1000] if len(error_msg) > 1000 else error_msg
-                        logger.log(error_preview, Colors.RESET)
+                            logger.log(error_preview, Colors.RESET)
                         if len(error_msg) > 1000:
                             logger.log(f"\n   ... (truncated, {len(error_msg) - 1000} more characters)", Colors.RESET)
-                    step_results.append(("Step 3: Create virtual environment", "FAILED", "Unexpected error"))
-                    sys.exit(1)
+                        step_results.append(("Step 3: Create virtual environment", "FAILED", "Unexpected error"))
+                        sys.exit(1)
         
         if not venv_created:
             logger.log("", Colors.RESET)

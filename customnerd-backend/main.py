@@ -1334,18 +1334,18 @@ async def load_state(state_name: str = Form(...)):
             source_path = os.path.join(state_dir, file)
             if os.path.exists(source_path):
                 try:
-                    if file == "customnerd_logo.png":
-                        # Ensure assets directory exists
+                if file == "customnerd_logo.png":
+                    # Ensure assets directory exists
                         website_assets_dir = os.path.join(base_dir, "customnerd-website", "assets")
                         os.makedirs(website_assets_dir, exist_ok=True)
                         # Copy the logo from saved state
                         dest_path = os.path.join(website_assets_dir, "customnerd_logo.png")
                         shutil.copy2(source_path, dest_path)
-                    elif file == "user_env.js":
+                elif file == "user_env.js":
                         website_dir = os.path.join(base_dir, "customnerd-website")
                         dest_path = os.path.join(website_dir, "user_env.js")
                         shutil.copy2(source_path, dest_path)
-                    else:
+                else:
                         # Copy to backend directory
                         dest_path = os.path.join(backend_dir, file)
                         shutil.copy2(source_path, dest_path)
@@ -1367,8 +1367,8 @@ async def load_state(state_name: str = Form(...)):
             # Best effort - create empty history if copy fails
             logging.warning(f"Failed to copy history: {str(history_error)}")
             try:
-                with open(history_dst, 'w', encoding='utf-8') as hf:
-                    json.dump([], hf, ensure_ascii=False, indent=2)
+            with open(history_dst, 'w', encoding='utf-8') as hf:
+                json.dump([], hf, ensure_ascii=False, indent=2)
             except Exception:
                 pass
         

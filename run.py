@@ -485,17 +485,39 @@ def main():
 
         logger.log(f"🖥️ Detected Platform: {platform_name}", Colors.RESET)
 
-        # 2. Check Python version compatibility
+        # 2. Check Python version compatibility and prefer Python 3.11 on WSL
+        python_executable = sys.executable
+        is_wsl = bool(os.environ.get('WSL_DISTRO_NAME'))
+        
+        if is_wsl:
+            try:
+                python311_check = subprocess.run(
+                    ["python3.11", "--version"],
+                    capture_output=True,
+                    text=True,
+                    timeout=5
+                )
+                if python311_check.returncode == 0:
+                    python_executable = "python3.11"
+                    logger.log("✅ Using Python 3.11 (recommended for WSL)", Colors.GREEN)
+            except Exception:
+                pass  # Fall back to default python
+        
         try:
-            version_info = sys.version_info
-            major = version_info.major
-            minor = version_info.minor
-            logger.log(f"🐍 Python version: {major}.{minor}.{version_info.micro}", Colors.CYAN)
-            
-            if major == 3 and minor == 12:
-                logger.log("⚠️ Python 3.12 detected - some packages may have compatibility issues", Colors.YELLOW)
-            elif major == 3 and minor == 11:
-                logger.log("✅ Python 3.11 detected - excellent compatibility!", Colors.GREEN)
+            # Check version of the executable we'll use
+            version_check = subprocess.run(
+                [python_executable, "--version"],
+                capture_output=True,
+                text=True,
+                timeout=5
+            )
+            if version_check.returncode == 0:
+                version_str = version_check.stdout.strip()
+                logger.log(f"🐍 {version_str}", Colors.CYAN)
+                if "3.12" in version_str:
+                    logger.log("⚠️ Python 3.12 detected - some packages may have compatibility issues", Colors.YELLOW)
+                elif "3.11" in version_str:
+                    logger.log("✅ Python 3.11 detected - excellent compatibility!", Colors.GREEN)
         except Exception:
             pass  # Non-critical check
         
