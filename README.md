@@ -1,4 +1,4 @@
-# Custom-Nerd
+# Custom-Nerd/Nerd-Engine
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python Version](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
@@ -9,7 +9,7 @@
 
 ![Custom-Nerd Homepage Design](customnerd-website/assets/HomePage.png)
 
-Custom-Nerd is a modular, configuration-driven research assistant engine that connects domain-specific data sources with an LLM-powered processing pipeline to collect, filter, and synthesize evidence-based answers (with citations) in real time. It adapts to new domains via configuration—not code changes—using pluggable search integrations, prompt sets, and environment keys.
+Custom-Nerd/Nerd-Engine is a modular, configuration-driven research assistant engine that connects domain-specific data sources with an LLM-powered processing pipeline to collect, filter, and synthesize evidence-based answers (with citations) in real time. It adapts to new domains via configuration—not code changes—using pluggable search integrations, prompt sets, and environment keys.
 
 ## TL;DR
 
@@ -44,7 +44,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine that co
 
 ## Overview (Detailed)
 
-Custom-Nerd is a modular, configuration-driven research assistant engine. It consists of:
+Custom-Nerd/Nerd-Engine is a modular, configuration-driven research assistant engine. It consists of:
 - Backend: FastAPI service implementing a 9-stage processing pipeline (validation → query generation → collection → relevance → processing → synthesis → citations → delivery), SSE updates, and prompt-driven LLM integration.
 - Frontend: Lightweight HTML/JS UI with configurable branding, user flow, and state management.
 - Configuration Layer: Frontend UI config, user flow strategies, backend prompts, and environment variables. Full save/load state support per domain template.
@@ -73,7 +73,7 @@ Custom-Nerd is a modular, configuration-driven research assistant engine. It con
 
 ### Docs
 
-Comprehensive documentation for Custom-Nerd is available in the following files:
+Comprehensive documentation for Custom-Nerd/Nerd-Engine is available in the following files:
 
 - [Architecture Summary](Documentation/ARCHITECTURE_SUMMARY.md) - Overview of the system architecture and design patterns
 - [Case Studies Documentation](Documentation/CASE_STUDIES_DOCUMENTATION.md) - Detailed case studies and implementation examples
@@ -136,7 +136,7 @@ Security note: never commit real API keys. Replace any placeholders in `variable
 - Clear chat history functionality
 - Integration with saved state templates
 
-Custom-Nerd is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from multiple sources. Current implementations include:
+Custom-Nerd/Nerd-Engine is a web-based LLM-powered tool that answers domain-specific questions by extracting and summarizing information from multiple sources. Current implementations include:
 - **DietNerd**: PubMed-centric medical/nutrition research with full academic features
 - **NewsNerd**: Multi-source news aggregation (GNews, NewsAPI, The Guardian) with simplified interface
 - **SpaceNerd**: Astronomy research via arXiv/ADS with advanced query cleaning capabilities
@@ -168,7 +168,7 @@ The tool is designed to provide reliable and up-to-date information for individu
   - `reference.html`: Page for displaying detailed reference information
   - `reference.js`: Functionality for the reference page
   - `reference.css`: Styles for the reference page
-  - `about.html`: Information about Custom-Nerd and the team
+  - `about.html`: Information about Custom-Nerd/Nerd-Engine and the team
   - `about.css`: Styles for the about page
   - `contact.html`: Contact form for user feedback
   - `contact.css`: Styles for the contact page
@@ -185,7 +185,7 @@ The tool is designed to provide reliable and up-to-date information for individu
   - LLM integration
   - Academic database interfaces
 
-# 🚀 CustomNerd – Backend Setup
+# 🚀 Custom-Nerd/Nerd-Engine – Backend Setup
 
 ## Quick Installation
 
@@ -251,7 +251,7 @@ The tool is designed to provide reliable and up-to-date information for individu
 3. **Run setup:**
    ```bash
    python3 setup.py
-```
+   ```
    **⏰ Important:** `setup.py` will take a couple of hours to complete. Please wait patiently - this is normal!
 
 4. **Start server:**
@@ -261,7 +261,7 @@ The tool is designed to provide reliable and up-to-date information for individu
 
 ### Important Notes
 
-- **If `setup.py` fails:** Simply run it again. The script will resume from where it left off.
+- **If `setup.py` fails:** Don't worry if it fails on the first run - this is common! Check what failed in the error messages, fix any issues (if needed), and run the script again. The script will resume from where it left off and fix most issues automatically.
 - **Logs:** All logs are saved in `logs/` folder:
   - `logs/presetup/` - Windows WSL setup logs
   - `logs/setup/` - Installation logs
@@ -305,7 +305,7 @@ The system cannot function without valid API keys - this step is mandatory befor
 There will be moments when you might get stuck due to errors. If that happens, copy the exact terminal error message and paste it into **ChatGPT or Gemini**. These AI tools can help you quickly troubleshoot and resolve issues.
 
 
-## Configuring Custom-Nerd
+## Configuring Custom-Nerd/Nerd-Engine
 
 ### Frontend Configuration
 ![Frontend Configuration](customnerd-website/assets/Config1.png)
@@ -425,7 +425,7 @@ After making changes, use the "Update User Flow" button to apply your configurat
 ### Load and Save State Configuration
 ![Load and Save State Configuration](customnerd-website/assets/Config5.png)
 
-The Load and Save State section provides functionality to manage and persist your Custom-Nerd configurations:
+The Load and Save State section provides functionality to manage and persist your Custom-Nerd/Nerd-Engine configurations:
 
 #### 1. Save Current Configuration
 - **Save Button**: Click to save your current configuration state
@@ -503,7 +503,7 @@ The Hard Reset feature provides a complete system reset capability:
 
 ## Disclaimer
 
-Custom-Nerd is an exploratory tool designed to assist research and learning in specific domains. While we strive to provide accurate information from academic sources, users should verify critical information and consult domain experts for professional advice.
+Custom-Nerd/Nerd-Engine is an exploratory tool designed to assist research and learning in specific domains. While we strive to provide accurate information from academic sources, users should verify critical information and consult domain experts for professional advice.
 
 ## Prerequisites
 
@@ -619,8 +619,8 @@ Please ensure your code:
 **Q: What is the minimum system requirement?**
 A: Any modern computer with 4GB RAM and a stable internet connection.
 
-**Q: Can I use Custom-Nerd offline?**
-A: No, Custom-Nerd requires internet connection for API access and updates.
+**Q: Can I use Custom-Nerd/Nerd-Engine offline?**
+A: No, Custom-Nerd/Nerd-Engine requires internet connection for API access and updates.
 
 **Q: How often is the academic database updated?**
 A: The system uses real-time API connections to academic databases, ensuring the latest information.

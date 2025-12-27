@@ -1,8 +1,8 @@
-# Custom-Nerd: Architecture Summary & Key Insights
+# Custom-Nerd/Nerd-Engine: Architecture Summary & Key Insights
 
 ## Executive Summary
 
-Custom-Nerd is a modular, configurable academic research assistant that demonstrates several advanced architectural patterns:
+Custom-Nerd/Nerd-Engine is a modular, configurable academic research assistant that demonstrates several advanced architectural patterns:
 
 ### 🏗️ **Architecture Highlights**
 
@@ -167,4 +167,4 @@ The architecture supports rapid adaptation to new domains:
 - **Technology Research**: Adapted for IEEE and ACM databases
 - **Legal Research**: Configurable for legal databases and case law
 
-This modular design makes Custom-Nerd a powerful platform for building domain-specific research assistants with minimal code changes and maximum configuration flexibility. 
+This modular design makes Custom-Nerd/Nerd-Engine a powerful platform for building domain-specific research assistants with minimal code changes and maximum configuration flexibility. 

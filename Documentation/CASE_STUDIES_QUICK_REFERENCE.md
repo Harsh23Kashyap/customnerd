@@ -1,4 +1,4 @@
-# Custom-Nerd Case Studies: Quick Reference Guide
+# Custom-Nerd/Nerd-Engine Case Studies: Quick Reference Guide
 
 ## DietNerd vs NewsNerd vs SpaceNerd Configuration Comparison
 

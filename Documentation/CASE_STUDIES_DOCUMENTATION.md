@@ -1,4 +1,4 @@
-# Custom-Nerd: Case Studies Documentation
+# Custom-Nerd/Nerd-Engine: Case Studies Documentation
 ## DietNerd vs NewsNerd - Domain Adaptation Analysis
 
 ## Table of Contents
@@ -15,7 +15,7 @@
 
 ## Generic Engine Concept
 
-Custom-Nerd operates as a **generic research assistant engine** that can be rapidly adapted to serve different domains through configuration-driven customization. The core engine remains unchanged while domain-specific behaviors are achieved through:
+Custom-Nerd/Nerd-Engine operates as a **generic research assistant engine** that can be rapidly adapted to serve different domains through configuration-driven customization. The core engine remains unchanged while domain-specific behaviors are achieved through:
 
 - **Frontend Configuration**: UI theming, search strategies, and user flow
 - **Backend API Integration**: Domain-specific data sources and search implementations  
@@ -865,7 +865,7 @@ def collect_articles(query_list):
 
 ## Conclusion
 
-The Custom-Nerd generic engine demonstrates powerful adaptability through its configuration-driven architecture. The DietNerd and NewsNerd case studies showcase how a single codebase can serve vastly different domains while maintaining consistent quality and user experience.
+The Custom-Nerd/Nerd-Engine generic engine demonstrates powerful adaptability through its configuration-driven architecture. The DietNerd and NewsNerd case studies showcase how a single codebase can serve vastly different domains while maintaining consistent quality and user experience.
 
 ### Key Success Factors
 
@@ -884,4 +884,4 @@ The framework supports rapid expansion into numerous domains:
 - **Government & Policy**: Regulatory, Legislative, Public Service
 - **Creative Industries**: Arts, Media, Entertainment
 
-This case study documentation provides a comprehensive blueprint for leveraging Custom-Nerd's generic engine capabilities to create specialized research assistants across any domain. 
+This case study documentation provides a comprehensive blueprint for leveraging Custom-Nerd/Nerd-Engine's generic engine capabilities to create specialized research assistants across any domain. 

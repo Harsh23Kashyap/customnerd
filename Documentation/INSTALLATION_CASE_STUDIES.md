@@ -1,4 +1,4 @@
-# Custom-Nerd: Installation Case Studies
+# Custom-Nerd/Nerd-Engine: Installation Case Studies
 ## Step-by-Step Setup for Different Use Cases
 
 ## Table of Contents
@@ -14,7 +14,7 @@
 
 ## Installation Overview
 
-Custom-Nerd supports multiple installation scenarios:
+Custom-Nerd/Nerd-Engine supports multiple installation scenarios:
 - **Fresh Installation**: Starting from scratch with base system
 - **Domain-Specific Setup**: Configuring for specific use cases (Diet, News, etc.)
 - **Configuration Switching**: Moving between different domain configurations
@@ -32,7 +32,7 @@ Custom-Nerd supports multiple installation scenarios:
 ## Case Study 1: DietNerd Installation
 
 ### Scenario
-Setting up Custom-Nerd for **medical and nutrition research** with academic database integration.
+Setting up Custom-Nerd/Nerd-Engine for **medical and nutrition research** with academic database integration.
 
 ### Target Users
 - Healthcare professionals
@@ -49,7 +49,7 @@ Setting up Custom-Nerd for **medical and nutrition research** with academic data
    # Navigate to your projects directory
    cd ~/Projects
    
-   # Extract Custom-Nerd (assuming downloaded from GitHub/Drive)
+   # Extract Custom-Nerd/Nerd-Engine (assuming downloaded from GitHub/Drive)
    unzip customnerd-main.zip
    cd customnerd-main
    ```
@@ -64,7 +64,7 @@ Setting up Custom-Nerd for **medical and nutrition research** with academic data
    
    **Expected Output:**
    ```
-   🚀 Setting up Custom-Nerd...
+   🚀 Setting up Custom-Nerd/Nerd-Engine...
    📦 Creating virtual environment...
    📥 Installing dependencies...
    ✅ Setup completed successfully!
@@ -204,7 +204,7 @@ Setting up Custom-Nerd for **medical and nutrition research** with academic data
 ## Case Study 2: NewsNerd Installation
 
 ### Scenario
-Setting up Custom-Nerd for **current events and news analysis** with real-time information sources.
+Setting up Custom-Nerd/Nerd-Engine for **current events and news analysis** with real-time information sources.
 
 ### Target Users
 - Journalists and reporters
@@ -418,7 +418,7 @@ Creating a **new domain-specific implementation** from scratch (example: LegalNe
 
 - [ ] Domain requirements defined and documented
 - [ ] Required APIs identified and accessed
-- [ ] Base Custom-Nerd installation completed
+- [ ] Base Custom-Nerd/Nerd-Engine installation completed
 - [ ] Frontend branding customized
 - [ ] Search strategies configured appropriately
 - [ ] Backend API integration implemented
@@ -601,7 +601,7 @@ uvicorn main:app --port 8001
 
 ## Conclusion
 
-These installation case studies demonstrate Custom-Nerd's flexibility and ease of deployment across different use cases:
+These installation case studies demonstrate Custom-Nerd/Nerd-Engine's flexibility and ease of deployment across different use cases:
 
 - **DietNerd**: Full academic research setup with medical database integration
 - **NewsNerd**: Streamlined current events configuration with news API integration  

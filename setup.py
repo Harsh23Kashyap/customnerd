@@ -1,4 +1,4 @@
-# === Nerd Engine Backend Setup (All Platforms) ===
+# === Custom-Nerd/Nerd-Engine Backend Setup (All Platforms) ===
 # For: All users (macOS, Linux, Windows via WSL2) running the initial backend installation.
 
 import os
@@ -283,8 +283,13 @@ def run_command_with_output(cmd, logger, timeout=None, description="", cwd=None)
         logger.log(f"   {Colors.CYAN}└──────────────────────────────────────────────────────────────────┘{Colors.RESET}", Colors.RESET)
         logger.log("", Colors.RESET)
         
+        # Create exception with stdout/stderr attached for better error handling
+        exception = None
         if returncode != 0:
-            raise subprocess.CalledProcessError(returncode, cmd)
+            # Include stdout and stderr in the exception for better error handling
+            # This allows callers to check for success indicators even on non-zero exit codes
+            # For apt-get, exit code 100 is often a false positive (terminal warnings like TCSAFLUSH)
+            raise subprocess.CalledProcessError(returncode, cmd, stdout, stderr)
         
         return returncode, stdout, stderr
         
@@ -297,7 +302,13 @@ def run_command_with_output(cmd, logger, timeout=None, description="", cwd=None)
         raise
     except Exception as e:
         logger.log(f"   {Colors.CYAN}┌─ [Internal Check] Error ──────────────────────────────────────────┐{Colors.RESET}", Colors.RESET)
-        logger.log(f"   {Colors.CYAN}│{Colors.RESET} ✗ Error running command: {e}", Colors.RESET)
+        # Format error message nicely - show command as readable string instead of list
+        if isinstance(e, subprocess.CalledProcessError):
+            cmd_str = " ".join(e.cmd) if isinstance(e.cmd, list) else str(e.cmd)
+            error_msg = f"Command '{cmd_str}' returned non-zero exit status {e.returncode}"
+            logger.log(f"   {Colors.CYAN}│{Colors.RESET} ✗ {error_msg}", Colors.RESET)
+        else:
+            logger.log(f"   {Colors.CYAN}│{Colors.RESET} ✗ Error running command: {e}", Colors.RESET)
         logger.log(f"   {Colors.CYAN}└──────────────────────────────────────────────────────────────────┘{Colors.RESET}", Colors.RESET)
         logger.log("", Colors.RESET)
         raise
@@ -705,7 +716,7 @@ def check_python_version(logger):
                 logger.log("Would you like to automatically switch to Python 3.11? (y/n): ", Colors.YELLOW)
                 try:
                     if sys.stdin.isatty():
-                response = input().strip().lower()
+                        response = input().strip().lower()
                     else:
                         # Non-interactive mode - default to no
                         response = 'n'
@@ -837,15 +848,15 @@ def check_python_version(logger):
                 else:
                     # Interactive mode - prompt user
                     try:
-                response = input("Continue with Python 3.12+ anyway? (y/n): ").strip().lower()
-                if response != 'y' and response != 'yes':
-                    logger.log("", Colors.RESET)
-                    logger.log("Setup cancelled. Please install Python 3.11 and try again.", Colors.YELLOW)
-                    logger.log("", Colors.RESET)
-                    logger.log("📚 Quick Reference Links:", Colors.CYAN)
-                    logger.log("   Python 3.11 Downloads: https://www.python.org/downloads/release/python-3119/", Colors.BLUE)
-                    logger.log("   Python Docs: https://docs.python.org/3.11/", Colors.BLUE)
-                    sys.exit(0)
+                        response = input("Continue with Python 3.12+ anyway? (y/n): ").strip().lower()
+                        if response != 'y' and response != 'yes':
+                            logger.log("", Colors.RESET)
+                            logger.log("Setup cancelled. Please install Python 3.11 and try again.", Colors.YELLOW)
+                            logger.log("", Colors.RESET)
+                            logger.log("📚 Quick Reference Links:", Colors.CYAN)
+                            logger.log("   Python 3.11 Downloads: https://www.python.org/downloads/release/python-3119/", Colors.BLUE)
+                            logger.log("   Python Docs: https://docs.python.org/3.11/", Colors.BLUE)
+                            sys.exit(0)
                     except (EOFError, KeyboardInterrupt):
                         # If input fails (non-interactive), auto-continue
                         logger.log("⚠️ Non-interactive mode detected. Continuing with Python 3.12+...", Colors.YELLOW)
@@ -858,7 +869,7 @@ def check_python_version(logger):
                 logger.log("Would you like to switch to Python 3.11? (y/n): ", Colors.YELLOW)
                 try:
                     if sys.stdin.isatty():
-                response = input().strip().lower()
+                        response = input().strip().lower()
                     else:
                         # Non-interactive mode - default to no
                         response = 'n'
@@ -891,7 +902,7 @@ def check_python_version(logger):
                 logger.log("🍎 macOS - Would you like to automatically switch to Python 3.11? (y/n): ", Colors.CYAN)
                 try:
                     if sys.stdin.isatty():
-                response = input().strip().lower()
+                        response = input().strip().lower()
                     else:
                         # Non-interactive mode - default to no
                         response = 'n'
@@ -1317,13 +1328,17 @@ def main():
     logger = Logger(log_file_path)
     
     try:
-        logger.log("🚀 Welcome to the Nerd Engine Backend Setup Wizard!", Colors.BLUE)
+        logger.log("🚀 Welcome to the Custom-Nerd/Nerd-Engine Backend Setup Wizard!", Colors.BLUE)
         logger.log(f"📝 Logging setup progress to: {log_file_path}", Colors.YELLOW)
         logger.log("", Colors.RESET)
         logger.log("⏰ IMPORTANT: This setup will take a couple of hours to complete.", Colors.YELLOW)
         logger.log("   Please wait patiently - this is normal! The script is downloading", Colors.CYAN)
         logger.log("   and installing many packages, which takes time.", Colors.CYAN)
         logger.log("   Do not interrupt the process.", Colors.CYAN)
+        logger.log("", Colors.RESET)
+        logger.log("💡 TIP: If setup.py fails on the first run, don't worry!", Colors.YELLOW)
+        logger.log("   Check what failed in the error messages above, fix any issues,", Colors.CYAN)
+        logger.log("   and run the script again. The script will resume from where it left off.", Colors.CYAN)
         logger.log("", Colors.RESET)
         logger.log("✨ Let's get your environment up and running...", Colors.RESET)
 
@@ -1423,19 +1438,27 @@ def main():
                         )
                         if sudo_check.returncode == 0:
                             # Sudo doesn't require password, safe to install
-                        logger.log("⚠️ wslu not found. Installing...", Colors.YELLOW)
-                        wslu_result = subprocess.run(
-                            ["sudo", "apt-get", "install", "-y", "wslu"],
-                            capture_output=True,
-                            text=True,
+                            logger.log("⚠️ wslu not found. Installing...", Colors.YELLOW)
+                            # Update package lists first
+                            apt_update = subprocess.run(
+                                ["sudo", "apt", "update"],
+                                capture_output=True,
+                                text=True,
                                 stdin=subprocess.DEVNULL,
-                            timeout=120
-                        )
-                        if wslu_result.returncode == 0:
-                            logger.log("✅ wslu installed successfully", Colors.GREEN)
-                        else:
-                            logger.log("⚠️ wslu installation failed (may not be available in this Ubuntu version)", Colors.YELLOW)
-                            logger.log("   You can install it manually: sudo apt install wslu", Colors.CYAN)
+                                timeout=120
+                            )
+                            wslu_result = subprocess.run(
+                                ["sudo", "apt-get", "install", "-y", "wslu"],
+                                capture_output=True,
+                                text=True,
+                                stdin=subprocess.DEVNULL,
+                                timeout=120
+                            )
+                            if wslu_result.returncode == 0:
+                                logger.log("✅ wslu installed successfully", Colors.GREEN)
+                            else:
+                                logger.log("⚠️ wslu installation failed (may not be available in this Ubuntu version)", Colors.YELLOW)
+                                logger.log("   You can install it manually: sudo apt install wslu", Colors.CYAN)
                         else:
                             # Sudo requires password - skip installation to avoid blocking
                             logger.log("⚠️ wslu not found. Skipping installation (requires password).", Colors.YELLOW)
@@ -1793,22 +1816,22 @@ def main():
                 if returncode == 0:
                     venv_created = True
                     # If on Windows mount, create symlink
-                        if is_windows_mount:
-                            # Remove existing symlink or directory if it exists
-                            if venv_dir.exists() or venv_dir.is_symlink():
-                                if venv_dir.is_symlink():
-                                    venv_dir.unlink()
-                                else:
-                                    import shutil
-                                    shutil.rmtree(venv_dir)
-                            # Create symlink
-                            venv_dir.symlink_to(venv_actual_dir)
-                            logger.log(f"✅ Created symlink: {venv_dir} -> {venv_actual_dir}", Colors.GREEN)
+                    if is_windows_mount:
+                        # Remove existing symlink or directory if it exists
+                        if venv_dir.exists() or venv_dir.is_symlink():
+                            if venv_dir.is_symlink():
+                                venv_dir.unlink()
+                            else:
+                                import shutil
+                                shutil.rmtree(venv_dir)
+                        # Create symlink
+                        venv_dir.symlink_to(venv_actual_dir)
+                        logger.log(f"✅ Created symlink: {venv_dir} -> {venv_actual_dir}", Colors.GREEN)
                     step_results.append(("Step 3: Create virtual environment", "PASSED", f"Created: {venv_dir.name}"))
                     break
                 else:
-                        # This should not happen as run_command_with_output raises on non-zero
-                        # But handle it just in case
+                    # This should not happen as run_command_with_output raises on non-zero
+                    # But handle it just in case
                     error_output = (stderr + stdout).lower() if stderr or stdout else ""
                     full_error = (stderr + stdout) if stderr or stdout else ""
                     
@@ -1820,7 +1843,7 @@ def main():
                         ("python" in error_output and "venv" in error_output and "not available" in error_output) or
                         ("venv" in error_output and "failed" in error_output)
                     )
-                except subprocess.CalledProcessError as e:
+            except subprocess.CalledProcessError as e:
                     # run_command_with_output raises CalledProcessError on non-zero exit
                     # The error output was already logged by run_command_with_output
                     
@@ -1953,35 +1976,35 @@ def main():
                                 logger.log("🔍 Step 2/3: Ensuring universe repository is enabled...", Colors.BLUE)
                                 logger.log("   (Universe repo is disabled by default in WSL minimal images)", Colors.CYAN)
                                 
-                            # Try to enable universe repository (idempotent - safe to run multiple times)
-                            # Ubuntu 24.04 uses different file structure, so we just try to add it
-                                    logger.log("   Enabling universe repository...", Colors.CYAN)
-                            try:
-                                # Use subprocess.run directly instead of run_command_with_output
-                                # because add-apt-repository may return non-zero even when successful
-                                add_repo_result = subprocess.run(
+                                # Try to enable universe repository (idempotent - safe to run multiple times)
+                                # Ubuntu 24.04 uses different file structure, so we just try to add it
+                                logger.log("   Enabling universe repository...", Colors.CYAN)
+                                try:
+                                    # Use subprocess.run directly instead of run_command_with_output
+                                    # because add-apt-repository may return non-zero even when successful
+                                    add_repo_result = subprocess.run(
                                         ["sudo", "add-apt-repository", "-y", "universe"],
-                                    capture_output=True,
-                                    text=True,
-                                    timeout=60,
-                                    stdin=subprocess.DEVNULL
+                                        capture_output=True,
+                                        text=True,
+                                        timeout=60,
+                                        stdin=subprocess.DEVNULL
                                     )
-                                
-                                # Check output to see if it succeeded or was already enabled
-                                output = (add_repo_result.stdout + add_repo_result.stderr).lower()
-                                if add_repo_result.returncode == 0:
-                                    logger.log("✅ Universe repository enabled", Colors.GREEN)
-                                elif "already" in output or "exists" in output or "no change" in output:
-                                    logger.log("✅ Universe repository already enabled", Colors.GREEN)
-                                else:
-                                    # Even if it failed, continue - repository might already be enabled
-                                    logger.log("⚠️ Could not verify universe repository status, but continuing...", Colors.YELLOW)
-                                    logger.log("   (Repository may already be enabled)", Colors.CYAN)
-                            except subprocess.TimeoutExpired:
-                                logger.log("⚠️ Repository check timed out, but continuing...", Colors.YELLOW)
-                            except Exception as e:
-                                logger.log(f"⚠️ Error checking universe repository: {e}", Colors.YELLOW)
-                                logger.log("   Continuing anyway - repository may already be enabled", Colors.CYAN)
+                                    
+                                    # Check output to see if it succeeded or was already enabled
+                                    output = (add_repo_result.stdout + add_repo_result.stderr).lower()
+                                    if add_repo_result.returncode == 0:
+                                        logger.log("✅ Universe repository enabled", Colors.GREEN)
+                                    elif "already" in output or "exists" in output or "no change" in output:
+                                        logger.log("✅ Universe repository already enabled", Colors.GREEN)
+                                    else:
+                                        # Even if it failed, continue - repository might already be enabled
+                                        logger.log("⚠️ Could not verify universe repository status, but continuing...", Colors.YELLOW)
+                                        logger.log("   (Repository may already be enabled)", Colors.CYAN)
+                                except subprocess.TimeoutExpired:
+                                    logger.log("⚠️ Repository check timed out, but continuing...", Colors.YELLOW)
+                                except Exception as e:
+                                    logger.log(f"⚠️ Error checking universe repository: {e}", Colors.YELLOW)
+                                    logger.log("   Continuing anyway - repository may already be enabled", Colors.CYAN)
                                 
                                 # Update APT after enabling universe
                                 logger.log("   Updating package lists...", Colors.CYAN)
@@ -2006,39 +2029,59 @@ def main():
                                 logger.log("   (Recommended solution for Ubuntu 24.04 Noble)", Colors.CYAN)
                                 logger.log("", Colors.RESET)
                                 
-                                install_returncode, install_stdout, install_stderr = run_command_with_output(
-                                    ["sudo", "apt-get", "install", "-y", "python3-full"],
-                                    logger,
-                                    description="Installing python3-full",
-                                    timeout=300
+                                # Try to install python3-full
+                                # Note: apt-get may return exit code 100 even on success due to terminal warnings
+                                install_returncode = None
+                                install_stdout = ""
+                                install_stderr = ""
+                                try:
+                                    install_returncode, install_stdout, install_stderr = run_command_with_output(
+                                        ["sudo", "apt-get", "install", "-y", "python3-full"],
+                                        logger,
+                                        description="Installing python3-full",
+                                        timeout=300
+                                    )
+                                except subprocess.CalledProcessError as e:
+                                    # Capture output even if exit code is non-zero
+                                    install_returncode = e.returncode
+                                    # Try to get stdout/stderr from the exception if available
+                                    if hasattr(e, 'stdout') and e.stdout:
+                                        install_stdout = e.stdout
+                                    if hasattr(e, 'stderr') and e.stderr:
+                                        install_stderr = e.stderr
+                                    # If we don't have output from exception, we'll check via venv module
+                                
+                                # Check if installation actually succeeded
+                                # apt-get can return non-zero exit codes (like 100) even on success
+                                # if there are non-critical warnings (e.g., terminal settings, TCSAFLUSH errors)
+                                install_output = (install_stdout + install_stderr).lower() if install_stdout or install_stderr else ""
+                                installation_succeeded = (
+                                    install_returncode == 0 or
+                                    "setting up python3-full" in install_output or
+                                    "setting up python3.12-full" in install_output or
+                                    "python3-full is already the newest version" in install_output or
+                                    "python3.12-full" in install_output and ("setting up" in install_output or "unpacking" in install_output) or
+                                    (install_returncode == 100 and ("setting up" in install_output or "unpacking" in install_output))
                                 )
                                 
-                            # Check if installation actually succeeded
-                            # apt-get can return non-zero exit codes (like 100) even on success
-                            # if there are non-critical warnings (e.g., terminal settings)
-                            install_output = (install_stdout + install_stderr).lower() if install_stdout or install_stderr else ""
-                            installation_succeeded = (
-                                install_returncode == 0 or
-                                "setting up python3-full" in install_output or
-                                "python3-full is already the newest version" in install_output or
-                                "0 upgraded, 0 newly installed" in install_output and "python3-full" in install_output
-                            )
-                            
-                            # Also verify by checking if python3-venv module is available
-                            if not installation_succeeded:
-                                try:
-                                    check_venv = subprocess.run(
-                                        ["python3", "-m", "venv", "--help"],
-                                        stdout=subprocess.DEVNULL,
-                                        stderr=subprocess.DEVNULL,
-                                        timeout=5
-                                    )
-                                    if check_venv.returncode == 0:
-                                        installation_succeeded = True
-                                except:
-                                    pass
-                            
-                            if installation_succeeded:
+                                # Also verify by checking if python3-venv module is available
+                                # This is the most reliable check - if venv works, installation succeeded
+                                if not installation_succeeded or install_returncode != 0:
+                                    try:
+                                        check_venv = subprocess.run(
+                                            ["python3", "-m", "venv", "--help"],
+                                            stdout=subprocess.DEVNULL,
+                                            stderr=subprocess.DEVNULL,
+                                            timeout=5
+                                        )
+                                        if check_venv.returncode == 0:
+                                            installation_succeeded = True
+                                            logger.log("", Colors.RESET)
+                                            logger.log("✅ Verified: python3-venv module is available (installation succeeded)", Colors.GREEN)
+                                    except:
+                                        pass
+                                
+                                if installation_succeeded:
                                     logger.log("", Colors.RESET)
                                     logger.log("✅ python3-full installed successfully", Colors.GREEN)
                                     logger.log("   All Python tooling is now available!", Colors.CYAN)
@@ -2047,16 +2090,16 @@ def main():
                                     logger.log("", Colors.RESET)
                                     continue  # Retry venv creation
                                 else:
-                                # Installation failed - try version-specific venv package as fallback
+                                    # Installation failed - try version-specific venv package as fallback
                                     install_error = (install_stderr + install_stdout).lower() if install_stderr or install_stdout else ""
-                                
-                                # Try installing version-specific python3-venv package
-                                python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
-                                venv_package = f"python3.{sys.version_info.minor}-venv"
-                                
+                                    
+                                    # Try installing version-specific python3-venv package
+                                    python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
+                                    venv_package = f"python3.{sys.version_info.minor}-venv"
+                                    
                                     logger.log("", Colors.RESET)
-                                logger.log(f"⚠️ python3-full installation failed, trying {venv_package}...", Colors.YELLOW)
-                                logger.log("", Colors.RESET)
+                                    logger.log(f"⚠️ python3-full installation failed, trying {venv_package}...", Colors.YELLOW)
+                                    logger.log("", Colors.RESET)
                                 
                                 venv_install_returncode, venv_install_stdout, venv_install_stderr = run_command_with_output(
                                     ["sudo", "apt-get", "install", "-y", venv_package],
@@ -2096,9 +2139,9 @@ def main():
                                     logger.log("", Colors.RESET)
                                     continue  # Retry venv creation
                                 
-                                # Both installations failed - provide comprehensive help
-                                logger.log("", Colors.RESET)
-                                logger.log("❌ Failed to install python3-full and version-specific venv package", Colors.RED)
+                                    # Both installations failed - provide comprehensive help
+                                    logger.log("", Colors.RESET)
+                                    logger.log("❌ Failed to install python3-full and version-specific venv package", Colors.RED)
                                     
                                     # Check for specific error patterns
                                     if "no installation candidate" in install_error or "has no installation candidate" in install_error:
@@ -2157,10 +2200,20 @@ def main():
                                     sys.exit(1)
                             except Exception as e:
                                 logger.log("", Colors.RESET)
-                                logger.log(f"❌ Error during Python tooling installation: {e}", Colors.RED)
+                                # Format error message nicely - show command as readable string instead of list
+                                if isinstance(e, subprocess.CalledProcessError):
+                                    cmd_str = " ".join(e.cmd) if isinstance(e.cmd, list) else str(e.cmd)
+                                    error_msg = f"Command '{cmd_str}' returned non-zero exit status {e.returncode}"
+                                    logger.log(f"❌ Error during Python tooling installation: {error_msg}", Colors.RED)
+                                else:
+                                    logger.log(f"❌ Error during Python tooling installation: {e}", Colors.RED)
                                 logger.log("", Colors.RESET)
                                 logger.log("💡 Please follow manual installation steps above", Colors.CYAN)
-                                step_results.append(("Step 3: Create virtual environment", "FAILED", f"Installation error: {e}"))
+                                if isinstance(e, subprocess.CalledProcessError):
+                                    cmd_str = " ".join(e.cmd) if isinstance(e.cmd, list) else str(e.cmd)
+                                    step_results.append(("Step 3: Create virtual environment", "FAILED", f"Installation error: Command '{cmd_str}' failed"))
+                                else:
+                                    step_results.append(("Step 3: Create virtual environment", "FAILED", f"Installation error: {e}"))
                                 sys.exit(1)
                         else:
                             logger.log("", Colors.RESET)
@@ -2176,16 +2229,16 @@ def main():
                         # Different error - don't retry, show error
                         logger.log("", Colors.RESET)
                         logger.log("❌ Virtual environment creation failed with unexpected error", Colors.RED)
-                    # Get error message from exception
-                    error_msg = str(e)
-                    if error_msg:
+                        # Get error message from exception
+                        error_msg = str(e)
+                        if error_msg:
                             logger.log("", Colors.RESET)
                             logger.log("Error details:", Colors.YELLOW)
                             # Show error but truncate if too long
-                        error_preview = error_msg[:1000] if len(error_msg) > 1000 else error_msg
+                            error_preview = error_msg[:1000] if len(error_msg) > 1000 else error_msg
                             logger.log(error_preview, Colors.RESET)
-                        if len(error_msg) > 1000:
-                            logger.log(f"\n   ... (truncated, {len(error_msg) - 1000} more characters)", Colors.RESET)
+                            if len(error_msg) > 1000:
+                                logger.log(f"\n   ... (truncated, {len(error_msg) - 1000} more characters)", Colors.RESET)
                         step_results.append(("Step 3: Create virtual environment", "FAILED", "Unexpected error"))
                         sys.exit(1)
         

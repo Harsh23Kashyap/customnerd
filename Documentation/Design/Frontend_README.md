@@ -3,7 +3,7 @@
 
 ## TL;DR
 
-This frontend is a lightweight, config-driven web client for the CustomNerd family of "Nerd" apps. Users ask a question on `index.html`; `index.js` orchestrates validation and a multi-strategy search flow (PDF upload, ID list, Article), streams progress from the backend via SSE, and renders an answer with formatted references. `user_env.js` and `env.js` inject runtime configuration and endpoints. `config.html`/`config.js` provide an admin UI to edit frontend styling, user flow options, environment keys, and backend prompt settings via REST endpoints. `reference.html`/`reference.js` display details for a selected citation using data cached in `localStorage`. `about.html` and `contact.html` are supporting pages for presentation and feedback.
+This frontend is a lightweight, config-driven web client for the Custom-Nerd/Nerd-Engine family of "Nerd" apps. Users ask a question on `index.html`; `index.js` orchestrates validation and a multi-strategy search flow (PDF upload, ID list, Article), streams progress from the backend via SSE, and renders an answer with formatted references. `user_env.js` and `env.js` inject runtime configuration and endpoints. `config.html`/`config.js` provide an admin UI to edit frontend styling, user flow options, environment keys, and backend prompt settings via REST endpoints. `reference.html`/`reference.js` display details for a selected citation using data cached in `localStorage`. `about.html` and `contact.html` are supporting pages for presentation and feedback.
 
 ### What to read first
 - Start with `index.html` + `index.js` to understand the core UI and flow.

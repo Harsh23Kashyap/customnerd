@@ -1,8 +1,8 @@
-# Custom-Nerd: Generic Engine Case Studies Summary
+# Custom-Nerd/Nerd-Engine: Generic Engine Case Studies Summary
 
 ## Executive Overview
 
-Custom-Nerd successfully demonstrates its capabilities as a **generic research assistant engine** through multiple domain implementations: **DietNerd** (medical/nutrition research), **NewsNerd** (current events analysis), and **SpaceNerd** (astronomy/space research with advanced query cleaning). These case studies prove that a single, well-architected codebase can serve different research domains through configuration-driven customization.
+Custom-Nerd/Nerd-Engine successfully demonstrates its capabilities as a **generic research assistant engine** through multiple domain implementations: **DietNerd** (medical/nutrition research), **NewsNerd** (current events analysis), and **SpaceNerd** (astronomy/space research with advanced query cleaning). These case studies prove that a single, well-architected codebase can serve different research domains through configuration-driven customization.
 
 ---
 
@@ -123,7 +123,7 @@ The proven framework enables rapid expansion into numerous verticals:
 
 ## Conclusion
 
-The DietNerd, NewsNerd, and SpaceNerd case studies conclusively demonstrate Custom-Nerd's success as a generic research assistant engine. The ability to serve fundamentally different domains (medical research, current events, and astronomy) through configuration alone validates the architectural approach and business strategy.
+The DietNerd, NewsNerd, and SpaceNerd case studies conclusively demonstrate Custom-Nerd/Nerd-Engine's success as a generic research assistant engine. The ability to serve fundamentally different domains (medical research, current events, and astronomy) through configuration alone validates the architectural approach and business strategy.
 
 ### Key Success Factors:
 1. **Modular Architecture**: Clean separation enabling domain customization
@@ -132,7 +132,7 @@ The DietNerd, NewsNerd, and SpaceNerd case studies conclusively demonstrate Cust
 4. **Rapid Deployment**: Fast time-to-market for new domain implementations
 5. **Cost Efficiency**: Single codebase serving multiple markets
 
-This proven framework positions Custom-Nerd as a powerful platform for building specialized research assistants across virtually any domain, with the flexibility to adapt to changing market needs and emerging opportunities.
+This proven framework positions Custom-Nerd/Nerd-Engine as a powerful platform for building specialized research assistants across virtually any domain, with the flexibility to adapt to changing market needs and emerging opportunities.
 
 ---
 

@@ -1,4 +1,4 @@
-# Custom-Nerd: Complete Technical Documentation & Workflow Analysis
+# Custom-Nerd/Nerd-Engine: Complete Technical Documentation & Workflow Analysis
 
 ## Table of Contents
 1. [Project Overview](#project-overview)
@@ -16,7 +16,7 @@
 
 ## Project Overview
 
-Custom-Nerd is a sophisticated web-based LLM-powered research assistant that provides evidence-based answers to domain-specific questions by extracting and synthesizing information from multiple academic databases. The system employs a modular architecture with configurable search strategies, real-time processing updates, and comprehensive safety mechanisms.
+Custom-Nerd/Nerd-Engine is a sophisticated web-based LLM-powered research assistant that provides evidence-based answers to domain-specific questions by extracting and synthesizing information from multiple academic databases. The system employs a modular architecture with configurable search strategies, real-time processing updates, and comprehensive safety mechanisms.
 
 ### Core Capabilities
 - **Multi-Database Academic Search**: PubMed, IEEE Xplore, Springer, Wiley, Oxford Academic, Stack Overflow
@@ -32,7 +32,7 @@ Custom-Nerd is a sophisticated web-based LLM-powered research assistant that pro
 
 ## Architecture Overview
 
-Custom-Nerd follows a **modular microservice-inspired architecture** with clear separation of concerns:
+Custom-Nerd/Nerd-Engine follows a **modular microservice-inspired architecture** with clear separation of concerns:
 
 ```mermaid
 graph TB
@@ -215,7 +215,7 @@ customnerd/
 
 ### Complete Query Processing Pipeline
 
-The Custom-Nerd system follows a sophisticated 10-stage processing pipeline with optional query cleaning:
+The Custom-Nerd/Nerd-Engine system follows a sophisticated 10-stage processing pipeline with optional query cleaning:
 
 ```mermaid
 sequenceDiagram
@@ -343,7 +343,7 @@ sequenceDiagram
 
 ### Multi-Level Configuration Architecture
 
-Custom-Nerd employs a sophisticated 4-tier configuration system:
+Custom-Nerd/Nerd-Engine employs a sophisticated 4-tier configuration system:
 
 #### **1. Frontend Flow Configuration**
 ```javascript
@@ -798,7 +798,7 @@ pdfFiles.forEach((file) => formData.append('files', file));
 
 ## Conclusion
 
-Custom-Nerd represents a sophisticated, modular architecture for academic research assistance. Its strength lies in:
+Custom-Nerd/Nerd-Engine represents a sophisticated, modular architecture for academic research assistance. Its strength lies in:
 
 1. **Modularity**: Clear separation of concerns enabling easy customization
 2. **Configurability**: Comprehensive configuration system for any domain

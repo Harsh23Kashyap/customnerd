@@ -1,4 +1,4 @@
-# === Nerd Engine WSL Presetup (Windows Only) ===
+# === Custom-Nerd/Nerd-Engine WSL Presetup (Windows Only) ===
 # For: Windows users preparing WSL2/Ubuntu before running setup.py.
 
 import os
@@ -81,7 +81,13 @@ def run_cmd(cmd_list, logger=None):
         return process.returncode, output.replace('\x00', '')
     except Exception as e:
         if logger:
-            logger.log(f"⚠️ Error running command: {e}", Colors.YELLOW)
+            # Format error message nicely - show command as readable string instead of list
+            if isinstance(e, subprocess.CalledProcessError):
+                cmd_str = " ".join(e.cmd) if isinstance(e.cmd, list) else str(e.cmd)
+                error_msg = f"Command '{cmd_str}' returned non-zero exit status {e.returncode}"
+                logger.log(f"⚠️ {error_msg}", Colors.YELLOW)
+            else:
+                logger.log(f"⚠️ Error running command: {e}", Colors.YELLOW)
         return -1, str(e)
 
 def setup_wsl_user(logger, username, password):
@@ -312,7 +318,13 @@ def run_command_with_output(cmd, logger, timeout=None, description=""):
         return -1, ''.join(stdout_lines), ''.join(stderr_lines)
     except Exception as e:
         logger.log(f"   {Colors.CYAN}┌─ [Internal Check] Error ──────────────────────────────────────────┐{Colors.RESET}", Colors.RESET)
-        logger.log(f"   {Colors.CYAN}│{Colors.RESET} ✗ Error running command: {e}", Colors.RESET)
+        # Format error message nicely - show command as readable string instead of list
+        if isinstance(e, subprocess.CalledProcessError):
+            cmd_str = " ".join(e.cmd) if isinstance(e.cmd, list) else str(e.cmd)
+            error_msg = f"Command '{cmd_str}' returned non-zero exit status {e.returncode}"
+            logger.log(f"   {Colors.CYAN}│{Colors.RESET} ✗ {error_msg}", Colors.RESET)
+        else:
+            logger.log(f"   {Colors.CYAN}│{Colors.RESET} ✗ Error running command: {e}", Colors.RESET)
         logger.log(f"   {Colors.CYAN}└──────────────────────────────────────────────────────────────────┘{Colors.RESET}", Colors.RESET)
         logger.log("", Colors.RESET)
         return -1, ''.join(stdout_lines), ''.join(stderr_lines)
@@ -340,13 +352,13 @@ class Logger:
         if color and Colors.CYAN not in text and Colors.YELLOW not in text and Colors.RED not in text and Colors.GREEN not in text:
             # Text doesn't have embedded colors, apply the color parameter
             if platform.system() != "Windows":
-             print(f"{color}{text}{Colors.RESET}", end=end)
-        else:
+                print(f"{color}{text}{Colors.RESET}", end=end)
+            else:
                 # On Windows, try to use colors (enabled in __init__)
                 print(f"{color}{text}{Colors.RESET}", end=end)
         else:
             # Text has embedded colors or no color specified
-             print(text, end=end)
+            print(text, end=end)
 
         # Write to file (always strip ANSI codes for file)
         clean_text = strip_ansi(text)
@@ -755,8 +767,8 @@ def install_wsl2(logger):
                     logger.log("⚠️ Virtual Machine Platform requires Administrator privileges", Colors.YELLOW)
                     logger.log("   Please run this script as Administrator", Colors.CYAN)
                     step_results.append(("Step 2: Enable Virtual Machine Platform", "FAILED", "Requires Administrator privileges"))
-            else:
-                logger.log("⚠️ Virtual Machine Platform may already be enabled", Colors.YELLOW)
+                else:
+                    logger.log("⚠️ Virtual Machine Platform may already be enabled", Colors.YELLOW)
                     step_results.append(("Step 2: Enable Virtual Machine Platform", "WARNING", "May already be enabled"))
         except subprocess.TimeoutExpired:
             logger.log("⏱️ Virtual Machine Platform enable timed out (took longer than 5 minutes)", Colors.YELLOW)
@@ -790,8 +802,8 @@ def install_wsl2(logger):
                 if "restart" in error_output.lower():
                     logger.log("⚠️ A restart is required before setting WSL2 as default", Colors.YELLOW)
                     step_results.append(("Step 3: Set WSL2 as default version", "FAILED", "Restart required"))
-            else:
-                logger.log("⚠️ Could not set WSL2 as default (may need restart)", Colors.YELLOW)
+                else:
+                    logger.log("⚠️ Could not set WSL2 as default (may need restart)", Colors.YELLOW)
                     step_results.append(("Step 3: Set WSL2 as default version", "WARNING", "May need restart"))
         except subprocess.TimeoutExpired:
             logger.log("⏱️ Setting WSL2 default version timed out", Colors.YELLOW)
@@ -810,23 +822,23 @@ def install_wsl2(logger):
         rc, list_out = run_cmd(["wsl", "--list", "--verbose"], logger)
         if "ubuntu" in list_out.lower() and "no installed distributions" not in list_out.lower():
             logger.log("✅ Ubuntu detected.", Colors.GREEN)
-                            installation_success = True
-                        else:
+            installation_success = True
+        else:
             # Prompt user early so the rest of the process is hands-off
-                            logger.log("", Colors.RESET)
+            logger.log("", Colors.RESET)
             logger.log("--- Linux Account Setup ---", Colors.CYAN)
-                        logger.log("", Colors.RESET)
+            logger.log("", Colors.RESET)
             new_user = input("Enter desired Ubuntu username: ").strip().lower()
             new_pass = input("Enter desired Ubuntu password: ").strip()
             
             # Attempt standard WSL2 installation
-                logger.log("", Colors.RESET)
+            logger.log("", Colors.RESET)
             logger.log("🚀 Attempting WSL2 installation...", Colors.CYAN)
             rc, out = run_cmd(["wsl", "--install", "-d", "Ubuntu", "--no-launch"], logger)
             
             # Pivot to WSL1 if UTM blocks nested virtualization
             if "hcs_e_hyperv_not_installed" in out or "wsl2 is not supported" in out.lower():
-                    logger.log("", Colors.RESET)
+                logger.log("", Colors.RESET)
                 logger.log("⚠️  WSL2 blocked by UTM settings. Switching to WSL1 Fallback...", Colors.YELLOW)
                 run_cmd(["wsl", "--set-default-version", "1"], logger)
                 rc, out = run_cmd(["wsl", "--install", "-d", "Ubuntu", "--version", "1", "--no-launch"], logger)
@@ -835,17 +847,17 @@ def install_wsl2(logger):
                 logger.log("📦 Distribution files ready.", Colors.GREEN)
                 
                 # Pause to let the filesystem initialize
-            import time
-            time.sleep(3)
-            
+                import time
+                time.sleep(3)
+                
                 try:
                     setup_wsl_user(logger, new_user, new_pass)
                     logger.log("✅ User creation successful.", Colors.GREEN)
-                                installation_success = True
-                        except Exception as e:
+                    installation_success = True
+                except Exception as e:
                     logger.log(f"⚠️ User injection failed: {e}", Colors.YELLOW)
                     installation_success = False
-                    else:
+            else:
                 logger.log(f"❌ Failed to install: {out}", Colors.RED)
                 installation_success = False
             
@@ -1093,7 +1105,7 @@ def main():
     try:
         logger.log("", Colors.RESET)
         logger.log("=" * 60, Colors.BLUE)
-        logger.log("🪟 Windows WSL2 Setup Wizard", Colors.BLUE)
+        logger.log("🪟 Custom-Nerd/Nerd-Engine Windows WSL2 Setup Wizard", Colors.BLUE)
         logger.log("=" * 60, Colors.BLUE)
         logger.log("", Colors.RESET)
         logger.log("This script will set up WSL2 and Ubuntu for Windows.", Colors.CYAN)

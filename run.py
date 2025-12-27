@@ -1,4 +1,4 @@
-# === Nerd Engine Server Runner ===
+# === Custom-Nerd/Nerd-Engine Server Runner ===
 # For: All users starting the Uvicorn backend (runs via WSL2 on Windows).
 
 import os
