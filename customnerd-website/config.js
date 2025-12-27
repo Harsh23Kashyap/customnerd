@@ -777,7 +777,7 @@ function applySiteBranding() {
         // Set logo
         const logoElement = document.getElementById('site-logo');
         if (logoElement) {
-            logoElement.src = 'assets/Custom Nerd Logo BGFREE.png';
+            logoElement.src = 'assets/custom_nerd_default_logo.png';
             logoElement.alt = 'Custom Nerd Logo';
         }
         

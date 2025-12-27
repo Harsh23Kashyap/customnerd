@@ -121,7 +121,7 @@ function applySiteBranding() {
     // Set Logo with fixed default logo
     let logoElement = document.getElementById("site-logo");
     if (logoElement) {
-        logoElement.src = "assets/Custom Nerd Logo BGFREE.png";
+        logoElement.src = "assets/custom_nerd_default_logo.png";
         logoElement.alt = "Custom Nerd Logo";
         logoElement.style.maxWidth = "250px";
         logoElement.style.height = "auto";
