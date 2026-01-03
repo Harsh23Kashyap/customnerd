@@ -20,7 +20,7 @@ Custom-Nerd/Nerd-Engine is a modular, configuration-driven research assistant en
   1) `python3 setup.py`
   2) `python3 run.py`
   - **Windows:**
-    1) Open PowerShell as Administrator → `python presetup.py` (sets up WSL2/Ubuntu)
+    1) Open PowerShell as Administrator → `python presetup.py` (sets up WSL2/Ubuntu; may fail first time - let it complete, restart, then run again)
     2) `python setup.py` (runs inside WSL2)
     3) `python run.py` (runs inside WSL2)
   - Then: Open the Configuration page → add API keys → save.
@@ -218,7 +218,7 @@ The tool is designed to provide reliable and up-to-date information for individu
    ```powershell
    python3 presetup.py
    ```
-   This installs WSL2 and Ubuntu. You may need to restart your computer.
+   **⚠️ Important:** `presetup.py` might fail the first time - this is normal! Let the installation run completely, then restart your system. After restarting, run `python3 presetup.py` again. This installs WSL2 and Ubuntu.
 
 4. **Open new terminal → Enter WSL:**
    ```powershell
