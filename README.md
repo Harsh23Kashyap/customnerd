@@ -193,8 +193,13 @@ The tool is designed to provide reliable and up-to-date information for individu
 
 ### Prerequisites
 - Python 3.11 or 3.12 ([Download Python 3.11.9](https://www.python.org/downloads/release/python-3119/))
+  - **macOS:** Download macOS 64-bit universal2 installer
+  - **Windows:** Download Python install manager
+  - **Linux:** Download XZ compressed source tarball or use your distribution's package manager
 - Internet connection
-- **Windows:** Check "Add to PATH" during Python installation
+- **Windows:** During Python installation, a terminal window will appear. Type `y` and press Enter when prompted to:
+  - Add Python to PATH
+  - Install Cython
 
 ### Installation Steps
 
@@ -508,7 +513,10 @@ Custom-Nerd/Nerd-Engine is an exploratory tool designed to assist research and l
 ## Prerequisites
 
 Before you begin, ensure you have the following installed:
-- Python 3.8 or higher
+- Python 3.11 or 3.12 (recommended: [Download Python 3.11.9](https://www.python.org/downloads/release/python-3119/))
+  - **macOS:** Download macOS 64-bit universal2 installer
+  - **Windows:** Download Python install manager (during installation, type `y` and press Enter when prompted to add Python to PATH and install Cython)
+  - **Linux:** Download XZ compressed source tarball or use your distribution's package manager
 - pip (Python package manager)
 - Git
 - A modern web browser (Chrome, Firefox, Safari, or Edge)
