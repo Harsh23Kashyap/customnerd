@@ -3112,6 +3112,28 @@ input[type="color"]:focus {
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
 }
 
+/* Ensure text inside AI buttons is white - override any inherited colors */
+.ai-code-btn,
+.ai-prompt-btn {
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+.ai-code-btn span,
+.ai-prompt-btn span,
+.ai-code-btn i,
+.ai-prompt-btn i {
+    color: rgba(255, 255, 255, 0.95) !important;
+    position: relative;
+    z-index: 2;
+}
+
+/* Specific rule for normal search button to ensure white text */
+#ai_code_btn_normal_search,
+#ai_code_btn_normal_search span,
+#ai_code_btn_normal_search i {
+    color: #ffffff !important;
+}
+
 .ai-code-btn:hover i,
 .ai-prompt-btn:hover i {
     transform: scale(1.2) rotate(15deg);
