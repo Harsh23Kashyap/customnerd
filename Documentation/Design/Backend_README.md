@@ -15,33 +15,33 @@ What this is (RAG in one sentence): Retrieve relevant documents (Articles, PDFs)
 ## Architecture at a glance
 ```mermaid
 flowchart TD
-  A[Client (Web/App)] --> B[POST /process_detailed_combined_query\n(multipart form + optional files)]
-  B --> C[Background Task Orchestrator]
-  C --> C1[1) Validate question (LLM)]
-  C --> C2[2) Generate search queries (LLM)]
-  C --> C3[3) Collect Articles (Entrez/APIs)]
-  C --> C4[4) Organize/normalize (LLM-assisted)]
-  C --> C5[5) Optional: process PDFs (parallel)]
-  C --> C6[6) Classify relevance (LLM)]
-  C --> C7[7) Token-aware trimming (TF‑IDF)]
-  C --> C8[8) Final answer synthesis (LLM)]
-  C --> C9[9) Reference extraction/matching]
-  C --> C10[10) (Optional) Persist to history]
-  A --> D[GET /sse?session_id=...\nreal-time progress updates]
+  A["Client (Web/App)"] --> B["POST /process_detailed_combined_query\n(multipart form + optional files)"]
+  B --> C["Background Task Orchestrator"]
+  C --> C1["1) Validate question (LLM)"]
+  C --> C2["2) Generate search queries (LLM)"]
+  C --> C3["3) Collect Articles (Entrez/APIs)"]
+  C --> C4["4) Organize/normalize (LLM-assisted)"]
+  C --> C5["5) Optional: process PDFs (parallel)"]
+  C --> C6["6) Classify relevance (LLM)"]
+  C --> C7["7) Token-aware trimming (TF‑IDF)"]
+  C --> C8["8) Final answer synthesis (LLM)"]
+  C --> C9["9) Reference extraction/matching"]
+  C --> C10["10) (Optional) Persist to history"]
+  A --> D["GET /sse?session_id=...\nreal-time progress updates"]
 ```
 
 
 ## RAG architecture (conceptual)
 ```mermaid
 flowchart LR
-  Q[Query (user)] --> R[Retriever\n(APIs, PDFs)] --> A[Augmenter\n(Normalize, Summarize, Filter, Rank, Trim)] --> G[Generator\n(Synthesize Answer + Citations + Safety)]
+  Q["Query (user)"] --> R["Retriever\n(APIs, PDFs)"] --> A["Augmenter\n(Normalize, Summarize, Filter, Rank, Trim)"] --> G["Generator\n(Synthesize Answer + Citations + Safety)"]
 
   subgraph Components
-    R1[user_search_apis.py]
-    R2[user_list_search.py]
-    R3[PDF ingestion]
-    A1[helper_functions.py]
-    G1[openai_executions.py / gemini_executions.py\nopenai_prompts.py]
+    R1["user_search_apis.py"]
+    R2["user_list_search.py"]
+    R3["PDF ingestion"]
+    A1["helper_functions.py"]
+    G1["openai_executions.py / gemini_executions.py\nopenai_prompts.py"]
   end
 
   R --- R1
@@ -189,43 +189,43 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   subgraph System_Health
-    E1[GET /]
-    E2[GET /health]
+    E1["GET /"]
+    E2["GET /health"]
   end
 
   subgraph Core_RAG_Flow
-    E3[POST /process_detailed_combined_query]
-    E4[GET /sse?session_id=...]
-    E5[GET /check_valid/{question}]
+    E3["POST /process_detailed_combined_query"]
+    E4["GET /sse?session_id=..."]
+    E5["GET /check_valid/{question}"]
   end
 
   subgraph Prompts_Config
-    E6[GET /fetch_prompts_config]
-    E7[POST /update_prompts_config]
-    E8[GET /fetch_backend_config]
-    E9[POST /update_backend_config]
-    E10[GET /fetch_frontend_config]
-    E11[POST /update_frontend_config]
+    E6["GET /fetch_prompts_config"]
+    E7["POST /update_prompts_config"]
+    E8["GET /fetch_backend_config"]
+    E9["POST /update_backend_config"]
+    E10["GET /fetch_frontend_config"]
+    E11["POST /update_frontend_config"]
   end
 
   subgraph Environment
-    E12[GET /fetch_env_config]
-    E13[POST /update_env_config]
+    E12["GET /fetch_env_config"]
+    E13["POST /update_env_config"]
   end
 
   subgraph Generation_Utilities
-    E14[POST /generate_code_endpoint?type=...]
-    E15[POST /generate_prompt_endpoint]
+    E14["POST /generate_code_endpoint?type=..."]
+    E15["POST /generate_prompt_endpoint"]
   end
 
   subgraph State_History
-    E16[POST /save_state]
-    E17[GET /list_saved_states]
-    E18[POST /load_state]
-    E19[POST /delete_state]
-    E20[POST /clear_chat_history]
-    E21[GET /history_recent]
-    E22[GET /similar_questions]
+    E16["POST /save_state"]
+    E17["GET /list_saved_states"]
+    E18["POST /load_state"]
+    E19["POST /delete_state"]
+    E20["POST /clear_chat_history"]
+    E21["GET /history_recent"]
+    E22["GET /similar_questions"]
   end
 ```
 
