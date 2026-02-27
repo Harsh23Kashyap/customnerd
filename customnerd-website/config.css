@@ -1116,6 +1116,8 @@ button[onclick="addCustomApiKey()"]:active {
     transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
     border: 1px solid rgba(255, 255, 255, 0.2);
+    pointer-events: none;
+    z-index: 1;
 }
 
 .seg-switch[data-side="right"] .seg-slider {
@@ -1138,6 +1140,9 @@ button[onclick="addCustomApiKey()"]:active {
     line-height: 1;
     letter-spacing: 0.5px;
     padding: 0;
+    cursor: pointer;
+    pointer-events: all;
+    user-select: none;
     transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
@@ -4406,5 +4411,132 @@ input[type="color"]:focus {
     .hard-reset-button {
         min-width: 100%;
         width: 100%;
+    }
+}
+
+/* ============================================================
+   Ollama Provider Section
+   ============================================================ */
+
+#ollama_section {
+    animation: fadeInSlide 0.25s ease forwards;
+}
+
+@keyframes fadeInSlide {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.ollama-info-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ollama-info-banner code {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.85em;
+}
+
+#OLLAMA_MODEL,
+#OLLAMA_BASE_URL {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#OLLAMA_MODEL:focus,
+#OLLAMA_BASE_URL:focus,
+#OLLAMA_MODEL_SELECT:focus {
+    outline: none;
+    border-color: #7c3aed !important;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+}
+
+#OLLAMA_MODEL_SELECT {
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Step rows inside the setup panel */
+.ollama-step-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9em;
+    color: var(--text-color, #444);
+}
+
+.ollama-step-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    font-size: 1em;
+    font-weight: 700;
+    flex-shrink: 0;
+    transition: color 0.2s ease;
+}
+
+.ollama-step-pending { color: #aaa; }
+.ollama-step-active  { color: #7c3aed; }
+.ollama-step-done    { color: #28a745; }
+.ollama-step-error   { color: #dc3545; }
+.ollama-step-warn    { color: #fd7e14; }
+
+/* API key test button */
+.api-test-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 14px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid rgba(124, 58, 237, 0.35);
+    background: rgba(124, 58, 237, 0.08);
+    color: #7c3aed;
+    font-size: 0.82em;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s;
+}
+.api-test-btn:hover:not(:disabled) {
+    background: rgba(124, 58, 237, 0.16);
+    border-color: rgba(124, 58, 237, 0.55);
+}
+.api-test-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Inline result strip below the key input */
+.api-test-result {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 7px;
+    font-size: 0.84em;
+    line-height: 1.4;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: rgba(0, 0, 0, 0.03);
+}
+
+/* Status dot indicators in the live status card */
+.ollama-status-dot {
+    font-size: 1.1em;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: color 0.25s ease;
+}
+.ollama-dot-pending { color: #ccc; }
+.ollama-dot-ok      { color: #28a745; }
+.ollama-dot-missing { color: #fd7e14; }
+.ollama-dot-error   { color: #dc3545; }
+
+@media (max-width: 520px) {
+    #ollama_section .ollama-model-row {
+        flex-direction: column;
     }
 }
